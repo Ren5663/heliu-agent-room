@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8faf6">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="合流是自托管的 AI Agent 协作工具。让 Codex、Antigravity 和 Claude Code 在同一个群聊里讨论、分工和复核，在电脑或手机上跟踪任务和交付。">
+  <meta property="og:title" content="合流 Agent Room · 把任务发进群，让 AI 分工协作">
+  <meta property="og:description" content="自托管的 Agent 群聊和任务看板。可在 Windows、Mac 或 Linux 主机运行，手机随时查看。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ren5663.github.io/heliu-agent-room/">
+  <meta property="og:image" content="https://ren5663.github.io/heliu-agent-room/assets/cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="合流任务示例，Codex 和 Antigravity 分工开发会议室预约工具并互相复核">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:locale" content="zh_CN">
+  <title>合流 Agent Room · 自托管的 AI 群聊与任务看板</title>
+  <link rel="canonical" href="https://ren5663.github.io/heliu-agent-room/">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body id="top">
+  <a href="#main" class="skip">跳到主要内容</a>
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="go" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4.5 12 5 5L20 6.5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m10 8.5 5.5 3.5-5.5 3.5Z" fill="currentColor" stroke-width="1"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="zoom" viewBox="0 0 24 24"><circle cx="10.4" cy="10.4" r="7.5"/><path d="m16 16 5 5M7.5 10.5h6m-3-3v6"/></symbol>
+    <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.5-8.5 14.5-8.5 15 0"/></symbol>
+    <symbol id="team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c.5-8 13.5-8 14 0m0-15a3.5 3.5 0 0 1 0 6.5M18 15c3 .7 4 2.6 4 5"/></symbol>
+    <symbol id="codex" viewBox="0 0 24 24"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3z"/></symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5.3" cy="18.8" r="1.8"/><circle cx="18.7" cy="5.2" r="1.8"/><path d="M3.5 14.5a9 9 0 0 1 11-11M20.5 9.5a9 9 0 0 1-11 11"/></symbol>
+    <symbol id="stack" viewBox="0 0 24 24"><path d="M2 7.5 12 3l10 4.5L12 12 2 7.5Zm0 5 10 4.5 10-4.5m-20 5 10 4.5 10-4.5"/></symbol>
+    <symbol id="desktop" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2.5"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="server" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="7.5" rx="2"/><rect x="2" y="13.5" width="20" height="7.5" rx="2"/><path d="M6 6.75h.4M6 17.25h.4"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><rect x="5" y="1.5" width="14" height="21" rx="3"/><path d="M11 19h2"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M4.5 16A2.5 2.5 0 0 1 3 13.5v-8A2.5 2.5 0 0 1 5.5 3h8A2.5 2.5 0 0 1 16 4.5"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 5.2-3 8.4-8 11-5-2.6-8-5.8-8-11V5l8-3Z"/><path d="m8.5 11.5 2.5 2.6 4.5-5"/></symbol>
+    <symbol id="merge" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M6 7.5v9M18 9v1.5c0 4.5-7 6.3-9.5 7.3"/></symbol>
+    <symbol id="git" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .7A11.5 11.5 0 0 0 8.36 23.1c.58.1.8-.25.8-.55v-2.2c-3.21.69-3.89-1.36-3.89-1.36-.52-1.34-1.29-1.69-1.29-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.46.11-3.06 0 0 .97-.31 3.17 1.19a10.9 10.9 0 0 1 5.78 0c2.2-1.5 3.16-1.19 3.16-1.19.63 1.6.24 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.68.42.36.78 1.06.78 2.14v3.22c0 .31.21.67.8.55A11.5 11.5 0 0 0 12 .7Z"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#top"><img src="assets/mark.svg" width="36" height="36" alt=""><b>合流</b><span>Agent Room</span></a>
+      <nav id="main-nav" aria-label="站内导航">
+        <a href="#workspace">功能</a><a href="#deploy">部署</a><a href="#downloads">下载</a><a href="guide.html">手册<svg><use href="#go"/></svg></a>
+      </nav>
+      <a class="git-link" href="https://github.com/Ren5663/heliu-agent-room"><svg><use href="#git"/></svg>GitHub</a>
+      <button id="open-nav" aria-expanded="false" aria-controls="main-nav" aria-label="导航菜单"><svg><use href="#menu"/></svg></button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="title">
+      <div class="pitch">
+        <a class="release" href="https://github.com/Ren5663/heliu-agent-room/releases/tag/v1.2.0"><span>v1.2.0</span> 支持电脑本机运行 <svg><use href="#arrow"/></svg></a>
+        <h1 id="title">把任务发进群<span class="punct">，</span><br><em>让 AI 分工协作<span class="punct">。</span></em></h1>
+        <p>Codex、Antigravity 和 Claude Code 在群里讨论、执行和复核。你可以随时补需求、看进度、收成果。</p>
+        <div class="actions">
+          <a class="button solid" href="#downloads"><svg><use href="#down"/></svg>下载合流</a>
+          <a class="button outline" href="demo.html"><svg><use href="#play"/></svg>体验演示</a>
+        </div>
+        <div class="assurance"><svg><use href="#shield"/></svg>自托管 · 在自己的电脑或 VPS 上运行</div>
+      </div>
+      <div class="example" role="group" aria-label="协作示例，组长派工后由两人分头执行">
+        <div class="sheet">
+          <div class="sample-id"><i></i>协作示例</div>
+          <div class="sample-prompt">做一个会议室预约工具，避免时间冲突。<i class="person"><svg><use href="#person"/></svg></i></div>
+          <div class="straight"><i></i></div>
+          <div class="node lead-node">
+            <i class="avatar purple"><svg><use href="#codex"/></svg></i>
+            <div><strong>Codex <small>组长</small></strong><span>确认需求，拆解任务</span></div>
+            <svg class="branch"><use href="#merge"/></svg>
+          </div>
+          <div class="pipe" aria-hidden="true">
+            <svg viewBox="0 0 400 56" preserveAspectRatio="none">
+              <path d="M200 0v10q0 16-16 16H16Q1 26 1 41V56M200 10q0 16 16 16H384q15 0 15 15V56"/>
+              <circle cx="200" cy="13" r="4"/>
+            </svg>
+          </div>
+          <div class="workers">
+            <div class="node">
+              <div class="row"><i class="avatar purple"><svg><use href="#codex"/></svg></i><strong>Codex</strong><i class="done"><svg><use href="#check"/></svg></i></div>
+              <div class="work">实现预约冲突检测</div>
+              <code>booking.mjs</code>
+            </div>
+            <div class="node">
+              <div class="row"><i class="avatar orange"><svg><use href="#orbit"/></svg></i><strong>Antigravity</strong><i class="done"><svg><use href="#check"/></svg></i></div>
+              <div class="work">编写独立边界测试</div>
+              <code>booking.test.mjs</code>
+            </div>
+          </div>
+          <div class="pipe bottom" aria-hidden="true">
+            <svg viewBox="0 0 400 56" preserveAspectRatio="none"><path d="M200 0v10q0 16-16 16H16Q1 26 1 41V56M200 10q0 16 16 16H384q15 0 15 15V56"/></svg>
+          </div>
+          <a class="outcome" href="demo.html" title="查看预约工具的完整协作回放">
+            <i class="avatar"><svg><use href="#stack"/></svg></i>
+            <div><strong>交叉复核完成</strong><span>10 项测试通过 · 3 份文件</span></div>
+            <svg><use href="#arrow"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+    <section id="workspace" class="workspace">
+      <div class="wrap">
+        <div class="section-top">
+          <div>
+            <p class="overline"><b>01</b> 协作工作台</p>
+            <h2>每一步，都看得见。</h2>
+          </div>
+          <a class="link wide-only" href="demo.html">打开完整回放 <svg><use href="#arrow"/></svg></a>
+        </div>
+        <div class="tabs" role="tablist" aria-label="界面示例">
+          <button id="tab-board" role="tab" aria-selected="true" aria-controls="gallery" data-view="0">任务看板</button>
+          <button id="tab-chat" role="tab" aria-selected="false" aria-controls="gallery" data-view="1" tabindex="-1">群聊记录</button>
+          <button id="tab-team" role="tab" aria-selected="false" aria-controls="gallery" data-view="2" tabindex="-1">成员分工</button>
+          <button id="tab-files" role="tab" aria-selected="false" aria-controls="gallery" data-view="3" tabindex="-1">文件对比</button>
+        </div>
+        <div id="gallery" role="tabpanel" aria-labelledby="tab-board">
+          <p id="caption">看任务卡的负责人、依赖关系与复核结果。进度按里程碑估算，剩余时间会随协作更新。</p>
+          <div class="gallery-frame">
+            <button class="shot screen" type="button" aria-label="放大电脑端截图">
+              <img id="screen" src="assets/desktop.png" alt="电脑端的任务看板与复核结果" width="1440" height="900">
+              <span><svg><use href="#zoom"/></svg></span>
+            </button>
+            <button class="shot phone" type="button" aria-label="放大手机端截图">
+              <img id="mobile" src="assets/mobile-board.png" alt="手机端的任务看板" width="390" height="844">
+            </button>
+          </div>
+          <p class="footnote">界面来自演示任务与测试环境。点击截图可放大查看。</p>
+        </div>
+        <a href="demo.html" class="link mobile-only">打开完整回放 <svg><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+    <section id="deploy" class="deploy">
+      <div class="wrap deploy-grid">
+        <div>
+          <p class="overline"><b>02</b> 运行与连接</p>
+          <h2>选一台主机，<br>随时从手机加入。</h2>
+          <p class="lead">主机负责运行 Agent 和保存项目。手机只负责连接和管理，关掉手机应用，主机仍能继续协作。</p>
+          <a class="link" href="guide.html#security">了解配对与安全边界 <svg><use href="#arrow"/></svg></a>
+        </div>
+        <div class="deploy-options">
+          <details name="start" open>
+            <summary><svg><use href="#desktop"/></svg>在 Windows 或 Mac 上运行<svg><use href="#chevron"/></svg></summary>
+            <ol>
+              <li>打开合流，选「在这台电脑上运行」。</li>
+              <li>进入「主机与设备 → 运行环境」，检测已有 CLI，或一键安装后按厂商提示登录。</li>
+              <li>选择组长、模型和思考强度，发出第一个任务。</li>
+            </ol>
+            <a class="link" href="guide.html#install-1">查看本机步骤 <svg><use href="#arrow"/></svg></a>
+          </details>
+          <details name="start" id="linux-steps">
+            <summary><svg><use href="#server"/></svg>在 Linux VPS 上持续运行<svg><use href="#chevron"/></svg></summary>
+            <p>准备 glibc Linux、OpenSSL 3 和 Tailscale。下载与你的 CPU 架构匹配的服务包。下面以 x64、首次安装 Codex 为例，在自己的普通用户终端执行。</p>
+            <div class="code-block">
+              <pre><code id="linux">tar xzf Heliu-Server-linux-x64.tar.gz
+cd heliu
+./room setup codex
+./room start --tailscale</code></pre>
+              <button type="button" class="copy" data-copy="linux"><svg><use href="#copy"/></svg><span>复制命令</span></button>
+            </div>
+            <p>ARM64 主机把文件名中的 x64 改为 arm64。其他引擎可选 <code>agy</code> 或 <code>claude</code>。要在注销后继续运行，请参阅手册中的常驻服务配置。</p>
+            <a class="link" href="guide.html#install-3">查看服务端步骤 <svg><use href="#arrow"/></svg></a>
+          </details>
+          <details name="start">
+            <summary><svg><use href="#phone"/></svg>从手机连接自己的主机<svg><use href="#chevron"/></svg></summary>
+            <ol>
+              <li>主机和手机加入自己的 Tailscale 私网，限定合流端口只允许你的设备访问。</li>
+              <li>电脑端开启「手机共享」，或在 Linux 服务目录执行 <code>./room pair --qr</code>。每台设备各生成一份。</li>
+              <li>用手机端扫码，核对主机地址和证书指纹。不要把配对码发进群聊。</li>
+            </ol>
+            <a class="link" href="guide.html#install-5">查看配对步骤 <svg><use href="#arrow"/></svg></a>
+          </details>
+        </div>
+      </div>
+    </section>
+    <section id="downloads" class="downloads wrap">
+      <div class="section-top">
+        <div>
+          <p class="overline"><b>03</b> 获取合流</p>
+          <h2>选择你的设备。</h2>
+        </div>
+        <a class="link" href="https://github.com/Ren5663/heliu-agent-room/releases/tag/v1.2.0">v1.2.0 发布说明 <svg><use href="#go"/></svg></a>
+      </div>
+      <p class="lead">电脑本机运行无需 VPS。只想查看远程任务时，在电脑或手机上装一个客户端即可。</p>
+      <div class="platforms">
+        <section class="platform"><div class="os"><i><svg aria-hidden="true"><use href="#desktop"/></svg></i><div><h3>Windows</h3><p>本机运行或连接远程主机</p></div></div>
+          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-Setup-Windows-x64.exe" title="下载 Heliu-Setup-Windows-x64.exe"><svg aria-hidden="true"><use href="#down"/></svg><span>x64 安装版</span> <small>151.6 MiB</small><span class="sr">，下载 Heliu-Setup-Windows-x64.exe</span></a><button class="digest" data-file="Heliu-Setup-Windows-x64.exe" data-sha="eb29cd7e305e82e604ad0d0933a91c390b9fb82f7ab607963e4ffdd66de68c5a" aria-label="核对 Heliu-Setup-Windows-x64.exe 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-Setup-Windows-arm64.exe" title="下载 Heliu-Setup-Windows-arm64.exe"><svg aria-hidden="true"><use href="#down"/></svg><span>ARM64 安装版</span> <small>149.6 MiB</small><span class="sr">，下载 Heliu-Setup-Windows-arm64.exe</span></a><button class="digest" data-file="Heliu-Setup-Windows-arm64.exe" data-sha="57d06677423434c6bf5abbe327553f8591a2d18b61cd8073467a8a3180866a0c" aria-label="核对 Heliu-Setup-Windows-arm64.exe 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-Windows-x64.zip" title="下载 Heliu-Windows-x64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>x64 免安装</span> <small>153.3 MiB</small><span class="sr">，下载 Heliu-Windows-x64.zip</span></a><button class="digest" data-file="Heliu-Windows-x64.zip" data-sha="d94c2a1bec9272388126ad33dccf495235cca3e3f8d9d63217307a76efc25e33" aria-label="核对 Heliu-Windows-x64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-Windows-arm64.zip" title="下载 Heliu-Windows-arm64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>ARM64 免安装</span> <small>150.8 MiB</small><span class="sr">，下载 Heliu-Windows-arm64.zip</span></a><button class="digest" data-file="Heliu-Windows-arm64.zip" data-sha="0efab8a3b3de0d796e3e5b2fceb020e712e9b0acddae49f823dc168628824641" aria-label="核对 Heliu-Windows-arm64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
+        <section class="platform"><div class="os"><i><svg aria-hidden="true"><use href="#desktop"/></svg></i><div><h3>macOS</h3><p>本机运行或连接远程主机</p></div></div>
+          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-macOS-arm64.zip" title="下载 Heliu-macOS-arm64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>Apple 芯片</span> <small>116.5 MiB</small><span class="sr">，下载 Heliu-macOS-arm64.zip</span></a><button class="digest" data-file="Heliu-macOS-arm64.zip" data-sha="61e8dd76618452a95bdfbd36531441a1d365d4aea993e5f57b25610080f967c2" aria-label="核对 Heliu-macOS-arm64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-macOS-x64.zip" title="下载 Heliu-macOS-x64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>Intel 芯片</span> <small>122.5 MiB</small><span class="sr">，下载 Heliu-macOS-x64.zip</span></a><button class="digest" data-file="Heliu-macOS-x64.zip" data-sha="d20cfe1f0f625b8f74fe7f766b5f318099407f69c410ecc7728ae33b1cb9cb24" aria-label="核对 Heliu-macOS-x64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
+        <section class="platform"><div class="os"><i><svg aria-hidden="true"><use href="#server"/></svg></i><div><h3>Linux</h3><p>VPS 无界面服务，含运行时</p></div></div>
+          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-Server-linux-x64.tar.gz" title="下载 Heliu-Server-linux-x64.tar.gz"><svg aria-hidden="true"><use href="#down"/></svg><span>x64 服务端</span> <small>44.7 MiB</small><span class="sr">，下载 Heliu-Server-linux-x64.tar.gz</span></a><button class="digest" data-file="Heliu-Server-linux-x64.tar.gz" data-sha="1202ef88d479ee3dc51296466ab5bd7ccb9b5513308f092732630fb565cfb280" aria-label="核对 Heliu-Server-linux-x64.tar.gz 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-Server-linux-arm64.tar.gz" title="下载 Heliu-Server-linux-arm64.tar.gz"><svg aria-hidden="true"><use href="#down"/></svg><span>ARM64 服务端</span> <small>44.2 MiB</small><span class="sr">，下载 Heliu-Server-linux-arm64.tar.gz</span></a><button class="digest" data-file="Heliu-Server-linux-arm64.tar.gz" data-sha="71f7f75e615b3a2f85614258a07c9501f9ed6db1d4d5ca58a4f3ccd6f88b37ef" aria-label="核对 Heliu-Server-linux-arm64.tar.gz 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
+        <section class="platform"><div class="os"><i><svg aria-hidden="true"><use href="#phone"/></svg></i><div><h3>Android</h3><p>Android 8.0 及以上，仅连接主机</p></div></div>
+          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-Android.apk" title="下载 Heliu-Android.apk"><svg aria-hidden="true"><use href="#down"/></svg><span>签名 APK</span> <small>485 KiB</small><span class="sr">，下载 Heliu-Android.apk</span></a><button class="digest" data-file="Heliu-Android.apk" data-sha="1780494c8b8467ca225f18156f514171b615e1bade7810d33fb49cb208b6d99c" aria-label="核对 Heliu-Android.apk 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
+        <section class="platform"><div class="os"><i><svg aria-hidden="true"><use href="#phone"/></svg></i><div><h3>iPhone 和 iPad</h3><p>iOS 16 及以上，需在 Mac 上自行签名</p></div></div>
+          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-iOS-Xcode.zip" title="下载 Heliu-iOS-Xcode.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>Xcode 工程</span> <small>286 KiB</small><span class="sr">，下载 Heliu-iOS-Xcode.zip</span></a><button class="digest" data-file="Heliu-iOS-Xcode.zip" data-sha="abffa0b422a467f292214581b2c17093fef7fe2bf5b3616bb63a34e561ca713e" aria-label="核对 Heliu-iOS-Xcode.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
+      </div>
+      <div class="more">
+        <h3>手册、演示与源码</h3>
+        <p>还在了解合流？<a href="demo.html">在线体验</a>使用内置示例，不连接你的主机，不消耗模型额度。离线合集解压后即可打开。</p>
+        <div class="library"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-Guide-and-Demo.zip" title="下载 Heliu-Guide-and-Demo.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>手册和演示合集</span> <small>2.9 MiB</small><span class="sr">，下载 Heliu-Guide-and-Demo.zip</span></a><button class="digest" data-file="Heliu-Guide-and-Demo.zip" data-sha="8c06b86018c272858cd3df0838b310202763870256167832e9d4774200df516b" aria-label="核对 Heliu-Guide-and-Demo.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-Source.zip" title="下载 Heliu-Source.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>完整源码</span> <small>659 KiB</small><span class="sr">，下载 Heliu-Source.zip</span></a><button class="digest" data-file="Heliu-Source.zip" data-sha="a7572e361c1b2349cea20017465d175d94d85c8049a5e045c4646bcaf52f1dca" aria-label="核对 Heliu-Source.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-1.2.0.zip" title="下载 Heliu-1.2.0.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>全平台完整合集</span> <small>942.9 MiB</small><span class="sr">，下载 Heliu-1.2.0.zip</span></a><button class="digest" data-file="Heliu-1.2.0.zip" data-sha="9a0d8f0a2f0a836a4f465ca07d0fda466e37df88ab4c8ea4bc20cdd37b3af43c" aria-label="核对 Heliu-1.2.0.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/Heliu-Guide.html" title="下载 Heliu-Guide.html"><svg aria-hidden="true"><use href="#down"/></svg><span>离线手册</span> <small>3.6 MiB</small><span class="sr">，下载 Heliu-Guide.html</span></a><button class="digest" data-file="Heliu-Guide.html" data-sha="90b837d3ec7f6b96d7675e9fe0452870c95887aba4716a721d709feafbc914e4" aria-label="核对 Heliu-Guide.html 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/heliu-preview.html" title="下载 heliu-preview.html"><svg aria-hidden="true"><use href="#down"/></svg><span>离线演示</span> <small>1.1 MiB</small><span class="sr">，下载 heliu-preview.html</span></a><button class="digest" data-file="heliu-preview.html" data-sha="267bc44568e75b09337e3227797496f00fddcdd351b136deee99683fe6c15209" aria-label="核对 heliu-preview.html 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div>
+      </div>
+      <p class="security-line"><svg><use href="#shield"/></svg><span>安装前请核对 <a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.2.0/SHA256SUMS.txt">SHA-256 清单</a>，并查看<a href="guide.html#verification">验证记录</a>。Windows 包未做发布者签名，Mac 包使用临时签名，未做 Apple 公证。请保留系统安全设置。</span></p>
+    </section>
+    <section class="faq">
+      <div class="wrap faq-grid">
+        <div><h2>常见问题</h2><a class="link" href="guide.html">阅读完整手册 <svg><use href="#arrow"/></svg></a></div>
+        <div>
+          <details>
+            <summary>几个 Agent 会同时做同一件事吗？<svg><use href="#chevron"/></svg></summary>
+            <p>新任务先由组长响应。小任务指派一位成员执行，下一位负责复核。复杂任务先讨论分工，再按依赖执行。要改同一组文件的任务会排队，独立任务可以并行。</p>
+          </details>
+          <details>
+            <summary>只有厂商桌面应用，能直接用吗？<svg><use href="#chevron"/></svg></summary>
+            <p>合流通过官方命令行程序调用模型。桌面本机可以从「运行环境」一键安装缺少的 CLI，再按官方提示登录。已有 CLI 可以直接检测。模型权限和费用由你的账号决定。</p>
+            <a class="link" href="guide.html#agents">查看登录说明 <svg><use href="#arrow"/></svg></a>
+          </details>
+          <details>
+            <summary>进度和剩余时间如何计算？<svg><use href="#chevron"/></svg></summary>
+            <p>进度根据计划、任务卡、复核与验收等里程碑估计。剩余时间会参考已完成回合的时长和待办依赖。补充需求、返工或等待确认时，估算也会变化。</p>
+          </details>
+          <details>
+            <summary>任务和文件保存在什么地方？<svg><use href="#chevron"/></svg></summary>
+            <p>聊天和文件保存在你选的运行主机上。模型 CLI 会把完成任务需要的上下文发送给对应的模型服务。请先移除密钥和其他不宜外发的内容。官网只提供说明、示例与下载。</p>
+          </details>
+          <details>
+            <summary>能直接验收生成的代码吗？<svg><use href="#chevron"/></svg></summary>
+            <p>当前适合文本类任务及中小型代码项目。Linux 主机具备所需沙箱时，可以运行支持的 Node.js 和 Python 测试。Windows 和 Mac 本机服务支持静态检查及独立复核。你可以下载文件、补丁和协作报告，在自己的工程中审阅应用。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="#top"><img src="assets/mark.svg" width="32" height="32" alt=""><b>合流</b><span>Agent Room</span></a>
+      <div class="foot-links">
+        <a href="guide.html#build">从源码构建</a><a href="guide.html#operations">升级与迁移</a>
+        <a href="https://github.com/Ren5663/heliu-agent-room/issues">反馈问题</a>
+        <a href="https://github.com/Ren5663/heliu-agent-room">GitHub <svg><use href="#go"/></svg></a>
+      </div>
+    </div>
+  </footer>
+  <dialog id="lightbox" aria-label="放大查看界面">
+    <div class="dialog-title"><span id="image-title">界面示例</span><button class="dismiss" aria-label="关闭大图"><svg><use href="#close"/></svg></button></div>
+    <div class="image-view"><img id="enlarged" alt=""></div>
+  </dialog>
+  <dialog id="verify" aria-labelledby="verify-title">
+    <div class="dialog-title"><h3 id="verify-title">核对 SHA-256</h3><button class="dismiss" aria-label="关闭校验信息"><svg><use href="#close"/></svg></button></div>
+    <p id="package"></p><code id="checksum"></code>
+    <button type="button" class="copy" data-copy="checksum"><svg><use href="#copy"/></svg><span>复制校验值</span></button>
+    <p>在下载目录执行下方命令，比对结果与上方校验值。校验值可以发现文件损坏，请同时核对来源。</p>
+    <pre><code id="check-command"></code></pre>
+  </dialog>
+</body>
+</html>
