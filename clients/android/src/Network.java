@@ -1,0 +1,251 @@
+package dev.heliu.room;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URL;
+import java.net.Proxy;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
+import org.json.JSONObject;
+
+final class Network {
+    private final HostBook book;
+    private boolean switching;
+    private int writes;
+    private SSLSocketFactory factory;
+    private String cacheKey="";
+    private final ConcurrentHashMap<String,HttpsURLConnection> open = new ConcurrentHashMap<>();
+    private volatile boolean stopped;
+
+    interface Callback {
+        void complete(String id, int status, String text);
+        void save(String path, byte[] data);
+    }
+
+    Network(HostBook source) { book=source; }
+    private void disconnectOthers(String keep){
+        for(String id:open.keySet())if(!id.equals(keep)){
+            HttpsURLConnection c=open.get(id);
+            if(c!=null)c.disconnect();
+        }
+    }
+    private synchronized SSLSocketFactory factory(Peer peer) throws Exception {
+        String name=peer.endpoint()+peer.pin;
+        if(name.equals(cacheKey)&&factory!=null)return factory;
+        X509TrustManager pin=new X509TrustManager() {
+            @Override public X509Certificate[] getAcceptedIssuers(){return new X509Certificate[0];}
+            @Override public void checkClientTrusted(X509Certificate[] chain,String type) throws CertificateException { throw new CertificateException(); }
+            @Override public void checkServerTrusted(X509Certificate[] chain,String type) throws CertificateException {
+                try{
+                    if(chain==null||chain.length!=1)throw new CertificateException("wrong chain");
+                    X509Certificate leaf=chain[0];
+                    String digest=Peer.hex(MessageDigest.getInstance("SHA-256").digest(leaf.getEncoded()));
+                    if(!peer.pin.equals(digest))throw new CertificateException("wrong identity");
+                    leaf.checkValidity();
+                    leaf.verify(leaf.getPublicKey());
+                    boolean matches=false;
+                    for(List<?> san:leaf.getSubjectAlternativeNames()){
+                        if(Integer.valueOf(7).equals(san.get(0))&&peer.host.equals(san.get(1)))matches=true;
+                    }
+                    if(!matches||leaf.getBasicConstraints()!=-1||!leaf.getExtendedKeyUsage().contains("1.3.6.1.5.5.7.3.1"))throw new CertificateException("not a server leaf");
+                    KeyStore ks=KeyStore.getInstance(KeyStore.getDefaultType());
+                    ks.load(null);
+                    ks.setCertificateEntry("heliu",leaf);
+                    TrustManagerFactory tm=TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+                    tm.init(ks);
+                    ((X509TrustManager)tm.getTrustManagers()[0]).checkServerTrusted(chain,type);
+                }catch(Exception e){throw new CertificateException("untrusted server",e);}
+            }
+        };
+        SSLContext tls=SSLContext.getInstance("TLS");
+        tls.init(null,new TrustManager[]{pin},null);
+        factory=tls.getSocketFactory();
+        cacheKey=name;
+        return factory;
+    }
+
+    boolean canScan(JSONObject pkt){
+        return "local/scan".equals(pkt.optString("path"))&&pkt.optString("id").matches("[0-9]{1,15}")&&
+            pkt.optString("key").matches("[a-f0-9]{32}")&&book.current(pkt.optString("scope"))&&!stopped;
+    }
+    void stop() {
+        stopped=true;
+        for(HttpsURLConnection c:open.values())c.disconnect();
+    }
+
+    private static byte[] read(InputStream stream,int max) throws Exception {
+        if(stream==null)return new byte[0];
+        try (InputStream in=stream; ByteArrayOutputStream data=new ByteArrayOutputStream()) {
+            byte[] buf=new byte[32768];
+            int n;
+            while((n=in.read(buf))!=-1){
+                if(n>max-data.size())throw new IllegalArgumentException();
+                data.write(buf,0,n);
+            }
+            return data.toByteArray();
+        }
+    }
+
+    void handle(String text,Callback cb) {
+        if(stopped || text==null || text.length()>24*1024*1024)return;
+        String id="", path="", scope="";
+        HttpsURLConnection connection=null;
+        Peer retirement=null;
+        boolean changing=false,writing=false;
+        try {
+            JSONObject req=new JSONObject(text);
+            id=req.getString("id");
+            if(!id.matches("[0-9]{1,15}"))return;
+            path=req.getString("path");
+            String body=req.getString("body");
+            String key=req.getString("key");
+            scope=req.getString("scope");
+            boolean post=!body.isEmpty();
+            boolean admin=post&&path.matches("(?:local/(?:select|rename|forget)|session|logout)");
+            boolean directory=!post&&path.equals("local/hosts");
+            if(path.length()>220||scope.length()>64||!key.matches("[a-f0-9]{32}")||
+                (admin&&body.length()>2048)||(!admin&&!directory&&!path.matches(post?Profile.POST:Profile.GET)))
+                throw new SecurityException();
+            if(directory){cb.complete(id,200,book.publicInfo());return;}
+            synchronized(this){
+                if(!book.current(scope)||switching||admin&&writes!=0){
+                    cb.complete(id,409,"{\"error\":\"连接已切换或正在提交其他操作，请重试。\"}");return;
+                }
+                if(admin){changing=true;switching=true;}
+                if(post||path.contains("/download?")){writing=true;writes++;}
+            }
+            JSONObject input=admin?new JSONObject(body):null;
+            HostBook.Entry selected=book.selected();
+            if(path.equals("local/select")){
+                book.select(input.getString("id"));
+                disconnectOthers(id);
+                cb.complete(id,200,"{}");
+                return;
+            }
+            if(path.equals("local/rename")){
+                book.rename(input.getString("id"),input.getString("name"));
+                cb.complete(id,200,"{}");return;
+            }
+            if(path.equals("local/forget")){
+                selected=book.find(input.getString("id"));
+                if(selected==null)throw new IllegalArgumentException();
+                if(!input.optBoolean("revoke",false)){
+                    book.forget(selected);
+                    if(!book.current(scope))disconnectOthers(id);
+                    cb.complete(id,200,"{}");return;
+                }
+                path="logout";
+                body="{}";
+            }
+            boolean pairing=path.equals("session");
+            if(!pairing&&selected==null){cb.complete(id,401,"{}");return;}
+            Peer peer;
+            String alias=pairing?input.optString("alias","").trim():"";
+            if(pairing){
+                try{peer=Peer.pair(input.getString("ticket"));}
+                catch(Exception e){cb.complete(id,400,"{\"error\":\"配对码无效或过期，请核对设备时间并重新生成。\"}");return;}
+                if(!book.canPair(peer,alias)){
+                    cb.complete(id,409,"{\"error\":\"最多保存 12 台主机，请先移除不用的连接。\"}");return;
+                }
+                body=new JSONObject().put("ticket",peer.secret).put("name","Android 客户端").put("persist",true).toString();
+            }else peer=selected.peer;
+            URL url=new URL(peer.endpoint()+path);
+            if(!peer.host.equals(url.getHost())||peer.port!=url.getPort()||!"https".equals(url.getProtocol())||path.startsWith("local/"))
+                throw new SecurityException();
+            connection=(HttpsURLConnection)url.openConnection(Proxy.NO_PROXY);
+            open.put(id,connection);
+            if(!book.current(scope)||stopped)return;
+            connection.setSSLSocketFactory(factory(peer));
+            connection.setInstanceFollowRedirects(false);
+            connection.setUseCaches(false);
+            connection.setConnectTimeout(8500);
+            connection.setReadTimeout(32000);
+            connection.setRequestProperty("X-Heliu-Client","1");
+            connection.setRequestProperty("Cache-Control","no-store");
+            connection.setRequestProperty("Connection","close");
+            if(!pairing)connection.setRequestProperty("Authorization","Bearer "+peer.secret);
+            if(post){
+                byte[] data=body.getBytes(StandardCharsets.UTF_8);
+                if(data.length>(pairing?2048:20*1024*1024))throw new IllegalArgumentException();
+                connection.setRequestMethod("POST");
+                connection.setDoOutput(true);
+                connection.setFixedLengthStreamingMode(data.length);
+                connection.setRequestProperty("Content-Type","application/json");
+                connection.setRequestProperty("Idempotency-Key",key);
+                try(OutputStream out=connection.getOutputStream()){out.write(data);}
+            }
+            int status=connection.getResponseCode();
+            if(status<200||status>=300&&status<400||status>599)throw new SecurityException();
+            byte[] response=read(status>=400?connection.getErrorStream():connection.getInputStream(),pairing?4096:28*1024*1024);
+            if(status==200&&pairing){
+                JSONObject result=new JSONObject(new String(response,StandardCharsets.UTF_8));
+                retirement=Peer.stored(peer.credential(result.getString("key")));
+            }
+            if(stopped)return;
+            if(!book.current(scope)){cb.complete(id,409,"{}");return;}
+            if(status==200&&pairing){
+                HostBook.Entry old=book.previous(peer);
+                try{book.pair(peer,alias,new JSONObject(new String(response,StandardCharsets.UTF_8)));}
+                catch(Exception e){
+                    cb.complete(id,503,"{\"error\":\"Android 密钥库保存失败，请在主机上撤销刚创建的设备，再重新配对。\"}");
+                    return;
+                }
+                retirement=old==null?null:old.peer;
+                disconnectOthers(id);
+                cb.complete(id,200,"{}");
+            }else if(pairing){
+                cb.complete(id,status,status==429?"{\"error\":\"尝试次数过多，一分钟后再试。\"}":"{\"error\":\"配对码无效、过期或设备不匹配。\"}");
+            }else if(status==401||path.equals("logout")&&status==200){
+                book.forget(selected);
+                if(!book.current(scope))disconnectOthers(id);
+                cb.complete(id,path.equals("logout")?200:401,"{}");
+            }else if(status==200&&path.contains("/download?type=")){
+                cb.save(path,response);cb.complete(id,200,"{}");
+            }else{
+                String value=new String(response,StandardCharsets.UTF_8);
+                if(status==200&&path.equals("info")&&selected.expires==0)book.refresh(selected,new JSONObject(value));
+                cb.complete(id,status,value);
+            }
+        } catch(javax.net.ssl.SSLException error) {
+            cb.complete(id,503,"{\"error\":\"服务器证书校验或 TLS 握手失败，连接已拒绝。请核对设备时间和主机证书。\"}");
+        } catch(IllegalArgumentException|SecurityException error){
+            cb.complete(id,400,"{\"error\":\"设备请求不受支持或参数不正确。\"}");
+        } catch(Exception error){
+            cb.complete(id,503,"{\"error\":\"无法连接合流，请检查 Tailscale、主机和共享状态。\"}");
+        } finally {
+            if(connection!=null){open.remove(id);connection.disconnect();}
+            synchronized(this){
+                if(changing)switching=false;
+                if(writing)writes--;
+            }
+            // Release the host switch before attempting to retire the obsolete grant.
+            if(retirement!=null)retire(retirement);
+        }
+    }
+    private void retire(Peer old){
+        HttpsURLConnection c=null;
+        try{
+            c=(HttpsURLConnection)new URL(old.endpoint()+"logout").openConnection(Proxy.NO_PROXY);
+            c.setSSLSocketFactory(factory(old));c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(3500);c.setReadTimeout(3500);
+            c.setRequestMethod("POST");c.setRequestProperty("X-Heliu-Client","1");
+            c.setRequestProperty("Content-Type","application/json");c.setUseCaches(false);
+            c.setRequestProperty("Authorization","Bearer "+old.secret);
+            c.setDoOutput(true);c.setFixedLengthStreamingMode(2);
+            try(OutputStream out=c.getOutputStream()){out.write(new byte[]{123,125});}
+            c.getResponseCode();
+        }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
+    }
+}

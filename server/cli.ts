@@ -1,0 +1,165 @@
+import { join } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import type { Execution } from './process.ts'
+import { execute, RunError, redact, tempDir } from './process.ts'
+import type { Capability, Member, Provider, Role } from '../shared/types.ts'
+import {skillNames} from '../shared/types.ts'
+import {binaries as binary} from '../shared/types.ts'
+import {allowedModel,isEffort} from '../shared/models.ts'
+import {discover} from './catalog.ts'
+import {locate} from './paths.ts'
+
+const string={type:'string'}
+const strings={type:'array',items:string}
+function form(properties:Record<string,object>){
+  return {type:'object',properties,required:Object.keys(properties),additionalProperties:false}
+}
+const choice=(...values:string[])=>({type:'string',enum:values})
+const card=form({id:string,title:string,brief:string,owner:string,category:choice(...Object.keys(skillNames)),reason:string,acceptance:string,paths:strings,deps:strings})
+const edit=form({path:string,op:choice('write','replace','delete'),find:string,content:string})
+export function schema(role:Role):object {
+  const base={message:string}
+  switch(role) {
+    case 'draft':return form({...base,route:choice('single','team','inspect'),read:strings,tasks:{type:'array',items:card}})
+    case 'triage':return form({...base,action:choice('respond','apply','replan','block')})
+    case 'mediate':return form({...base,action:choice('continue','assign','block'),to:string})
+    case 'plan': return form({...base,tasks:{type:'array',items:card}})
+    case 'work': return form({...base,action:choice('submit','inspect','ask','handoff','block'),to:string,read:strings,edits:{type:'array',items:edit}})
+    case 'review': case 'audit':return form({...base,decision:choice('pass','revise','block','inspect'),read:strings})
+    default:return form(base)
+  }
+}
+export interface Output {
+  data:unknown
+  thread?:string
+  usage?:{input:number;output:number}
+}
+export interface Invocation extends Execution {
+  agent:Member
+  prompt:string
+  kind:Role
+  session?:{dir:string;thread?:string}
+}
+function diagnosis(reason:string, code:number|null) {
+  const txt=redact(reason)
+  if(/\beffort\b|reasoning[_ -]level|reasoning[_ -]effort/i.test(txt)&&/invalid|unknown|support|conflict|--effort|available|adjustable/i.test(txt))return new RunError('模型或思考强度不兼容。请刷新目录并在群成员中调整后重试',false)
+  if(/invalid model selection|not a valid model|invalid value.*--model/i.test(txt))return new RunError('模型标识不可用，请刷新目录后重新选择',false)
+  if(/not logged|sign[ -]?in|authentication|unauthoriz|login required|invalid_grant|401\b/i.test(txt)) return new RunError('CLI 登录或授权已失效，请在该服务账号下重新登录',false)
+  if(/quota|usage limit|resource.exhausted|rate.limit|429\b/i.test(txt))return new RunError('CLI 额度不足或请求受限，请等待恢复或切换成员引擎',false)
+  if(/unknown option|unexpected argument|unknown flag|flag provided but not defined/i.test(txt)) return new RunError('当前 CLI 不支持所需的命令行参数，请检查版本',false)
+  if(/permission denied|access denied|untrusted workspace|not trusted/i.test(txt))return new RunError('CLI 拒绝访问，请核对登录和工作区权限',false)
+  if(/model (?:not found|is not supported|is not available)|unsupported.model|invalid.model/i.test(txt))return new RunError('所选模型不可用，请修改成员的模型标识',false)
+  if(/ECONN|network|timed out|connection|unavailable|stream disconnected|503\b/i.test(txt)) return new RunError('CLI 与模型服务连接失败，请检查网络或稍后重试')
+  return new RunError(`CLI 未返回成功回合（退出码 ${code??'未知'}）。${txt.split('\n').filter(x=>!x.startsWith('{')).at(-1)?.slice(0,260)??'请检查版本与授权'}`)
+}
+function parsed(s:unknown) {
+  if(typeof s!=='string')return s
+  try{return JSON.parse(s.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''))}
+  catch {throw new RunError('CLI 输出不符合 JSON 协议，下一轮请仅输出指定字段')}
+}
+export function decode(provider:Provider,out:string,err:string,code:number|null):Output {
+  let thread:string|undefined
+  let result:unknown, final=false, error='', usage:Output['usage']
+  function count(u:{input_tokens?:number;output_tokens?:number}|undefined) {
+    if(!u||!Number.isSafeInteger(u.input_tokens)||!Number.isSafeInteger(u.output_tokens))return
+    usage={input:Math.max(0,u.input_tokens!),output:Math.max(0,u.output_tokens!)}
+  }
+  // Claude JSON is one document. The other clients stream newline-separated events.
+  const lines=provider==='claude'?[out.trim()]:out.split('\n')
+  for(const line of lines){
+    if(!line.trim().startsWith('{')) continue
+    let v
+    try{v=JSON.parse(line)}catch{continue}
+    if(provider==='codex'){
+      if(v.type==='thread.started')thread=v.thread_id
+      if(v.type==='item.completed' && v.item?.type==='agent_message') result=v.item.text
+      if(v.type==='turn.completed'){final=true;count(v.usage)}
+      if(v.type==='error'||v.type==='turn.failed')error=v.message??v.error?.message??'模型服务出错'
+    } else if(provider==='claude'){
+      if(v.type!=='result')continue
+      if(v.is_error||v.subtype!=='success'){error=String(v.result??'Claude Code 本轮未完成');continue}
+      result=v.structured_output??v.result
+      thread=v.session_id
+      final=true
+      count(v.usage)
+    } else {
+      const res=v.event==='result'?v.result:v.status?v:null
+      if(!res) continue
+      if(res.status==='SUCCESS'){
+        thread=res.conversation_id
+        final=true
+        result=res.structured_output??res.response
+        count(res.usage)
+      }else error=String(res.error||'Antigravity 本轮未完成')
+    }
+  }
+  if(code!==0||!final||result==null)throw diagnosis(error||err,code)
+  if(typeof thread!=='string'||!/^[0-9a-f-]{32,48}$/i.test(thread))thread=undefined
+  return {data:parsed(result),usage,thread}
+}
+export const claudeRestrictions=['--safe-mode','--disable-slash-commands','--permission-mode','dontAsk',
+  '--strict-mcp-config','--mcp-config','{"mcpServers":{}}','--tools','']
+// The CLI supplies model turns only. Its built-in tools do not implement room actions.
+export const codexRestrictions=['shell_tool','unified_exec','shell_snapshot','apps','hooks','plugins','view_image','image_generation'].flatMap(name=>['--disable',name])
+export const agyRestrictions={
+  allowNonWorkspaceAccess:false,toolPermission:'strict',
+  permissions:{deny:['read_file(*)','write_file(*)','read_url(*)','execute_url(*)','command(*)','mcp(*)']}
+}
+export function selectionFlags(agent:Pick<Member,'model'|'effort'>){
+  if(agent.model&&!allowedModel.test(agent.model))throw new RunError('模型标识格式无效',false)
+  if(agent.effort&&(!agent.model||!isEffort(agent.effort)))throw new RunError('请明确本回合的模型和思考强度',false)
+  return [...(agent.model?['--model',agent.model]:[]),...(agent.effort?['--effort',agent.effort]:[])]
+}
+export async function invoke(input:Invocation):Promise<Output> {
+  const {agent,prompt,kind}=input
+  const sticky=input.session
+  const dir=sticky?{dir:sticky.dir,clean:()=>{}}:tempDir()
+  if(sticky)mkdirSync(dir.dir,{recursive:true,mode:0o700})
+  const schemaPath=join(dir.dir,'response.json')
+  try{
+    writeFileSync(schemaPath,JSON.stringify(schema(kind)),{mode:0o600})
+    const model=selectionFlags(agent)
+    const isCodex=agent.provider==='codex'
+    const isClaude=agent.provider==='claude'
+    const args=isClaude?[
+      '-p',...claudeRestrictions,'--input-format','text','--output-format','json',
+      '--json-schema',JSON.stringify(schema(kind)),...model,
+      ...(!sticky?['--no-session-persistence']:sticky.thread?['--resume',sticky.thread]:[])
+    ]:isCodex?[
+      'exec','--sandbox','read-only',...codexRestrictions,...(sticky?.thread?[]:['--no-read-memories','--no-subagents']),
+      ...(sticky?.thread?['resume']:[]),'--json',...(!sticky?['--ephemeral']:[]),
+      '--skip-git-repo-check','--ignore-user-config','--web-search','disabled','--output-schema',schemaPath,
+      ...model,...(sticky?.thread?[sticky.thread]:[]),'-'
+    ]:[
+      '--no-server','--sandbox','--disable-slash-commands','--mode','plan',
+      '--settings',JSON.stringify(agyRestrictions),
+      '--input-format','stream-json','--output-format','stream-json','--json-schema',schemaPath,...model,
+      ...(sticky?.thread?['--conversation',sticky.thread]:[])
+    ]
+    const stdin=isCodex||isClaude?prompt:JSON.stringify({event:'user',message:{content:prompt}})+'\n'
+    const {out,err,code}=await execute({...input,file:binary[agent.provider],args,cwd:dir.dir,input:stdin})
+    const result=decode(agent.provider,out,err,code)
+    if(sticky&&!result.thread)throw new RunError('CLI 未返回有效会话编号，请切换为逐轮隔离模式',false)
+    if(sticky?.thread&&sticky.thread!==result.thread)throw new RunError('CLI 返回的会话不匹配，已阻止跨会话接收',false)
+    return result
+  } finally {dir.clean()}
+}
+export async function probe(provider:Provider,withCatalog=false):Promise<Capability> {
+  const dir=tempDir()
+  const file=binary[provider]
+  const run=(args:string[])=>execute({file,args,cwd:dir.dir,timeout:args[0]==='--version'?4500:6500,signal:new AbortController().signal,maxOutput:512*1024})
+  const help=provider==='codex'?'codex login':provider==='claude'?'claude auth login':'agy login'
+  let version=''
+  let issue:Capability['issue']='binary'
+  try {
+    if(!locate(file))return {version,installed:false,signedIn:false,help}
+    const v=await run(['--version'])
+    if(v.code!==0)throw new Error('Version')
+    version=(v.out+v.err).match(/\d+\.\d+\.\d+[\w.-]*/)?.[0]??''
+    issue='status'
+    const status=await run(provider==='claude'?['auth','status']:['login',provider==='codex'?'status':'--status'])
+    if(status.code!==0&&status.code!==1)return {version,installed:true,signedIn:false,help,issue}
+    return {version,installed:true,signedIn:status.code===0,help,...(withCatalog&&status.code===0?await discover(provider):{})}
+  }catch{return {version,installed:true,signedIn:false,help,issue}}
+  finally{dir.clean()}
+}

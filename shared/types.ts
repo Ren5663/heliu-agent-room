@@ -1,0 +1,326 @@
+import {forecast} from './progress.ts'
+
+export const roomVersion='1.2.0'
+export type Provider = 'codex' | 'antigravity' | 'claude'
+export const providerIds=['codex','antigravity','claude'] as const
+export const binaries={codex:'codex',antigravity:'agy',claude:'claude'} as const
+export type Engine = 'live' | 'demo'
+export type Role = 'draft' | 'discuss' | 'plan' | 'work' | 'review' | 'check' | 'audit' | 'answer' | 'triage' | 'mediate'
+export type Phase = 'draft' | 'discuss' | 'plan' | 'work' | 'check' | 'audit' | 'done'
+export type Status = 'running' | 'paused' | 'waiting' | 'cancelled' | 'finished'
+export type CheckMode = 'auto' | 'node' | 'python' | 'static'
+export type GateType = 'plan' | 'decision' | 'budget' | 'error' | 'repair' | 'recovery'
+export type MessageKind = 'goal' | 'discussion' | 'plan' | 'submit' | 'approve' | 'revise' | 'question' | 'answer' | 'handoff' | 'note' | 'system' | 'start' | 'error' | 'check' | 'finish' | 'decision' | 'conflict'
+export const skillNames={core:'复杂开发',architecture:'架构规划',ui:'界面交互',test:'测试验证',docs:'文档内容',analysis:'调研分析',other:'通用工作'}
+export type Skill=keyof typeof skillNames
+export const effortNames={
+  none:'关闭',minimal:'极低',low:'低',medium:'中',high:'高',xhigh:'很高',max:'最高',ultra:'超高',persistent:'持续'
+} as const
+export type Effort=keyof typeof effortNames
+export type Thinking=Effort|'auto'|''
+export interface ModelChoice {
+  id:string
+  label:string
+  levels:Effort[]
+  defaultEffort?:Effort
+}
+export interface ModelRequest {
+  provider:Provider
+  model:string
+  effort?:Effort
+  adaptive?:boolean
+  reason?:string
+}
+export interface Member {
+  id: string
+  name: string
+  provider: Provider
+  role: string
+  model: string
+  effort?:Thinking
+  strengths?: Skill[]
+  avoid?: Skill[]
+}
+export interface Options {
+  dispatch?:'auto'|'single'|'team'
+  discussionRounds:number
+  sessions: 'thread' | 'isolated'
+  check: CheckMode
+  askPlan: boolean
+  maxTurns: number
+  maxRepairs: number
+  parallel: number
+  timeoutSec: number
+}
+export interface Setup {
+  title: string
+  goal: string
+  engine: Engine
+  team: Member[]
+  leader?: string
+  options: Options
+  source: string
+}
+export type TeamSetup=Pick<Setup,'team'|'leader'|'options'>
+export interface TeamPreset extends TeamSetup {
+  id:string
+  name:string
+  rev:number
+  updatedAt:number
+  preferred:boolean
+}
+export interface InputFile { path: string; content: string }
+export interface CreateInput extends Partial<Omit<Setup, 'options'>> {
+  goal: string
+  files?: InputFile[]
+  options?: Partial<Options>
+  fork?: string
+}
+export type Manifest = Record<string, string>
+export interface Change { path: string; before: string | null; after: string | null }
+export interface PlanItem {
+  id: string
+  title: string
+  owner: string
+  brief: string
+  acceptance: string
+  paths: string[]
+  deps: string[]
+  category?: Skill
+  reason?: string
+  serialized?: string[]
+}
+export interface Card extends PlanItem {
+  state: 'todo' | 'review' | 'done'
+  reviewer: string
+  attempts: number
+  rounds: number
+  exchanges: number
+  previousOwner?:string
+  escalation?:string
+  guidance?:{at:number;by:string;owner:string;reason:string;action:'continue'|'assign'|'block';message:string}
+  context: string[]
+  feedback: string
+  submission: string
+  verdict: string
+  changes: Change[]
+  completedAt?: number
+}
+export interface Question {
+  id: string
+  from: string
+  to: string
+  body: string
+  task?: string
+  answer?: string
+}
+export interface Supplement {
+  id:string
+  at:number
+  cycle:number
+  kind:'update'|'question'|'suggestion'
+  body:string
+  target?:string
+  to?:string
+  files:Manifest
+  state:'queued'|'applied'|'answered'|'replanned'|'waiting'
+  response?:string
+  handledBy?:string
+  clarification?:string
+}
+export interface Run {
+  id: string
+  key: string
+  kind: Role
+  actor: string
+  task?: string
+  question?: string
+  supplement?: string
+  startedAt: number
+  pid?: number
+  request?:ModelRequest
+}
+export type Job = Omit<Run, 'id' | 'startedAt' | 'pid' | 'request'>
+export interface Failure { reason: string; count: number; retryAt: number }
+export interface Gate {
+  at?:number
+  id: string
+  type: GateType
+  reason: string
+  task?: string
+  actor?: string
+  runKey?: string
+  supplement?: string
+}
+export interface Usage {
+  turns: number
+  samples?: number
+  received: number
+  input: number
+  output: number
+  ms: number
+}
+export interface CheckResult {
+  mode: CheckMode
+  name: string
+  at: number
+  duration: number
+  passed: boolean
+  tests: number
+  exit: number | null
+  log: string
+  revision: number
+}
+export interface Room extends Setup {
+  id: string
+  createdAt: number
+  cycleStartedAt?: number
+  finishedAt?: number
+  updatedAt: number
+  rev: number
+  teamRev?: number
+  posts?: number
+  lookups?: Record<string,{requests:string[];count:number}>
+  cycle: number
+  status: Status
+  phase: Phase
+  gate?: Gate
+  archived: boolean
+  draft: string
+  previousProposals?:{draft:string;advice:Record<string,string>}[]
+  advice: Record<string, string>
+  plan: string
+  cards: Card[]
+  questions: Question[]
+  inbox?: Supplement[]
+  queue?: {id:string;body:string;at:number;auto:boolean}[]
+  initialLimits?: Pick<Options,'maxTurns'|'maxRepairs'>
+  routing?: 'single'|'team'
+  notices: string[]
+  active: Run[]
+  failures: Record<string, Failure>
+  checks: CheckResult[]
+  repairs: number
+  turns: number
+  usage: Record<string, Usage>
+  latest?:Record<string,ModelRequest & {kind:Role;at:number}>
+  sessions: Record<string, {id:string; provider:Provider; external?:string; started:number}>
+  original: Manifest
+  files: Manifest
+  fileRevision: number
+  conclusion: string
+}
+export interface Message {
+  seq: number
+  room: string
+  at: number
+  kind: MessageKind
+  actor: string
+  body: string
+  task?: string
+  to?: string
+  link?: string
+  run?: string
+  request?:ModelRequest
+  cycle: number
+}
+export type Note = Pick<Message,'kind'|'actor'|'body'> & Partial<Pick<Message,'task'|'to'|'link'|'run'|'request'>>
+export interface Summary extends Pick<Room,'id'|'title'|'rev'|'cycle'|'status'|'phase'|'engine'|'updatedAt'|'archived'> {
+  posts?: number
+  count: number
+  done: number
+  busy: number
+  progress?:{percent:number;left:string;turns:number;limit:number;active:string[];queued:number}
+  attention?:{type:GateType;at:number;reason:string;task?:string;actor?:string}
+}
+export interface View {
+  room: Room
+  messages: Message[]
+  earlier?:boolean
+}
+export interface Capability {
+  installed: boolean
+  issue?: 'binary'|'status'
+  signedIn: boolean
+  version: string
+  help: string
+  models?:ModelChoice[]
+  catalogAt?:number
+  catalogNote?:string
+}
+export interface Info {
+  cliSetup?:boolean
+  setup?:import('./hosts.ts').SetupAccess
+  hostKind?:'Windows'|'macOS'|'Linux'
+  presets?:TeamPreset[]
+  viewer?: boolean
+  tailscale?: boolean
+  endpoint?: string
+  certificate?: string
+  deviceExpires?: number
+  cli: Record<Provider, Capability>
+  sandbox: boolean
+  version: string
+  concurrency: number
+  now: number
+}
+export const gateTitles:Record<GateType,string>={plan:'请确认分工',error:'需要处理运行错误',decision:'成员需要答复',recovery:'需要确认恢复',budget:'回合预算已用完',repair:'已达返工上限'}
+export const teamDefault: Member[] = [
+  { id: 'a1', name: 'Codex', provider: 'codex', role: '统筹计划、核心实现与严谨复核', model: '', strengths:['core','architecture','analysis'] },
+  { id: 'a2', name: 'Antigravity', provider: 'antigravity', role: '界面实现、边界测试与独立复核', model: '', strengths:['ui','test','docs'] }
+]
+export const agentChoices:Member[]=[...teamDefault,
+  {id:'a3', name:'Claude Code',provider:'claude',role:'审查边界、梳理方案与补齐文档',model:'',strengths:['test','analysis','docs']}]
+export function leaderOf(r:Pick<Setup,'team'|'leader'>) {return r.team.find(a=>a.id===r.leader)??r.team[0]}
+export function availableTeam(cli:Info['cli']):Member[]{
+  const signed=agentChoices.filter(a=>cli[a.provider]?.signedIn)
+  if(!signed.length)return teamDefault
+  // A newly detected third provider should not consume quota without explicit selection.
+  if(signed.length>=2)return signed.slice(0,2).map((a,i)=>({...a,id:'a'+(i+1)}))
+  const m=signed[0]
+  return teamDefault.map((a,i)=>({...a,name:m.name+(i?'-复核':''),provider:m.provider}))
+}
+export function membersByRole(r:Pick<Setup,'team'|'leader'>) {
+  const lead=leaderOf(r)
+  return [lead,...r.team.filter(m=>m.id!==lead.id)]
+}
+export const defaults: Options = {dispatch:'auto',discussionRounds:1,sessions:'thread',check: 'auto', askPlan: false, maxTurns: 48, maxRepairs: 4, parallel: 2, timeoutSec: 300}
+export const roles: Record<Role,string> = {draft:'判断任务范围', discuss:'讨论分工', plan:'整理计划', work:'执行任务', review:'独立复核', check:'运行验收', audit:'最终复核', answer:'回复问题',triage:'处理新要求',mediate:'Leader 协调分歧'}
+export const phases: Record<Phase,string> = {draft:'提出方案', discuss:'讨论分工', plan:'形成计划', work:'协作实施', check:'自动验收', audit:'最终复核', done:'已交付'}
+export const states: Record<Status,string> = {running:'进行中', waiting:'等你处理', paused:'已暂停', finished:'已完成', cancelled:'已取消'}
+export const checkNames: Record<CheckMode,string> = {auto:'自动识别', static:'静态检查与互审', node:'Node.js 测试', python:'Python 单元测试'}
+export const providers: Record<Provider,string> = {codex:'Codex CLI', antigravity:'Antigravity CLI',claude:'Claude Code CLI'}
+export const demoGoal = '开发一个温度换算模块，支持摄氏、华氏双向转换。拒绝无效输入，交付边界测试和使用文档。'
+export function nameOf(r: Pick<Room,'team'>, id: string) {
+  return id === 'user' ? '我' : id === 'system' ? '合流' : r.team.find(a=>a.id===id)?.name ?? id
+}
+export function isTerminal(r: Pick<Room,'status'>) { return ['finished','cancelled'].includes(r.status) }
+export function summarize(r: Room): Summary {
+  const {id,title,rev,cycle,status,phase,engine,updatedAt,archived} = r
+  const {percent,left,done}=forecast(r,updatedAt)
+  const progress={percent,left,turns:r.turns,limit:r.options.maxTurns,queued:r.queue?.length??0,
+    active:r.active.map(j=>nameOf(r,j.actor)+' · '+roles[j.kind]+(j.task?' '+j.task:''))}
+  const g=r.gate
+  const attention=status==='waiting'&&g?{type:g.type,at:g.at??updatedAt,reason:g.reason.length>160?g.reason.slice(0,159)+'…':g.reason,
+    task:g.task,actor:g.actor?nameOf(r,g.actor):undefined}:undefined
+  return {id,title,rev,cycle,status,phase,engine,updatedAt,archived,posts:r.posts??0,count:r.cards.length,done,busy:r.active.length,progress,attention}
+}
+export function unresolved(r: Room, c: Card) {
+  return c.deps.filter(k => !r.cards.some(d=>d.id===k && d.state==='done'))
+}
+export function waitingForPeer(r: Room, c: Card) {return r.questions.find(q => q.task===c.id && !q.answer)}
+export function changedFiles(original: Manifest, files: Manifest): Change[] {
+  return [...new Set([...Object.keys(original), ...Object.keys(files)])].sort()
+    .filter(p=>original[p]!==files[p])
+    .map(path=>({path,before:original[path]||null,after:files[path]||null}))
+}
+
+// Some CLI schema adapters encode a single-field response inside message.
+export function plainMessage(text:string) {
+  if(!text.trim().startsWith('{'))return text
+  try {
+    const v=JSON.parse(text)
+    if(typeof v.message==='string'&&v.message.trim()&&Object.keys(v).length===1)return v.message
+  }catch { /* ordinary message containing braces */ }
+  return text
+}

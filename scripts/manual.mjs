@@ -1,0 +1,95 @@
+// Render the reviewed release notes as one portable, script-free document.
+// This publisher-only script never includes server state or live task data.
+import {Marked,Renderer} from 'marked'
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {basename} from 'node:path'
+import assert from 'node:assert/strict'
+
+const chapters=[
+  ['README','先选一种用法'],
+  ['Install','安装与配对'],['Agents','安装 CLI 和登录'],['Models','模型与分工'],
+  ['Operations','升级、迁移与维护'],['Security','连接安全与授权'],
+  ['Verification','测试和适用范围'],['Build','从源码构建'],
+  ['PLAN','协作流程与计划'],['DesignNotes','产品设计依据'],['Orca','Orca 群聊入口']
+]
+const screenshots={
+  'readme-0':[['desktop','工作台把看板、群聊和文件放在同一间协作室，图中为离线回放。']],
+  'install-1':[['desktop-home','打开桌面端，选择在本机运行、从备份恢复或连接另一台主机。']],
+  'install-5':[['pair-phone','手机配对后，可在多台主机间切换。'],['w390','点任务卡查看负责人、进度和验收结果。']],
+  'agents-2':[['desktop-settings','先看主机名和安装状态。选择需要的 CLI，核对版本再确认。'],['desktop-login','根据引导在官方终端完成登录，回到合流重新检测。']],
+  'agents-3':[['mobile-install','仅限已获临时安装授权的设备。在下载阶段可取消，登录仍在主机完成。']],
+  'models-2':[['team-trial','先在试配面板查看角色、执行顺序和每轮的思考强度。']],
+  'models-3':[['phone-model','手机上也能为成员选择模型。'],['phone-team','把常用搭配保存在当前主机。']],
+  'operations-3':[['discussion','用「问答与交接」过滤群聊，查看成员之间的安排。']],
+  'operations-4':[['diff','提交前先看增删内容。接收文件前，请独立审阅生成的代码。']]
+}
+if(process.env.HELIU_WINE_SHOTS==='1'){
+  screenshots['agents-2'][0]=['windows-settings','Windows x64 安装版在 Wine 中运行。未检测到 CLI 时，按需选择要安装的程序。']
+  screenshots['verification-5']=[['windows-liveboard','在 Wine 中运行的 Windows x64 安装版。演示任务的看板、剩余时间估计和群聊随分工一起更新。']]
+}
+if(process.env.HELIU_WEBKIT_SHOTS==='1'){
+  screenshots['verification-3']=[['ios-board','WebKit 手机界面测试。每个任务只有一名负责人。'],['ios-chat','同一演示的协作群聊。原生通信接口使用测试程序模拟。']]
+}
+const html=(s)=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const anchor=file=>file.toLowerCase()
+const version=JSON.parse(readFileSync('package.json','utf8')).version
+const image=(path,alt)=>{
+  const bytes=readFileSync(path)
+  assert.equal(bytes.readUInt32BE(0),0x89504e47)
+  const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20)
+  return '<img src="data:image/png;base64,'+bytes.toString('base64')+'" width="'+width+'" height="'+height+'" alt="'+html(alt)+'">'
+}
+function plates(id){
+  if(!screenshots[id])return ''
+  const dir=id==='verification-3'?'.tmp/webkit-screens/':'.tmp/screens/'
+  const items=screenshots[id].map(([name,desc])=>'<figure>'+image(dir+name+'.png',desc)+'<figcaption>'+html(desc)+'</figcaption></figure>')
+  return '<div class="'+(/install-5|agents-3|models-3|verification-3/.test(id)?'phones':'wide')+'">'+items.join('')+'</div>'
+}
+function render(name,index){
+  const md=readFileSync(name==='README'?'README.md':'docs/'+name+'.md','utf8')
+  const id=anchor(name)
+  let i=-1
+  const nav=[]
+  const parser=new Marked({gfm:true,async:false})
+  const renderer=new Renderer()
+  renderer.heading=function(token){
+    const label=this.parser.parseInline(token.tokens)
+    if(token.depth>2)return '<h'+token.depth+'>'+label+'</h'+token.depth+'>\n'
+    i++
+    const here=id+'-'+i
+    if(i)nav.push('<a href="#'+here+'">'+label+'</a>')
+    return (i>0?plates(id+'-'+(i-1)):'')+'<h'+token.depth+' id="'+here+'">'+label+'</h'+token.depth+'>\n'
+  }
+  renderer.html=()=>{throw Error('Raw HTML is not allowed in the manual')}
+  renderer.image=()=>{throw Error('Use the approved local screenshots')}
+  renderer.link=function(token){
+    const label=this.parser.parseInline(token.tokens)
+    if(/^https:\/\//i.test(token.href)){
+      const to=new URL(token.href)
+      assert(!to.username&&!to.password)
+      return '<a href="'+html(to.href)+'" target="_blank" rel="noopener noreferrer">'+label+'<span class="external" aria-hidden="true">↗</span></a>'
+    }
+    const target=basename(token.href,'.md')
+    assert(chapters.some(([key])=>key===target),'Unexpected manual reference '+token.href)
+    return '<a href="#'+anchor(target)+'">'+label+'</a>'
+  }
+  renderer.table=function(token){
+    return '<div class="table" role="region" tabindex="0" aria-label="对照表">'+Renderer.prototype.table.call(this,token)+'</div>'
+  }
+  parser.setOptions({renderer})
+  const text=parser.parse(md)
+  const k=text.indexOf('</h1>')+5
+  assert(k>4&&i>0)
+  const head='<div class="index">第 '+String(index+1).padStart(2,'0')+' 章　/　'+chapters[index][1]+'</div>'
+  return '<article id="'+id+'">'+head+text.slice(0,k)+'<div class="outline">'+nav.join('')+'</div>'+text.slice(k)+plates(id+'-'+i)+'<a class="back" href="#top">↑ 回到目录</a></article>'
+}
+const menu=chapters.map(([name,title],i)=>'<a href="#'+anchor(name)+'"><span>'+String(i+1).padStart(2,'0')+'</span>'+title+'</a>').join('\n')
+const document=readFileSync('scripts/manual.html','utf8')
+  .replace('<!--ICON-->',()=>image('clients/art/128.png',''))
+  .replace('<!--VERSION-->',version)
+  .replace('<!--MENU-->',()=>menu)
+  .replace('<!--CONTENT-->',()=>chapters.map(([name],i)=>render(name,i)).join('\n'))
+assert(!/<script|<iframe|<form|<object|<!--/i.test(document))
+mkdirSync('dist',{recursive:true})
+writeFileSync('dist/Heliu-Guide.html',document)
+console.log(chapters.length,'chapters,',Object.values(screenshots).flat().length,'screenshots · dist/Heliu-Guide.html')

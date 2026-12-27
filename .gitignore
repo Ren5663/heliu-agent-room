@@ -1,0 +1,16 @@
+node_modules/
+var/
+*.log
+coverage/
+*.sqlite*
+*.local.*
+.tmp/
+.env*
+test-results/
+dist/
+*.p12
+*.jks
+*.key
+*.apk
+*.idsig
+*.pem

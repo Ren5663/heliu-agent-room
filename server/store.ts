@@ -1,0 +1,145 @@
+import { DatabaseSync } from 'node:sqlite'
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { EventEmitter } from 'node:events'
+import { summarize } from '../shared/types.ts'
+import type { Note, Message, Room, Summary } from '../shared/types.ts'
+import { hash, insist, ClientError } from './validate.ts'
+
+export interface Tx {
+  room: Room
+  note: (e:Note)=>void
+  system: (body:string, task?:string)=>void
+}
+
+export class Store {
+  db:DatabaseSync
+  lock:DatabaseSync
+  events=new EventEmitter()
+  dir:string
+  constructor(dir:string) {
+    this.dir=resolve(dir)
+    mkdirSync(this.dir,{recursive:true,mode:0o700})
+    // Separate lock file. A crash automatically releases SQLite's OS file lock.
+    this.lock=new DatabaseSync(resolve(this.dir,'writer.lock'))
+    try {this.lock.exec('BEGIN EXCLUSIVE')} catch {
+      this.lock.close()
+      throw new Error('此数据目录已有进程正在使用，请连接原进程或指定其他目录')
+    }
+    this.db=new DatabaseSync(resolve(this.dir,'rooms.sqlite'))
+    this.db.exec(`
+      PRAGMA journal_mode=WAL;
+      PRAGMA synchronous=FULL;
+      PRAGMA foreign_keys=ON;
+      PRAGMA busy_timeout=2000;
+      CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY, updated INTEGER NOT NULL, summary TEXT NOT NULL, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY, room TEXT NOT NULL REFERENCES rooms(id), data TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS room_events ON events(room,seq);
+      CREATE TABLE IF NOT EXISTS blobs(hash TEXT PRIMARY KEY, value TEXT NOT NULL, bytes INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS versions(room TEXT NOT NULL REFERENCES rooms(id), hash TEXT NOT NULL REFERENCES blobs(hash), PRIMARY KEY(room,hash));
+      CREATE TABLE IF NOT EXISTS requests(key TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, response TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS past(room TEXT NOT NULL REFERENCES rooms(id), cycle INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(room,cycle));
+      CREATE TABLE IF NOT EXISTS teams(id TEXT PRIMARY KEY, data TEXT NOT NULL);
+      PRAGMA user_version=1;
+    `)
+    this.events.setMaxListeners(0)
+  }
+  close() { this.db.close(); this.lock.close() }
+  get(id:string):Room {
+    const row=this.db.prepare('SELECT data FROM rooms WHERE id=?').get(id)
+    insist(row,'协作室不存在',404)
+    const r=JSON.parse(String(row.data)) as Room
+    r.sessions??={}
+    r.options.sessions??='isolated'
+    return r
+  }
+  list():Summary[] {
+    return this.db.prepare('SELECT summary FROM rooms ORDER BY updated DESC, rowid DESC').all().map(x=>{
+      const v=JSON.parse(String(x.summary)) as Summary
+      // Pre-1.1 snapshots remain usable without rewriting old rooms.
+      return v.progress||v.archived||v.status==='cancelled'||v.status==='finished'?v:summarize(this.get(v.id))
+    })
+  }
+  snapshot(room:Room){
+    this.db.prepare('INSERT OR IGNORE INTO past(room,cycle,data) VALUES(?,?,?)').run(room.id,room.cycle,JSON.stringify(room))
+  }
+  past(id:string,cycle:number):Room {
+    const row=this.db.prepare('SELECT data FROM past WHERE room=? AND cycle=?').get(id,cycle)
+    insist(row,'没有找到这次计划',404)
+    return JSON.parse(String(row.data))
+  }
+  history(id:string,limit=-1):Message[] {
+    return this.db.prepare('SELECT seq,data FROM events WHERE room=? ORDER BY seq DESC LIMIT ?').all(id,limit)
+      .reverse().map(x=>({...JSON.parse(String(x.data)),seq:Number(x.seq)}))
+  }
+  page(id:string,bound:'after'|'before',cursor:number,size=300) {
+    const compare=bound==='before'?'<':'>'
+    const rows=this.db.prepare('SELECT seq,data FROM events WHERE room=? AND seq '+compare+' ? ORDER BY seq DESC LIMIT ?').all(id,cursor,size+1)
+    const messages:Message[]=rows.slice(0,size).reverse().map(x=>({...JSON.parse(String(x.data)),seq:Number(x.seq)}))
+    return {messages,earlier:rows.length>size}
+  }
+  put(id:string,text:string) {
+    const sha=hash(text)
+    this.db.prepare('INSERT OR IGNORE INTO blobs VALUES(?,?,?)').run(sha,text,Buffer.byteLength(text))
+    this.db.prepare('INSERT OR IGNORE INTO versions VALUES(?,?)').run(id,sha)
+    return sha
+  }
+  size(sha:string) {
+    const row=this.db.prepare('SELECT bytes FROM blobs WHERE hash=?').get(sha)
+    if(!row) throw new Error('工件内容缺失')
+    return Number(row.bytes)
+  }
+  read(id:string, sha:string):string {
+    const row=this.db.prepare('SELECT value FROM blobs JOIN versions USING(hash) WHERE room=? AND hash=?').get(id,sha)
+    insist(row,'未在本协作室找到文件版本',404)
+    return String(row.value)
+  }
+  // User requests and room transitions share one transaction and a post-commit notification.
+  #changed?:Set<string>
+  atomic<T>(fn:()=>T):T {
+    if(this.#changed) return fn()
+    this.db.exec('BEGIN IMMEDIATE')
+    const changed=this.#changed=new Set<string>()
+    let result:T
+    try {
+      result=fn()
+      if(result instanceof Promise) throw new Error('异步操作不应在事务中执行')
+      this.db.exec('COMMIT')
+    } catch(e) {
+      this.db.exec('ROLLBACK')
+      throw e
+    } finally { this.#changed=undefined }
+    for(const id of changed) this.events.emit('change',id)
+    return result
+  }
+  once<T>(key:string,digest:string,fn:()=>T):T {
+    return this.atomic(()=>{
+      insist(/^[0-9a-z_-]{12,128}$/i.test(key),'请提供有效的幂等请求标识')
+      const old=this.db.prepare('SELECT fingerprint,response FROM requests WHERE key=?').get(key)
+      if(old){
+        if(old.fingerprint!==digest) throw new ClientError('同一请求标识不能用于不同操作',409)
+        return JSON.parse(String(old.response))
+      }
+      const result=fn()
+      this.db.prepare('INSERT INTO requests VALUES(?,?,?,?)').run(key,digest,JSON.stringify(result),Date.now())
+      return result
+    })
+  }
+  update(id:string,fn:(t:Tx)=>void,initial?:Room):Room {
+    return this.atomic(()=>{
+      if(initial) this.db.prepare('INSERT INTO rooms VALUES(?,?,?,?)').run(id,initial.createdAt,'{}','{}')
+      const room=initial??this.get(id)
+      const note=(e:Note)=>{
+        if(e.kind!=='start'&&(e.actor!=='system'||['finish','check','decision','error'].includes(e.kind)))room.posts=(room.posts??0)+1
+        const event:Omit<Message,'seq'>={...e,at:Date.now(),room:room.id,cycle:room.cycle}
+        this.db.prepare('INSERT INTO events(room,data) VALUES(?,?)').run(id,JSON.stringify(event))
+      }
+      fn({room,note,system:(body,task)=>note({kind:'system',actor:'system',body,task})})
+      room.rev++
+      room.updatedAt=Date.now()
+      this.db.prepare('UPDATE rooms SET updated=?,summary=?,data=? WHERE id=?').run(room.updatedAt,JSON.stringify(summarize(room)),JSON.stringify(room),id)
+      this.#changed!.add(id)
+      return room
+    })
+  }
+}

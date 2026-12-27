@@ -1,0 +1,148 @@
+diff --git a/README.md b/README.md
+new file mode 100644
+--- /dev/null	
++++ b/README.md	
+@@ -0,0 +1,30 @@
++# 闭区间合并
++
++`ranges.mjs` 提供具名导出 `mergeRanges(ranges)`，用于合并无序、重叠或端点相接的闭区间。
++
++## 使用示例
++
++```js
++import { mergeRanges } from './ranges.mjs';
++
++const ranges = [[8, 10], [3, 5], [1, 3], [2, 4]];
++console.log(mergeRanges(ranges));
++// [[1, 5], [8, 10]]
++```
++
++## 接口约定
++
++- 输入为数组，每个区间为 `[start, end]`，两个端点必须是有限数字且 `start <= end`。
++- 返回按起点升序排列的新数组，不修改原数组或内部区间。
++- 端点相等的区间会合并，存在间隔的区间保持分离。空数组返回新的空数组。
++- 输入不符合约定时抛出 `TypeError`。
++
++采用复制、排序和线性扫描，时间复杂度为 O(n log n)，额外空间复杂度为 O(n)。
++
++## 运行测试
++
++使用 Node.js 24，无需安装第三方依赖。
++
++```sh
++node --test ranges.test.mjs
++```
+diff --git a/ranges.mjs b/ranges.mjs
+new file mode 100644
+--- /dev/null	
++++ b/ranges.mjs	
+@@ -0,0 +1,37 @@
++/**
++ * 合并重叠或端点相接的闭区间，保留输入数据不变。
++ * @param {Array<[number, number]>} ranges
++ * @returns {Array<[number, number]>}
++ * @throws {TypeError} 输入或区间格式无效时抛出。
++ */
++export function mergeRanges(ranges) {
++  if (!Array.isArray(ranges)) {
++    throw new TypeError('ranges 必须是数组');
++  }
++
++  const sorted = [];
++  for (const range of ranges) {
++    if (!Array.isArray(range) || range.length !== 2) {
++      throw new TypeError('每个区间必须是长度为 2 的数组');
++    }
++
++    const [start, end] = range;
++    if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
++      throw new TypeError('区间端点必须是有限数字，且起点不能大于终点');
++    }
++    sorted.push([start, end]);
++  }
++
++  sorted.sort((a, b) => a[0] - b[0]);
++
++  const merged = [];
++  for (const range of sorted) {
++    const last = merged.at(-1);
++    if (!last || range[0] > last[1]) {
++      merged.push(range);
++    } else {
++      last[1] = Math.max(last[1], range[1]);
++    }
++  }
++  return merged;
++}
+diff --git a/ranges.test.mjs b/ranges.test.mjs
+new file mode 100644
+--- /dev/null	
++++ b/ranges.test.mjs	
+@@ -0,0 +1,66 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { mergeRanges } from './ranges.mjs';
++
++test('空数组返回新的空数组', () => {
++  const input = [];
++  const result = mergeRanges(input);
++  assert.deepEqual(result, []);
++  assert.notStrictEqual(result, input);
++});
++
++test('无序区间按起点升序排列，嵌套区间不缩短外层区间', () => {
++  const input = [[12, 15], [3, 4], [1, 10], [-5, -2], [2, 8]];
++  assert.deepEqual(mergeRanges(input), [[-5, -2], [1, 10], [12, 15]]);
++});
++
++test('连续重叠的区间合并为完整区间', () => {
++  const input = [[6, 9], [1, 4], [3, 7], [11, 13]];
++  assert.deepEqual(mergeRanges(input), [[1, 9], [11, 13]]);
++});
++
++test('端点相接的闭区间合并，有间隔的区间保持分离', () => {
++  const input = [[4, 6], [1, 2], [2, 4], [7, 8]];
++  assert.deepEqual(mergeRanges(input), [[1, 6], [7, 8]]);
++});
++
++test('支持重复区间、单点区间、负数和小数', () => {
++  const input = [[2, 2], [-1.5, 0], [0, 0], [-1.5, 0], [2, 2], [0.5, 1]];
++  assert.deepEqual(mergeRanges(input), [[-1.5, 0], [0.5, 1], [2, 2]]);
++});
++
++test('非数组、区间结构错误和稀疏数组抛出 TypeError', () => {
++  const invalidInputs = [
++    undefined, null, 42, 'ranges', {}, [1, 2], [null], [{}],
++    [[]], [[1]], [[1, 2, 3]], new Array(1), [[, 2]],
++  ];
++  for (const input of invalidInputs) {
++    assert.throws(() => mergeRanges(input), TypeError);
++  }
++});
++
++test('非有限数字、非数字端点及反向区间抛出 TypeError', () => {
++  const invalidRanges = [
++    [NaN, 1], [0, NaN], [-Infinity, 1], [0, Infinity],
++    ['1', 2], [1, '2'], [null, 1], [false, 1], [0, 1n], [3, 2],
++  ];
++  for (const range of invalidRanges) {
++    assert.throws(() => mergeRanges([[0, 1], range]), TypeError);
++  }
++});
++
++test('不修改原数组及内部区间，返回结果与输入相互独立', () => {
++  const input = Object.freeze([
++    Object.freeze([8, 10]),
++    Object.freeze([1, 3]),
++    Object.freeze([2, 5]),
++  ]);
++  const result = mergeRanges(input);
++  assert.deepEqual(result, [[1, 5], [8, 10]]);
++  assert.notStrictEqual(result, input);
++  assert.notStrictEqual(result[0], input[1]);
++  assert.notStrictEqual(result[1], input[0]);
++  result[0][1] = 99;
++  result[1][0] = 7;
++  assert.deepEqual(input, [[8, 10], [1, 3], [2, 5]]);
++});

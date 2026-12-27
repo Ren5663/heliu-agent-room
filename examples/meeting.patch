@@ -1,0 +1,242 @@
+diff --git a/README.md b/README.md
+new file mode 100644
+--- /dev/null	
++++ b/README.md	
+@@ -0,0 +1,41 @@
++# 会议室预约冲突检测
++
++零依赖的 Node.js 小工具，无需安装第三方包。`booking.mjs` 通过 ES 模块导出 `overlaps(a, b)`，仅当两条合法预约属于同一会议室且时间实际重叠时返回 `true`，否则返回 `false`。函数不会修改输入。
++
++## 预约规则
++
++每条预约必须是非 `null`、非数组的对象，格式为 `{ room, start, end }`。
++
++- `room` 必须是长度大于零的字符串。按原值严格比较，区分大小写，保留首尾空白。纯空白字符串合法，`"A"`、`"a"` 和 `" A "` 表示不同会议室。
++- `start` 和 `end` 为同一天从午夜起算的整数分钟，满足 `0 ≤ start < end ≤ 1440`。
++- 时间区间左闭右开 `[start, end)`，包含开始时刻，不包含结束时刻。全天预约为 `[0, 1440)`，首尾相接不冲突。
++
++函数先校验双方输入，再判断冲突。任一预约违反上述规则均抛出 `TypeError`，即使会议室不同也一样。
++
++## 使用示例
++
++在 `booking.mjs` 所在目录运行以下命令即可查看结果。
++
++```sh
++node --input-type=module <<'JS'
++import { overlaps } from './booking.mjs';
++
++const booking = { room: 'A1', start: 60, end: 120 };
++
++// 同室重叠 30 分钟
++console.log(overlaps(booking, { room: 'A1', start: 90, end: 150 })); // true
++
++// 上一场结束时下一场开始
++console.log(overlaps(booking, { room: 'A1', start: 120, end: 180 })); // false
++JS
++```
++
++## 运行测试
++
++在项目目录执行 Node.js 内置测试命令。
++
++```sh
++node --test
++```
++
++`booking.test.mjs` 包含 10 条独立用例，覆盖部分重叠、包含、相同区间、首尾相接、完全分离、全天端点、异室及房间名比较、输入不变性，以及非法对象、房间名和时间参数的异常处理。
+diff --git a/booking.mjs b/booking.mjs
+new file mode 100644
+--- /dev/null	
++++ b/booking.mjs	
+@@ -0,0 +1,27 @@
++function validateBooking(booking) {
++  if (booking === null || typeof booking !== 'object' || Array.isArray(booking)) {
++    throw new TypeError('预约必须是非空且非数组的对象');
++  }
++
++  const { room, start, end } = booking;
++
++  if (typeof room !== 'string' || room.length === 0) {
++    throw new TypeError('room 必须是非空字符串');
++  }
++
++  if (!Number.isInteger(start) || !Number.isInteger(end) ||
++      start < 0 || start >= end || end > 1440) {
++    throw new TypeError('start 和 end 必须是满足 0 ≤ start < end ≤ 1440 的整数');
++  }
++
++  return { room, start, end };
++}
++
++export function overlaps(a, b) {
++  const first = validateBooking(a);
++  const second = validateBooking(b);
++
++  // 左闭右开区间，首尾相接时没有实际重叠。
++  return first.room === second.room &&
++    first.start < second.end && second.start < first.end;
++}
+diff --git a/booking.test.mjs b/booking.test.mjs
+new file mode 100644
+--- /dev/null	
++++ b/booking.test.mjs	
+@@ -0,0 +1,159 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { overlaps } from './booking.mjs';
++
++test('同室部分重叠返回 true（含参数互换）', () => {
++  assert.equal(
++    overlaps({ room: 'A1', start: 60, end: 120 }, { room: 'A1', start: 90, end: 150 }),
++    true
++  );
++  assert.equal(
++    overlaps({ room: 'A1', start: 90, end: 150 }, { room: 'A1', start: 60, end: 120 }),
++    true
++  );
++  assert.equal(
++    overlaps({ room: 'A1', start: 60, end: 62 }, { room: 'A1', start: 61, end: 63 }),
++    true
++  );
++});
++
++test('同室包含区间与完全相同区间返回 true', () => {
++  assert.equal(
++    overlaps({ room: 'A1', start: 60, end: 180 }, { room: 'A1', start: 90, end: 120 }),
++    true
++  );
++  assert.equal(
++    overlaps({ room: 'A1', start: 90, end: 120 }, { room: 'A1', start: 60, end: 180 }),
++    true
++  );
++  assert.equal(
++    overlaps({ room: 'A1', start: 100, end: 200 }, { room: 'A1', start: 100, end: 200 }),
++    true
++  );
++});
++
++test('同室首尾相接与完全分离区间返回 false', () => {
++  assert.equal(
++    overlaps({ room: 'A1', start: 0, end: 60 }, { room: 'A1', start: 60, end: 1440 }),
++    false
++  );
++  assert.equal(
++    overlaps({ room: 'A1', start: 120, end: 180 }, { room: 'A1', start: 60, end: 120 }),
++    false
++  );
++  assert.equal(
++    overlaps({ room: 'A1', start: 60, end: 90 }, { room: 'A1', start: 120, end: 150 }),
++    false
++  );
++  assert.equal(
++    overlaps({ room: 'A1', start: 300, end: 360 }, { room: 'A1', start: 10, end: 50 }),
++    false
++  );
++});
++
++test('全天预约 [0, 1440) 与 0/1440 端点边界', () => {
++  assert.equal(
++    overlaps({ room: 'Hall', start: 0, end: 1440 }, { room: 'Hall', start: 0, end: 1440 }),
++    true
++  );
++  assert.equal(
++    overlaps({ room: 'Hall', start: 0, end: 1440 }, { room: 'Hall', start: 0, end: 1 }),
++    true
++  );
++  assert.equal(
++    overlaps({ room: 'Hall', start: 0, end: 1440 }, { room: 'Hall', start: 1439, end: 1440 }),
++    true
++  );
++  assert.equal(
++    overlaps({ room: 'Hall', start: 0, end: 1 }, { room: 'Hall', start: 1439, end: 1440 }),
++    false
++  );
++});
++
++test('异室与房间名严格比较（区分大小写、不 trim、纯空白串合法）', () => {
++  assert.equal(
++    overlaps({ room: 'A', start: 60, end: 120 }, { room: 'B', start: 60, end: 120 }),
++    false
++  );
++  assert.equal(
++    overlaps({ room: 'A', start: 60, end: 120 }, { room: 'a', start: 60, end: 120 }),
++    false
++  );
++  assert.equal(
++    overlaps({ room: 'A', start: 60, end: 120 }, { room: ' A ', start: 60, end: 120 }),
++    false
++  );
++  assert.equal(
++    overlaps({ room: ' ', start: 60, end: 120 }, { room: ' ', start: 90, end: 150 }),
++    true
++  );
++  assert.equal(
++    overlaps({ room: ' ', start: 60, end: 120 }, { room: '  ', start: 60, end: 120 }),
++    false
++  );
++});
++
++test('不会修改调用方传入的预约对象', () => {
++  const first = Object.freeze({ room: 'A1', start: 60, end: 120 });
++  const second = Object.freeze({ room: 'A1', start: 90, end: 150 });
++  assert.equal(overlaps(first, second), true);
++  assert.deepEqual(first, { room: 'A1', start: 60, end: 120 });
++  assert.deepEqual(second, { room: 'A1', start: 90, end: 150 });
++});
++
++test('非法预约对象在参数 a 或 b 位置均抛 TypeError', () => {
++  const valid = { room: 'A', start: 60, end: 120 };
++  const invalidBookings = [null, undefined, [], ['A', 60, 120], 'A', 123, true];
++
++  for (const invalid of invalidBookings) {
++    assert.throws(() => overlaps(invalid, valid), TypeError);
++    assert.throws(() => overlaps(valid, invalid), TypeError);
++  }
++});
++
++test('空房间名及非字符串 room 在参数 a 或 b 位置均抛 TypeError', () => {
++  const valid = { room: 'A', start: 60, end: 120 };
++  const invalidRooms = ['', null, undefined, 101, {}, ['A']];
++
++  for (const room of invalidRooms) {
++    const invalid = { room, start: 60, end: 120 };
++    assert.throws(() => overlaps(invalid, valid), TypeError);
++    assert.throws(() => overlaps(valid, invalid), TypeError);
++  }
++});
++
++test('非法时间类型（浮点、字符串数字、NaN、Infinity）在双方及异室时均抛 TypeError', () => {
++  const valid = { room: 'A', start: 60, end: 120 };
++  const invalidTimes = [
++    { room: 'B', start: 10.5, end: 60 },
++    { room: 'B', start: 10, end: 60.5 },
++    { room: 'B', start: '10', end: 60 },
++    { room: 'B', start: 10, end: '60' },
++    { room: 'B', start: Number.NaN, end: 60 },
++    { room: 'B', start: 10, end: Number.POSITIVE_INFINITY },
++    { room: 'B', start: undefined, end: 60 }
++  ];
++
++  for (const invalid of invalidTimes) {
++    assert.throws(() => overlaps(invalid, valid), TypeError);
++    assert.throws(() => overlaps(valid, invalid), TypeError);
++  }
++});
++
++test('时间越界、空区间、逆序及异室非法输入在参数 a 或 b 位置均抛 TypeError', () => {
++  const valid = { room: 'A', start: 60, end: 120 };
++  const invalidRanges = [
++    { room: 'B', start: -1, end: 60 },
++    { room: 'B', start: 60, end: 1441 },
++    { room: 'B', start: -10, end: -1 },
++    { room: 'B', start: 0, end: 0 },
++    { room: 'B', start: 60, end: 60 },
++    { room: 'B', start: 1440, end: 1440 },
++    { room: 'B', start: 120, end: 60 }
++  ];
++
++  for (const invalid of invalidRanges) {
++    assert.throws(() => overlaps(invalid, valid), TypeError);
++    assert.throws(() => overlaps(valid, invalid), TypeError);
++  }
++});

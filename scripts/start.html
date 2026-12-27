@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file:; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>合流 · 安装和使用</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#f7f9f7;color:#172d27;font:15px/1.7 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:0 32px}header,footer,nav,.hero{display:flex;align-items:center;justify-content:space-between;gap:20px}header{padding:25px 0;font-size:18px;letter-spacing:.2px;border-bottom:1px solid #d7e4de}header b{display:flex;align-items:center;gap:10px;font-size:21px}small,span,summary,p,footer{color:#4c635b;font-weight:400}small,summary,footer{font-size:13px}a{color:#00634f;font-weight:600;text-decoration:none;overflow-wrap:anywhere}a:hover{text-decoration:underline}a:focus-visible,summary:focus-visible{outline:3px solid #dc840d;outline-offset:3px}h1{font-size:clamp(32px,4vw,46px);letter-spacing:-1px;line-height:1.26;margin:14px 0}h2{font-size:25px;letter-spacing:-.3px;margin:45px 0 14px}h3{margin:0}p{margin-top:6px}.intro{width:39%;flex:none}.hero{padding:48px 0 8px}.screen{display:block;max-width:56%;overflow:hidden;border-radius:12px;border:1px solid #d0e4d9;box-shadow:0 8px 35px #22493612}.screen img{display:block;width:100%;height:auto}.badge{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#00624f;background:#e5f4ea;border:1px solid #c6e4d4;border-radius:30px;padding:3px 12px;font-weight:600}.badge i{display:block;width:7px;height:7px;border-radius:99px;background:#17825f}.button{display:inline-block;background:#00634f;color:white;border-radius:8px;padding:11px 21px;margin:5px 18px 5px 0}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}article,.step{display:flex;flex-direction:column;align-items:flex-start;min-width:0;border:1px solid #d7e4de;border-radius:14px;background:white;padding:19px 21px}article b{font-size:18px}article span{font-size:14px;margin:1px 0 14px}article a{font-size:14px}article details{font-size:13px;max-width:100%;margin-top:8px}summary{cursor:pointer}code{font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere}details code{display:block;margin:8px 0;color:#526e64}pre{margin:6px 0 0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;padding:13px 15px;border-radius:9px;color:#dff9ed;background:#153a31;border:1px solid #082b21;width:100%;font-size:0}.step{border:none;padding:21px 22px;background:#e8f2eb}.step h3{margin-bottom:7px}.step p{font-size:14px;margin:4px 0 12px}.step a{margin-top:auto}.notice{padding:15px 20px;background:#fff7e6;border-left:3px solid #eab253;border-radius:5px;margin-top:14px;color:#6c4a22;font-size:14px}.links{display:flex;gap:10px 22px;flex-wrap:wrap}footer{margin:49px 0 0;border-top:1px solid #d7e4de;padding:18px 0 30px}footer a{white-space:nowrap}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{width:45%}.screen{max-width:50%}}
+@media(max-width:680px){main{padding:0 18px}.hero{flex-direction:column;padding-top:30px;align-items:flex-start}.intro{width:100%}.screen{max-width:100%}.cards{grid-template-columns:1fr}header small.brand{display:none}h2{margin-top:32px}nav{gap:13px;font-size:15px}header{padding:16px 0}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<b><svg aria-hidden="true" width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#0a6752"/><path d="M8 16v-2c0-4 2-6 6-6h8M28 16v6c0 4-2 6-6 6h-8c-4 0-6-2-6-6M14 20l8-6" stroke="#fff" stroke-width="3.4" stroke-linecap="round" fill="none"/><circle cx="25" cy="9" r="2.2" fill="#efbc64"/></svg>合流 <small class="brand">Agent Room　/　1.2.0</small></b>
+<nav><a href="#get">安装包</a><a href="#how">部署</a><a href="#guide">文档</a></nav>
+</header>
+<section class="hero">
+<div class="intro">
+<div class="badge"><i></i>个人自建 · 支持 Tailscale</div>
+<h1>一个群聊，<br>从任务到交付。</h1>
+<p>让 Leader 先响应，按专长分工。为每位成员选模型和思考强度，随时查看进度、对话、文件变更和验收结果。</p>
+<a class="button" href="heliu-preview.html">看四次真实协作　↗</a><a href="heliu-preview.html#team">离线试配团队</a>
+</div>
+<a class="screen" href="desktop.png"><img src="desktop.png" width="1440" height="900" alt="合流的电脑界面，左侧协作室，中间为任务卡及进度，右侧为协作群聊"></a>
+</section>
+<h2 id="how">先选运行群聊的主机</h2>
+<div class="cards">
+<section class="step"><h3>用 Windows 或 Mac</h3>
+<p>选择「在这台电脑上运行」。打开顶部主机名 → 运行环境，自动检测已有 CLI。只有厂商图形应用时，点「一键安装」，再在官方终端或浏览器完成登录。</p>
+<div class="links"><a href="desktop-home.png">选择主机 ↗</a><a href="desktop-settings.png">安装 CLI ↗</a></div></section>
+<section class="step"><h3>用 Linux VPS</h3>
+<p>准备 glibc Linux、OpenSSL 3 和 Tailscale。解压服务包，在 heliu 目录执行。需要另一种引擎时，把 codex 换成 agy 或 claude。</p>
+<pre><code>./room setup codex
+./room start --tailscale</code></pre></section>
+<section class="step"><h3>从手机看进度</h3>
+<p>手机和主机接入同一个 Tailscale 私网。电脑点「手机共享」生成一次性码，VPS 执行 <code>./room pair --qr</code>。手机扫码，核对证书指纹后连接。只查看时选择只读权限。</p>
+<div class="links"><a href="pair-phone.png">手机配对 ↗</a><a href="Heliu-Guide.html#install">安装图解 ↗</a></div></section>
+</div>
+<p>需要在客户端为 Linux 主机安装 CLI？先在主机运行 <code>./room pair --setup --qr</code> 给自己的设备授权十分钟。<a href="Heliu-Guide.html#agents">接入与登录说明 ↗</a></p>
+<h2>开始第一次协作</h2>
+<div class="cards">
+<section class="step"><h3>选好模型和档位</h3>
+<p>给 Codex 设「按阶段调整」，给 Antigravity 选固定档位。也可添加 Claude Code。离线试配不占用模型额度。</p>
+<div class="links"><a href="model-setup.png">电脑设置 ↗</a><a href="phone-model.png">手机设置 ↗</a></div></section>
+<section class="step"><h3>复用分工</h3>
+<p>展开成员设置专长，预演分工后保存常用团队。已有群暂停后也可以添加成员或调整模型。</p>
+<div class="links"><a href="phone-team.png">常用团队 ↗</a><a href="member-add.png">添加成员 ↗</a></div></section>
+<section class="step"><h3>只处理需要你决定的事</h3>
+<p>在「协作总览」看哪些群需要答复。遇到分歧，Leader 会在回合预算内先协调。</p>
+<div class="links"><a href="phone-attention.png">手机待办 ↗</a><a href="adaptive.png">真实调档记录 ↗</a></div></section>
+</div>
+<p>想核对一次实测？打开<a href="example-report.md">区间合并协作报告</a>，对照五轮的成员与档位。解压<a href="example-output.zip">交付的三个文件</a>后，在目录里运行 <code>node --test ranges.test.mjs</code> 可复验八项测试。</p>
+<!--WINDOWS-->
+<!--MOBILE-->
+<h2 id="get">选择安装包</h2>
+<p>请将合集完整解压。只用电脑无需 VPS。手机始终连接自己的电脑或 VPS。老用户先看<a href="Heliu-Guide.html#operations">升级说明</a>。</p>
+<div class="cards"><!--PACKAGES--></div>
+<p>用 <a href="SHA256SUMS.txt">SHA-256 清单</a> 检查文件完整性。如果安装包和清单来自同一份压缩包，请另外从可信渠道核对合集的校验值。</p>
+<div class="notice">Windows 无发布者签名，Mac 应用采用临时签名且未公证，系统可能阻止启动。iOS 提供需自行签名的 Xcode 工程。请保留系统安全设置。请勿公开私网端口或转发配对码。模型会收到任务材料，真实协作消耗账号额度。文件验收与程序测试的区别见<a href="Heliu-Guide.html#security">安全边界</a>。</div>
+<h2 id="guide">按需查阅</h2>
+<p><a class="button" href="Heliu-Guide.html">离线图文手册　↗</a> 包含各端首次安装、模型选择、迁移与安全说明。也可打开下面的原始文档。</p>
+<div class="links"><!--DOCS--></div>
+<footer><span>本指南和回放可以离线打开，无需登录账号。</span><a href="README.md">项目说明 ↗</a></footer>
+</main>
+</body>
+</html>

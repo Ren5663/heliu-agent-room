@@ -1,0 +1,414 @@
+{
+  "view": {
+    "room": {
+      "engine": "live",
+      "goal": "一个单卡的核心开发任务。请让 Codex 负责 core 类型的实现和测试，Antigravity 负责独立复核。在 ranges.mjs 导出 mergeRanges(ranges)，合并无序、可重叠或端点相接的闭区间，返回按起点升序的新数组，不能修改输入。每段是两个有限数字且起点不大于终点，无效参数抛 TypeError。用 ranges.test.mjs 编写至少 5 个独立的 node:test 用例，覆盖空数组、排序与嵌套、端点、非法输入和原数据不变。再附一份简短的 README.md。只交付这三个文件。",
+      "title": "合并时间区间",
+      "team": [
+        {
+          "id": "a1",
+          "name": "Codex",
+          "provider": "codex",
+          "role": "统筹计划、核心实现与严谨复核",
+          "model": "gpt-6.3-astra",
+          "effort": "auto",
+          "strengths": [
+            "core",
+            "architecture",
+            "analysis"
+          ],
+          "avoid": []
+        },
+        {
+          "id": "a2",
+          "name": "Antigravity",
+          "provider": "antigravity",
+          "role": "界面实现、边界测试与独立复核",
+          "model": "gemini-4-neon",
+          "effort": "medium",
+          "strengths": [
+            "ui",
+            "test",
+            "docs"
+          ],
+          "avoid": []
+        }
+      ],
+      "leader": "a1",
+      "options": {
+        "dispatch": "single",
+        "discussionRounds": 1,
+        "sessions": "thread",
+        "askPlan": false,
+        "check": "node",
+        "maxTurns": 8,
+        "maxRepairs": 1,
+        "parallel": 1,
+        "timeoutSec": 240
+      },
+      "id": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+      "source": "空白项目",
+      "createdAt": 1798319596945,
+      "cycleStartedAt": 1798319596945,
+      "updatedAt": 1798319702530,
+      "rev": 20,
+      "cycle": 1,
+      "status": "finished",
+      "phase": "done",
+      "archived": false,
+      "draft": "本任务范围明确，采用单卡交付。由 Codex 负责核心实现、测试及简短 README，发挥其核心开发和算法设计优势。采用参数校验、复制排序、线性合并的方案，确保输入不变。Antigravity 凭借边界测试专长独立复核。验收以至少 5 个独立 node:test 用例全部通过且仅交付指定三个文件为准。",
+      "advice": {},
+      "plan": "本任务范围明确，采用单卡交付。由 Codex 负责核心实现、测试及简短 README，发挥其核心开发和算法设计优势。采用参数校验、复制排序、线性合并的方案，确保输入不变。Antigravity 凭借边界测试专长独立复核。验收以至少 5 个独立 node:test 用例全部通过且仅交付指定三个文件为准。",
+      "cards": [
+        {
+          "id": "T1",
+          "title": "实现闭区间合并函数及测试和说明",
+          "brief": "在 ranges.mjs 导出 mergeRanges(ranges)，校验输入为数组，每段为恰含两个有限数字且起点不大于终点的数组，无效参数抛 TypeError。复制区间后按起点升序排序，合并重叠或端点相接的闭区间，返回新数组并保持原始数据不变。在 ranges.test.mjs 编写至少 5 个独立 node:test 用例，附简短 README.md，说明接口、示例、异常及测试命令。",
+          "owner": "a1",
+          "category": "core",
+          "reason": "Codex 擅长核心算法实现与严谨的正确性验证，且符合用户指定的单人实施分工。",
+          "acceptance": "仅交付 ranges.mjs、ranges.test.mjs 和 README.md。函数正确处理空数组、无序区间、嵌套、重叠、端点相接及分离区间，结果按起点升序排列，输入及内部区间保持不变。非法参数统一抛 TypeError。至少 5 个独立测试覆盖用户要求的全部场景，通过 node --test ranges.test.mjs 验证。README 简短准确，交由 Antigravity 独立复核。",
+          "paths": [
+            "ranges.mjs",
+            "ranges.test.mjs",
+            "README.md"
+          ],
+          "deps": [],
+          "reviewer": "a2",
+          "state": "done",
+          "rounds": 0,
+          "attempts": 1,
+          "exchanges": 0,
+          "context": [],
+          "feedback": "",
+          "submission": "已提交指定的三个文件。mergeRanges 通过校验、复制排序和线性扫描合并闭区间，时间复杂度为 O(n log n)，不修改输入。已编写 8 个独立测试，覆盖全部验收场景及重复区间、非有限数字等边界情况。静态自查完成，实际测试结果待平台验证，并由 Antigravity 独立复核。",
+          "verdict": "复核通过。交付清单严格限于 ranges.mjs、ranges.test.mjs 和 README.md 三个文件。实现核查：mergeRanges 对非数组、非二元数组、稀疏数组、非有限数字及 start > end 均抛 TypeError；通过新建二元数组复制后按起点升序排序并线性合并（range[0] > last[1] 分离，否则取 Math.max 合并），正确处理空数组、重叠、嵌套与端点相接且不修改原数据。测试核查：ranges.test.mjs 包含 8 个独立 node:test 用例，完整覆盖空数组、排序嵌套、重叠、端点相接、负数小数、各类非法输入及 Object.freeze 不可变性校验。README.md 接口说明、示例与测试命令准确简明。",
+          "changes": [
+            {
+              "path": "ranges.mjs",
+              "before": null,
+              "after": "bc28c322d719c9fee74f7706c061566a85a5d7db6f641aacd6e1707b2179c337"
+            },
+            {
+              "path": "ranges.test.mjs",
+              "before": null,
+              "after": "db20cf32fdad9da516b89a9caf4e71f3b12c101a770b68a608b4bbe62cb92304"
+            },
+            {
+              "path": "README.md",
+              "before": null,
+              "after": "98a9dc850822ce465f69e36e7c09ac8a5042d843daf8f8ca3034cf5447dd91f0"
+            }
+          ],
+          "completedAt": 1798319680149
+        }
+      ],
+      "questions": [
+        {
+          "id": "d7abcd20-39f2-4ff8-a59b-cf9462bb0ce8-a1",
+          "from": "user",
+          "to": "a1",
+          "body": "端点相等的两段如何处理？请给一个例子，并说明本次实际通过了多少个测试。",
+          "answer": "端点相等的两个闭区间会合并，因为它们包含同一个端点。例如，`mergeRanges([[1, 3], [3, 5]])` 返回 `[[1, 5]]`。\n\n本次平台 Node.js 实测 **8/8 个测试全部通过**，0 失败、0 跳过。其中第 4 个测试专门验证了端点相接时合并、有间隔时保持分离。Antigravity 独立复核也已通过。"
+        }
+      ],
+      "notices": [],
+      "active": [],
+      "failures": {},
+      "checks": [
+        {
+          "mode": "node",
+          "name": "Node.js",
+          "at": 1798319680159,
+          "duration": 437,
+          "passed": true,
+          "tests": 8,
+          "exit": 0,
+          "log": "3 个文件有变更，路径、版本和文件体积检查通过。\n[Node.js]\nTAP version 13\n# Subtest: 空数组返回新的空数组\nok 1 - 空数组返回新的空数组\n  ---\n  duration_ms: 3.465621\n  type: 'test'\n  ...\n# Subtest: 无序区间按起点升序排列，嵌套区间不缩短外层区间\nok 2 - 无序区间按起点升序排列，嵌套区间不缩短外层区间\n  ---\n  duration_ms: 0.669108\n  type: 'test'\n  ...\n# Subtest: 连续重叠的区间合并为完整区间\nok 3 - 连续重叠的区间合并为完整区间\n  ---\n  duration_ms: 0.522968\n  type: 'test'\n  ...\n# Subtest: 端点相接的闭区间合并，有间隔的区间保持分离\nok 4 - 端点相接的闭区间合并，有间隔的区间保持分离\n  ---\n  duration_ms: 0.592737\n  type: 'test'\n  ...\n# Subtest: 支持重复区间、单点区间、负数和小数\nok 5 - 支持重复区间、单点区间、负数和小数\n  ---\n  duration_ms: 2.646403\n  type: 'test'\n  ...\n# Subtest: 非数组、区间结构错误和稀疏数组抛出 TypeError\nok 6 - 非数组、区间结构错误和稀疏数组抛出 TypeError\n  ---\n  duration_ms: 1.707068\n  type: 'test'\n  ...\n# Subtest: 非有限数字、非数字端点及反向区间抛出 TypeError\nok 7 - 非有限数字、非数字端点及反向区间抛出 TypeError\n  ---\n  duration_ms: 0.9896\n  type: 'test'\n  ...\n# Subtest: 不修改原数组及内部区间，返回结果与输入相互独立\nok 8 - 不修改原数组及内部区间，返回结果与输入相互独立\n  ---\n  duration_ms: 3.221768\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 237.711646",
+          "revision": 1
+        }
+      ],
+      "repairs": 0,
+      "turns": 5,
+      "usage": {
+        "a1": {
+          "turns": 3,
+          "input": 68544,
+          "output": 5058,
+          "received": 3,
+          "ms": 64627,
+          "samples": 3
+        },
+        "a2": {
+          "turns": 2,
+          "input": 18353,
+          "output": 6368,
+          "received": 2,
+          "ms": 40343,
+          "samples": 2
+        }
+      },
+      "sessions": {},
+      "original": {},
+      "files": {
+        "ranges.mjs": "bc28c322d719c9fee74f7706c061566a85a5d7db6f641aacd6e1707b2179c337",
+        "ranges.test.mjs": "db20cf32fdad9da516b89a9caf4e71f3b12c101a770b68a608b4bbe62cb92304",
+        "README.md": "98a9dc850822ce465f69e36e7c09ac8a5042d843daf8f8ca3034cf5447dd91f0"
+      },
+      "inbox": [
+        {
+          "id": "d7abcd20-39f2-4ff8-a59b-cf9462bb0ce8",
+          "cycle": 1,
+          "at": 1798319695024,
+          "body": "端点相等的两段如何处理？请给一个例子，并说明本次实际通过了多少个测试。",
+          "kind": "question",
+          "files": {},
+          "state": "answered",
+          "response": "端点相等的两个闭区间会合并，因为它们包含同一个端点。例如，`mergeRanges([[1, 3], [3, 5]])` 返回 `[[1, 5]]`。\n\n本次平台 Node.js 实测 **8/8 个测试全部通过**，0 失败、0 跳过。其中第 4 个测试专门验证了端点相接时合并、有间隔时保持分离。Antigravity 独立复核也已通过。",
+          "handledBy": "a1"
+        }
+      ],
+      "fileRevision": 1,
+      "conclusion": "最终复核通过。交付物仅包含 ranges.mjs、ranges.test.mjs 与 README.md，完整满足原始目标。\n使用方法：通过 `import { mergeRanges } from './ranges.mjs'` 引入并传入闭区间数组，返回按起点升序合并的新数组；运行 `node --test ranges.test.mjs` 可执行测试。\n已验证范围：平台 Node.js 实测 8/8 项独立测试全部通过（exit 0），覆盖空数组、排序与嵌套、连续重叠、端点相接与分离、单点/重复/负数小数、非数组/稀疏/非有限数/反向区间抛 TypeError 及原数据不可变。\n残余风险：大输入量下复制与排序存在 O(n) 空间及 O(n log n) 时间开销；浮点数按 JS 有限数字原值比较，未做精度容差处理。",
+      "queue": [],
+      "initialLimits": {
+        "maxTurns": 8,
+        "maxRepairs": 1
+      },
+      "posts": 0,
+      "latest": {
+        "a1": {
+          "model": "gpt-6.3-astra",
+          "provider": "codex",
+          "adaptive": true,
+          "effort": "low",
+          "reason": "答疑与接收补充",
+          "kind": "triage",
+          "at": 1798319695030
+        },
+        "a2": {
+          "model": "gemini-4-neon",
+          "provider": "antigravity",
+          "effort": "medium",
+          "kind": "audit",
+          "at": 1798319680604
+        }
+      },
+      "routing": "single",
+      "finishedAt": 1798319694913
+    },
+    "messages": [
+      {
+        "actor": "user",
+        "kind": "goal",
+        "body": "一个单卡的核心开发任务。请让 Codex 负责 core 类型的实现和测试，Antigravity 负责独立复核。在 ranges.mjs 导出 mergeRanges(ranges)，合并无序、可重叠或端点相接的闭区间，返回按起点升序的新数组，不能修改输入。每段是两个有限数字且起点不大于终点，无效参数抛 TypeError。用 ranges.test.mjs 编写至少 5 个独立的 node:test 用例，覆盖空数组、排序与嵌套、端点、非法输入和原数据不变。再附一份简短的 README.md。只交付这三个文件。",
+        "at": 1798319596946,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 1
+      },
+      {
+        "kind": "system",
+        "actor": "system",
+        "body": "成员已加入。由 Leader Codex 先判断范围，再分配工作。",
+        "at": 1798319596946,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 2
+      },
+      {
+        "actor": "a1",
+        "kind": "start",
+        "body": "判断任务范围",
+        "run": "5935b0aa-fda8-49f6-ac02-ff58e17fd867",
+        "request": {
+          "model": "gpt-6.3-astra",
+          "provider": "codex",
+          "adaptive": true,
+          "effort": "medium",
+          "reason": "常规协作"
+        },
+        "at": 1798319596954,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 3
+      },
+      {
+        "actor": "a1",
+        "kind": "plan",
+        "body": "本任务范围明确，采用单卡交付。由 Codex 负责核心实现、测试及简短 README，发挥其核心开发和算法设计优势。采用参数校验、复制排序、线性合并的方案，确保输入不变。Antigravity 凭借边界测试专长独立复核。验收以至少 5 个独立 node:test 用例全部通过且仅交付指定三个文件为准。",
+        "run": "5935b0aa-fda8-49f6-ac02-ff58e17fd867",
+        "at": 1798319612693,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 4
+      },
+      {
+        "kind": "system",
+        "actor": "system",
+        "body": "单卡任务只派给 Codex，Antigravity 仅在提交后独立复核。",
+        "at": 1798319612696,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 5
+      },
+      {
+        "actor": "a1",
+        "kind": "start",
+        "task": "T1",
+        "body": "执行任务",
+        "run": "3a03a82b-f90e-46e1-9d8f-b01fe92a5551",
+        "request": {
+          "model": "gpt-6.3-astra",
+          "provider": "codex",
+          "adaptive": true,
+          "effort": "high",
+          "reason": "核心实现与架构"
+        },
+        "at": 1798319612713,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 6
+      },
+      {
+        "actor": "a1",
+        "kind": "submit",
+        "body": "已提交指定的三个文件。mergeRanges 通过校验、复制排序和线性扫描合并闭区间，时间复杂度为 O(n log n)，不修改输入。已编写 8 个独立测试，覆盖全部验收场景及重复区间、非有限数字等边界情况。静态自查完成，实际测试结果待平台验证，并由 Antigravity 独立复核。",
+        "task": "T1",
+        "to": "a2",
+        "run": "3a03a82b-f90e-46e1-9d8f-b01fe92a5551",
+        "at": 1798319654107,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 7
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "task": "T1",
+        "body": "独立复核",
+        "run": "77c1b6ce-dc7e-4f9e-84ac-ac1be940542a",
+        "request": {
+          "model": "gemini-4-neon",
+          "provider": "antigravity",
+          "effort": "medium"
+        },
+        "at": 1798319654113,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 8
+      },
+      {
+        "actor": "a2",
+        "kind": "approve",
+        "body": "复核通过。交付清单严格限于 ranges.mjs、ranges.test.mjs 和 README.md 三个文件。实现核查：mergeRanges 对非数组、非二元数组、稀疏数组、非有限数字及 start > end 均抛 TypeError；通过新建二元数组复制后按起点升序排序并线性合并（range[0] > last[1] 分离，否则取 Math.max 合并），正确处理空数组、重叠、嵌套与端点相接且不修改原数据。测试核查：ranges.test.mjs 包含 8 个独立 node:test 用例，完整覆盖空数组、排序嵌套、重叠、端点相接、负数小数、各类非法输入及 Object.freeze 不可变性校验。README.md 接口说明、示例与测试命令准确简明。",
+        "task": "T1",
+        "to": "a1",
+        "run": "77c1b6ce-dc7e-4f9e-84ac-ac1be940542a",
+        "at": 1798319680147,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 9
+      },
+      {
+        "actor": "system",
+        "kind": "start",
+        "body": "运行验收",
+        "run": "7323f86d-9275-4bf9-ac1d-4b1a010897d3",
+        "at": 1798319680154,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 10
+      },
+      {
+        "kind": "check",
+        "actor": "system",
+        "run": "7323f86d-9275-4bf9-ac1d-4b1a010897d3",
+        "body": "Node.js通过，8 项通过",
+        "at": 1798319680597,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 11
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "body": "最终复核",
+        "run": "e0a42d79-15db-4fb2-a3a7-776214b732a4",
+        "request": {
+          "model": "gemini-4-neon",
+          "provider": "antigravity",
+          "effort": "medium"
+        },
+        "at": 1798319680604,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 12
+      },
+      {
+        "actor": "a2",
+        "kind": "finish",
+        "body": "最终复核通过。交付物仅包含 ranges.mjs、ranges.test.mjs 与 README.md，完整满足原始目标。\n使用方法：通过 `import { mergeRanges } from './ranges.mjs'` 引入并传入闭区间数组，返回按起点升序合并的新数组；运行 `node --test ranges.test.mjs` 可执行测试。\n已验证范围：平台 Node.js 实测 8/8 项独立测试全部通过（exit 0），覆盖空数组、排序与嵌套、连续重叠、端点相接与分离、单点/重复/负数小数、非数组/稀疏/非有限数/反向区间抛 TypeError 及原数据不可变。\n残余风险：大输入量下复制与排序存在 O(n) 空间及 O(n log n) 时间开销；浮点数按 JS 有限数字原值比较，未做精度容差处理。",
+        "run": "e0a42d79-15db-4fb2-a3a7-776214b732a4",
+        "at": 1798319694913,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 13
+      },
+      {
+        "kind": "question",
+        "actor": "user",
+        "to": "a1",
+        "body": "端点相等的两段如何处理？请给一个例子，并说明本次实际通过了多少个测试。",
+        "link": "d7abcd20-39f2-4ff8-a59b-cf9462bb0ce8",
+        "at": 1798319695024,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 14
+      },
+      {
+        "actor": "a1",
+        "kind": "start",
+        "body": "处理新要求",
+        "run": "a76a388a-ecad-4992-8e18-a6de049f7a77",
+        "request": {
+          "model": "gpt-6.3-astra",
+          "provider": "codex",
+          "adaptive": true,
+          "effort": "low",
+          "reason": "答疑与接收补充"
+        },
+        "at": 1798319695030,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 15
+      },
+      {
+        "actor": "a1",
+        "kind": "answer",
+        "body": "端点相等的两个闭区间会合并，因为它们包含同一个端点。例如，`mergeRanges([[1, 3], [3, 5]])` 返回 `[[1, 5]]`。\n\n本次平台 Node.js 实测 **8/8 个测试全部通过**，0 失败、0 跳过。其中第 4 个测试专门验证了端点相接时合并、有间隔时保持分离。Antigravity 独立复核也已通过。",
+        "to": "user",
+        "link": "d7abcd20-39f2-4ff8-a59b-cf9462bb0ce8",
+        "run": "a76a388a-ecad-4992-8e18-a6de049f7a77",
+        "at": 1798319702529,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 16
+      },
+      {
+        "kind": "system",
+        "actor": "system",
+        "body": "追问已处理，交付物保持不变。",
+        "at": 1798319702530,
+        "room": "e88b296a-76a3-4d8b-b2e0-0f4bb423c534",
+        "cycle": 1,
+        "seq": 17
+      }
+    ]
+  },
+  "files": {
+    "98a9dc850822ce465f69e36e7c09ac8a5042d843daf8f8ca3034cf5447dd91f0": "# 闭区间合并\n\n`ranges.mjs` 提供具名导出 `mergeRanges(ranges)`，用于合并无序、重叠或端点相接的闭区间。\n\n## 使用示例\n\n```js\nimport { mergeRanges } from './ranges.mjs';\n\nconst ranges = [[8, 10], [3, 5], [1, 3], [2, 4]];\nconsole.log(mergeRanges(ranges));\n// [[1, 5], [8, 10]]\n```\n\n## 接口约定\n\n- 输入为数组，每个区间为 `[start, end]`，两个端点必须是有限数字且 `start <= end`。\n- 返回按起点升序排列的新数组，不修改原数组或内部区间。\n- 端点相等的区间会合并，存在间隔的区间保持分离。空数组返回新的空数组。\n- 输入不符合约定时抛出 `TypeError`。\n\n采用复制、排序和线性扫描，时间复杂度为 O(n log n)，额外空间复杂度为 O(n)。\n\n## 运行测试\n\n使用 Node.js 24，无需安装第三方依赖。\n\n```sh\nnode --test ranges.test.mjs\n```\n",
+    "bc28c322d719c9fee74f7706c061566a85a5d7db6f641aacd6e1707b2179c337": "/**\n * 合并重叠或端点相接的闭区间，保留输入数据不变。\n * @param {Array<[number, number]>} ranges\n * @returns {Array<[number, number]>}\n * @throws {TypeError} 输入或区间格式无效时抛出。\n */\nexport function mergeRanges(ranges) {\n  if (!Array.isArray(ranges)) {\n    throw new TypeError('ranges 必须是数组');\n  }\n\n  const sorted = [];\n  for (const range of ranges) {\n    if (!Array.isArray(range) || range.length !== 2) {\n      throw new TypeError('每个区间必须是长度为 2 的数组');\n    }\n\n    const [start, end] = range;\n    if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {\n      throw new TypeError('区间端点必须是有限数字，且起点不能大于终点');\n    }\n    sorted.push([start, end]);\n  }\n\n  sorted.sort((a, b) => a[0] - b[0]);\n\n  const merged = [];\n  for (const range of sorted) {\n    const last = merged.at(-1);\n    if (!last || range[0] > last[1]) {\n      merged.push(range);\n    } else {\n      last[1] = Math.max(last[1], range[1]);\n    }\n  }\n  return merged;\n}\n",
+    "db20cf32fdad9da516b89a9caf4e71f3b12c101a770b68a608b4bbe62cb92304": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { mergeRanges } from './ranges.mjs';\n\ntest('空数组返回新的空数组', () => {\n  const input = [];\n  const result = mergeRanges(input);\n  assert.deepEqual(result, []);\n  assert.notStrictEqual(result, input);\n});\n\ntest('无序区间按起点升序排列，嵌套区间不缩短外层区间', () => {\n  const input = [[12, 15], [3, 4], [1, 10], [-5, -2], [2, 8]];\n  assert.deepEqual(mergeRanges(input), [[-5, -2], [1, 10], [12, 15]]);\n});\n\ntest('连续重叠的区间合并为完整区间', () => {\n  const input = [[6, 9], [1, 4], [3, 7], [11, 13]];\n  assert.deepEqual(mergeRanges(input), [[1, 9], [11, 13]]);\n});\n\ntest('端点相接的闭区间合并，有间隔的区间保持分离', () => {\n  const input = [[4, 6], [1, 2], [2, 4], [7, 8]];\n  assert.deepEqual(mergeRanges(input), [[1, 6], [7, 8]]);\n});\n\ntest('支持重复区间、单点区间、负数和小数', () => {\n  const input = [[2, 2], [-1.5, 0], [0, 0], [-1.5, 0], [2, 2], [0.5, 1]];\n  assert.deepEqual(mergeRanges(input), [[-1.5, 0], [0.5, 1], [2, 2]]);\n});\n\ntest('非数组、区间结构错误和稀疏数组抛出 TypeError', () => {\n  const invalidInputs = [\n    undefined, null, 42, 'ranges', {}, [1, 2], [null], [{}],\n    [[]], [[1]], [[1, 2, 3]], new Array(1), [[, 2]],\n  ];\n  for (const input of invalidInputs) {\n    assert.throws(() => mergeRanges(input), TypeError);\n  }\n});\n\ntest('非有限数字、非数字端点及反向区间抛出 TypeError', () => {\n  const invalidRanges = [\n    [NaN, 1], [0, NaN], [-Infinity, 1], [0, Infinity],\n    ['1', 2], [1, '2'], [null, 1], [false, 1], [0, 1n], [3, 2],\n  ];\n  for (const range of invalidRanges) {\n    assert.throws(() => mergeRanges([[0, 1], range]), TypeError);\n  }\n});\n\ntest('不修改原数组及内部区间，返回结果与输入相互独立', () => {\n  const input = Object.freeze([\n    Object.freeze([8, 10]),\n    Object.freeze([1, 3]),\n    Object.freeze([2, 5]),\n  ]);\n  const result = mergeRanges(input);\n  assert.deepEqual(result, [[1, 5], [8, 10]]);\n  assert.notStrictEqual(result, input);\n  assert.notStrictEqual(result[0], input[1]);\n  assert.notStrictEqual(result[1], input[0]);\n  result[0][1] = 99;\n  result[1][0] = 7;\n  assert.deepEqual(input, [[8, 10], [1, 3], [2, 5]]);\n});\n"
+  }
+}

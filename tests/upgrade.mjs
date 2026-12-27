@@ -1,0 +1,136 @@
+// Verify an archived 1.1.0 server with a 1.2 desktop, then migrate that
+// disposable instance in place. Only the published archive hash is accepted.
+// The operator's installed server and data paths are never used.
+import {_electron as electron} from 'playwright-core'
+import {createPackage} from '@electron/asar'
+import {resolve,join} from 'node:path'
+import {readFileSync,mkdirSync,symlinkSync,existsSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {createServer} from 'node:net'
+import {spawnSync} from 'node:child_process'
+import {once} from 'node:events'
+import assert from 'node:assert/strict'
+import {tempDir} from '../server/process.ts'
+import {tailAddress} from '../server/devices.ts'
+import {decodePair} from '../shared/pair.ts'
+process.umask(0o077)
+const previous=process.env.HELIU_PREVIOUS_SERVER
+assert(previous&&process.platform==='linux'&&process.arch==='x64','Linux x64 and HELIU_PREVIOUS_SERVER are required')
+assert.equal(createHash('sha256').update(readFileSync(previous)).digest('hex'),'98d2a9f0f279d93e7871815cfaccdcb2879f961a70232debfba4a4ad8ec433fe')
+const fresh=resolve('dist/servers/Heliu-Server-linux-x64.tar.gz')
+assert(existsSync(fresh))
+assert(tailAddress(),'This optional test requires an existing Tailscale IPv4')
+const sock=createServer()
+sock.listen(0,'127.0.0.1')
+await once(sock,'listening')
+const {port}=sock.address()
+sock.close()
+await once(sock,'close')
+const tmp=tempDir()
+const instance=join(tmp.dir,'private')
+const bin=join(tmp.dir,'bin')
+const client=join(tmp.dir,'client')
+const server=join(tmp.dir,'server')
+const key=join(instance,'control.json')
+let app,step='preparing'
+let active
+try{
+  for(const d of [bin,server,client])mkdirSync(d)
+  symlinkSync('/usr/bin/dirname',join(bin,'dirname'))
+  const launch=(cmd,args,wd)=>{
+    const env={PATH:bin,LANG:'C.UTF-8',HOME:server,HELIU_PORT:String(port),HELIU_DATA:instance,TMPDIR:server}
+    const p=spawnSync(cmd,args,{cwd:wd,env,encoding:'utf8',timeout:26000})
+    if(p.status!==0)throw Error('Temporary server process did not complete '+step+' status '+p.status)
+    return p.stdout.trim()
+  }
+  const unpack=(location,folder)=>{
+    const path=join(tmp.dir,folder)
+    mkdirSync(path)
+    const proc=spawnSync('tar',['--no-same-owner','-xzf',location,'-C',path],{encoding:'utf8'})
+    assert.equal(proc.status,0)
+    return (...args)=>launch('./room',args,join(path,'heliu'))
+  }
+  const first=unpack(previous,'old')
+  const second=unpack(fresh,'new')
+  const status=()=>JSON.parse(active('status'))
+  const assertDemo=()=>{
+    const s=active('ls')
+    assert(s.includes('温度换算工具'))
+  }
+  step='starting temporary 1.1'
+  active=first
+  const code=first('start','--tailscale').split('\n').at(-1)
+  const profile=decodePair(code)
+  assert.equal(profile.port,port)
+  assert.equal(status().version,'1.1.0')
+  assert(!status().cli.claude)
+  const executablePath=resolve(process.env.HELIU_LAB_ELECTRON||'.tmp/tools/electron-linux/electron')
+  const asar=join(tmp.dir,'Heliu.asar')
+  await createPackage(resolve('dist/desktop'),asar)
+  step='pairing current desktop to temporary 1.1'
+  app=await electron.launch({executablePath,env:{
+    HOME:client,PATH:bin,TMPDIR:client,XDG_CACHE_HOME:join(client,'cache'),
+    XDG_CONFIG_HOME:join(client,'config'),XDG_RUNTIME_DIR:client,LANG:'C.UTF-8',NO_AT_BRIDGE:'1'
+  },args:['--no-sandbox','--disable-gpu','--ozone-platform=headless','--disable-dev-shm-usage',
+    '--disable-breakpad','--disable-background-networking','--password-store=basic',asar],timeout:20000})
+  const p=await app.firstWindow({timeout:15000})
+  p.setDefaultTimeout(14000)
+  await p.setViewportSize({width:1440,height:900})
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.name))
+  const btn=name=>p.getByRole('button',{name,exact:true})
+  await p.getByText('连接已有主机',{exact:true}).click()
+  await p.locator('input[type=password]').fill(code)
+  await p.getByPlaceholder(/家里的 Mac/).fill('兼容测试')
+  await btn('配对并连接').click()
+  await p.locator('.welcome,.login [role="alert"]').first().waitFor()
+  if(!(await p.locator('.welcome').count())){
+    const why=(await p.locator('.login [role="alert"]').innerText()).replace(/[^\u4e00-\u9fa5，。、]/g,'').slice(0,100)
+    throw Object.assign(Error('pairing refused'),{code:why})
+  }
+  assert((await p.locator('.host-label').innerText()).includes('兼容测试'))
+  step='legacy mode'
+  await p.locator('.host-label').click()
+  await btn('运行环境').click()
+  await p.locator('dialog .member-card').first().waitFor()
+  assert.equal(await p.locator('dialog .member-card').count(),2)
+  assert.equal(await btn('一键安装').count(),0)
+  await btn('关闭').click()
+  step='1.1 demo'
+  await btn('体验离线演示').click()
+  await p.locator('.room-item').filter({hasText:'已完成'}).first().waitFor({timeout:50000})
+  assert.equal(await p.locator('.task').count(),3)
+  assertDemo()
+  console.log('Desktop 1.2 → disposable 1.1 over private TLS · paired, two legacy CLI panels, demo delivered, no setup rights')
+  step='migrating the temporary host'
+  first('stop')
+  active=second
+  second('start','--tailscale')
+  const now=status()
+  assert.equal(now.version,'1.2.0')
+  assert(now.cliSetup&&now.cli.claude)
+  assert(JSON.parse(readFileSync(key)).fingerprint===profile.pin)
+  assertDemo()
+  step='reusing 1.1 device token on 1.2'
+  await p.reload({waitUntil:'domcontentloaded'})
+  await p.locator('.room-item').filter({hasText:'已完成'}).first().waitFor({timeout:18000})
+  assert.equal(await p.locator('.task').count(),3)
+  await p.locator('.host-label').click()
+  await btn('运行环境').click()
+  await p.locator('dialog .member-card').nth(2).waitFor()
+  assert.equal(await btn('一键安装').count(),0)
+  assert.equal(await p.locator('dialog code').filter({hasText:'./room setup claude'}).count(),1)
+  assert.deepEqual(errors,[])
+  console.log('Disposable 1.1 → 1.2 · host identity, paired desktop and history preserved. Setup permission not escalated.')
+}catch(e){
+  // No traces, tickets, host addresses or screenshots from private TLS tests.
+  const diag=await app?.windows()[0]?.evaluate(()=>[document.body.firstElementChild?.firstElementChild?.className,document.querySelector('h1')?.innerText?.replace(/[^\u4e00-\u9fa5]/g,'')]).catch(()=>[])
+  console.error('Upgrade test stopped at',diag,step,e.name,e.code??'',e.stack?.match(/upgrade.mjs:\d+/)?.[0]??'')
+  process.exitCode=1
+}finally{
+  await app?.close().catch(()=>{})
+  if(active&&existsSync(key)){
+    try{active('stop')}catch{process.exitCode=1;console.error('Unable to stop temporary instance')}
+  }
+  if(!existsSync(key))tmp.clean()
+}

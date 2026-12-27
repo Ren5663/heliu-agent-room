@@ -1,0 +1,6 @@
+* text=auto eol=lf
+room text eol=lf
+*.sh text eol=lf
+*.zip binary
+# Unified diffs include tabs in file headers and significant space-only lines.
+examples/*.patch -text -whitespace

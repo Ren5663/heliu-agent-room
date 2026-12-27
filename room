@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+HERE="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
+if [ -x "$HERE/runtime/bin/node" ]; then
+  PATH="$HERE/runtime/bin:$PATH"
+  export PATH
+  NODE="$HERE/runtime/bin/node"
+else
+  NODE=node
+fi
+if [ ! -f "$HERE/dist/app.mjs" ]; then
+  printf '%s\n' '请在源码目录先运行 npm ci 和 npm run build，或直接解压 Linux 服务端发布包。' >&2
+  exit 1
+fi
+exec "$NODE" "$HERE/dist/app.mjs" "$@"

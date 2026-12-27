@@ -1,0 +1,56 @@
+diff --git a/duration.py b/duration.py
+new file mode 100644
+--- /dev/null	
++++ b/duration.py	
+@@ -0,0 +1,6 @@
++def format_minutes(n: int) -> str:
++    if isinstance(n, bool) or not isinstance(n, int) or not 0 <= n <= 1439:
++        raise ValueError("n 必须是 0 至 1439 之间的整数，且不能是布尔值")
++
++    hours, minutes = divmod(n, 60)
++    return f"{hours:02d}:{minutes:02d}"
+diff --git a/test_duration.py b/test_duration.py
+new file mode 100644
+--- /dev/null	
++++ b/test_duration.py	
+@@ -0,0 +1,40 @@
++import unittest
++
++from duration import format_minutes
++
++
++class FormatMinutesTests(unittest.TestCase):
++    def test_lower_bound(self):
++        self.assertEqual(format_minutes(0), "00:00")
++
++    def test_upper_bound(self):
++        self.assertEqual(format_minutes(1439), "23:59")
++
++    def test_zero_padding(self):
++        self.assertEqual(format_minutes(65), "01:05")
++
++    def test_hour_transition(self):
++        self.assertEqual(format_minutes(59), "00:59")
++        self.assertEqual(format_minutes(60), "01:00")
++
++    def test_rejects_booleans(self):
++        for value in (True, False):
++            with self.subTest(value=value):
++                with self.assertRaises(ValueError):
++                    format_minutes(value)
++
++    def test_rejects_non_integers(self):
++        for value in (65.0, 1.5, "65", None):
++            with self.subTest(value=value):
++                with self.assertRaises(ValueError):
++                    format_minutes(value)
++
++    def test_rejects_out_of_range(self):
++        for value in (-1, 1440):
++            with self.subTest(value=value):
++                with self.assertRaises(ValueError):
++                    format_minutes(value)
++
++
++if __name__ == "__main__":
++    unittest.main()

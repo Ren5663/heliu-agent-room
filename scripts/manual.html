@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>合流 · 自托管使用手册</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#16342d;--muted:#506b61;--accent:#07644e;--rule:#d8e4df;--mint:#ebf5ef}
+html{scroll-padding-top:22px}
+body{margin:0;background:#f7faf7;color:var(--ink);font:16px/1.9 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+header,main,footer{width:min(1220px,94%);margin:auto}
+header,.lockup,footer,.back{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{padding:22px 0;color:var(--muted);font-size:14px}
+header{border-bottom:1px solid var(--rule)}
+header img{width:36px;height:36px}
+.lockup b{font-size:22px;color:var(--ink)}
+.lockup span{font-size:17px}
+main{display:grid;grid-template-columns:215px minmax(0,1fr);gap:36px;padding:28px 0}
+nav{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto}
+a{color:var(--accent);text-decoration-color:#94b5a8;text-underline-offset:3px}
+a:hover{color:#03291b;text-decoration-color:currentColor}
+:focus-visible{outline:3px solid #00795b;outline-offset:2px}
+.nav-title,.index{font-size:13px;font-weight:630;letter-spacing:.13em;color:var(--accent)}
+.nav-title{margin:0 0 10px 10px}
+nav a{display:flex;align-items:center;gap:14px;font-size:15px;padding:6px 10px;text-decoration:none;border-radius:9px}
+nav a:hover,nav a:focus-visible,.outline a:hover{background:#daeee2}
+nav a span{color:#53796b;font:13px ui-monospace,monospace}
+nav p{color:var(--muted);font-size:13px;line-height:1.7;border-top:1px solid var(--rule);padding:14px 8px;margin-top:15px}
+article,.intro{padding:40px clamp(20px,4.1vw,60px);border-radius:20px;border:1px solid var(--rule);background:#fff;margin-bottom:28px}
+.intro{background:var(--ink);color:#f7fff9;padding-top:30px;padding-bottom:30px}
+.intro strong{font-size:clamp(20px,2.1vw,28px);line-height:1.33}
+.intro p{color:#d6ebe0;font-size:15px;margin:8px 0 12px}
+.intro a{display:inline-block;background:#e7f6e8;color:var(--ink);font-weight:600;font-size:14px;margin:4px 12px 0 0;border-radius:8px;padding:5px 15px;text-decoration:none}
+.intro a:hover{background:white}
+h1,h2,h3,h4{line-height:1.4;text-wrap:pretty}
+h1{font-size:clamp(25px,2.4vw,36px);margin:8px 0 18px;letter-spacing:-.025em}
+h2{font-size:clamp(21px,1.7vw,25px);margin:44px 0 16px;border-top:1px solid var(--rule);padding-top:24px}
+h3{margin:32px 0 8px;font-size:19px}
+p{margin:12px 0}
+li{margin:8px 0}
+ul,ol{padding-left:1.6em}
+li::marker{color:var(--accent);font-weight:650}
+.outline{display:flex;flex-wrap:wrap;gap:5px 14px;border-left:3px solid #84bca3;padding:3px 0 3px 15px;margin:0 0 22px}
+.outline a{font-size:14px;text-decoration:none}
+.external{margin-left:3px;font-size:.8em}
+.back{justify-content:end;font-size:14px;margin:26px 0 0;text-decoration:none}
+.table{max-width:100%;overflow-x:auto;border:1px solid var(--rule);border-radius:12px;margin:20px 0}
+table{border-collapse:collapse;font-size:15px;line-height:1.7;text-align:left;width:100%}
+th,td{border-bottom:1px solid var(--rule);padding:11px 14px;vertical-align:top;min-width:7.8em}
+thead th{background:var(--mint)}
+tr:last-child td{border-bottom:0}
+pre,code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+code{font-size:.92em;background:#ebf2ee;border-radius:5px;padding:.14em .25em}
+pre{margin:18px 0;padding:17px 20px;overflow:auto;background:#162f2a;color:#edfff5;line-height:1.6;border-radius:12px;tab-size:2}
+pre code{padding:0;background:none;white-space:pre;overflow-wrap:normal}
+blockquote{margin:16px 0;padding:6px 18px;background:var(--mint);border-left:3px solid var(--accent)}
+figure{margin:24px 0}
+figure img{display:block;height:auto;width:100%;border-radius:12px;border:1px solid var(--rule)}
+figcaption{font-size:14px;line-height:1.65;color:var(--muted);margin-top:10px;text-align:center}
+.phones{display:flex;justify-content:center;align-items:start;gap:18px;flex-wrap:wrap}
+.phones figure{max-width:min(320px,100%);flex:1 1 230px}
+article:last-child{margin-bottom:0}
+footer{border-top:1px solid var(--rule)}
+@media(max-width:880px){
+ main{display:block;padding:18px 0}
+ nav{position:static;max-height:none;overflow:visible;margin-bottom:14px}
+ .menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ nav a{padding:6px;font-size:14px;gap:6px}
+ nav p{margin-top:8px;padding:10px 6px}
+ article,.intro{padding:25px;margin-bottom:18px}
+}
+@media(max-width:540px){
+ header,footer{padding:14px 5px}
+ .lockup{gap:8px}
+ .lockup span{font-size:14px}
+ .lockup b{font-size:19px}
+ header img{width:30px;height:30px}
+ body{font-size:15px;line-height:1.8}
+ h2{margin-top:32px}
+ article,.intro{padding:20px 16px;border-radius:14px}
+ .outline{padding-left:10px}
+ .intro a{width:calc(50% - 5px);padding:7px 4px;margin-right:5px;text-align:center;font-size:13px}
+ nav a{font-size:13px}
+ nav a span{font-size:11px}
+ .phones{gap:0}
+ .phones figure{margin:12px 0}
+}
+@media print{
+ body{background:#fff;font-size:10pt}
+ main{display:block;padding:0}
+ nav,.intro,.back,.outline,footer{display:none}
+ article{break-before:page;border:0;padding:0}
+ article:first-child{break-before:auto}
+ h1,h2,h3{break-after:avoid}
+ figure,pre,tr{break-inside:avoid}
+ figure img{max-height:70vh;object-fit:contain}
+ .table,pre{overflow:visible}
+ pre,pre code{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+ table{font-size:9pt}th,td{min-width:0}
+}
+</style>
+</head>
+<body id="top">
+<header><div class="lockup"><!--ICON--><b>合流</b><span>自托管使用手册</span></div><span>v<!--VERSION--></span></header>
+<main>
+<nav aria-label="章节导航"><div class="nav-title">目录</div><div class="menu"><!--MENU--></div>
+<p>支持离线阅读。按 Ctrl + F 或 ⌘ + F 搜索。标有 ↗ 的外部资料在点击后才会联网。</p></nav>
+<section aria-label="手册正文">
+<div class="intro"><strong>从选主机到发出第一个任务</strong>
+<p>电脑可以独立运行。手机连到自己的电脑或 VPS。配对时先核对证书指纹，再选择授权。图示来自隔离测试和示例回放，型号与账号状态以自己的主机为准。</p>
+<a href="#install-1">从电脑开始</a><a href="#install-3">部署 VPS</a><a href="#agents">只装了图形应用</a><a href="#operations-5">升级旧版本</a></div>
+<!--CONTENT-->
+</section>
+</main>
+<footer><span>合流 · Agent Room</span><a href="#top">回到目录 ↑</a></footer>
+</body></html>
