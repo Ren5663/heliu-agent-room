@@ -1,8 +1,12 @@
 # 合流 · Agent Room 1.2
 
+[项目官网](https://ren5663.github.io/heliu-agent-room/) · [下载客户端与服务端](https://github.com/Ren5663/heliu-agent-room/releases/latest) · [在线演示](https://ren5663.github.io/heliu-agent-room/demo.html) · [图文手册](https://ren5663.github.io/heliu-agent-room/guide.html) · [报告问题](https://github.com/Ren5663/heliu-agent-room/issues)
+
 把一个目标发给群里的 Leader。小任务由一人实施、另一人复核。复杂任务先讨论和分工，再按依赖完成。你可以在群聊里补需求、看候选修改、查看预计进度和验收记录，最后导出成果。
 
 合流是独立的个人协作系统。每个安装者自己持有主机、模型账号、数据和设备授权。没有公共中转服务器、预设连接地址、默认密码或 Orca 依赖。发布包不包含任何人的 CLI 或配对凭据。
+
+**第一次体验**　打开[团队试配](https://ren5663.github.io/heliu-agent-room/demo.html#team)，更换模型和思考强度，预演一张任务卡的流转。也可以[回看四个示例](https://ren5663.github.io/heliu-agent-room/demo.html)，直接查看聊天、文件和验收结果。演示不需要账号，也不会连接你的主机。
 
 ## 选一种用法
 
@@ -81,6 +85,8 @@ npm run build
 | [源码构建](docs/Build.md) | 构建各客户端和服务端，准备 iOS 工程 |
 | [验证记录](docs/Verification.md) | 测试范围、真实样例和未覆盖项 |
 | [Orca 自带群聊](docs/Orca.md) | 桌面客户端连接远程主机时的入口条件 |
+
+网站源码和静态资源位于 [gh-pages 分支](https://github.com/Ren5663/heliu-agent-room/tree/gh-pages)。[版本列表](https://github.com/Ren5663/heliu-agent-room/releases)提供各平台安装包、完整源码、离线手册和 SHA-256 校验值。向公开仓库反馈问题时，请先移除主机地址、配对码、令牌、私有项目内容和个人信息。
 
 运行 `./room help` 查看命令。服务默认使用 `~/.local/share/heliu` 和端口 `47831`。如需替换，在同一终端先设置 `HELIU_DATA` 和 `HELIU_PORT`。命令行、桌面端和移动端连接同一数据源。
 
