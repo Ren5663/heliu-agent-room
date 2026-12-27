@@ -159,7 +159,7 @@ final class AndroidUpdates implements Network.Updates {
             byte[] buf=new byte[32768];int n;
             while((n=in.read(buf))!=-1)sha.update(buf,0,n);
         }
-        if(!Peer.hex(sha.digest()).equals(offer.sha))throw new SecurityException();
+        offer.verifyBytes(file.length(),sha.digest());
         PackageManager pm=activity.getPackageManager();
         int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
         PackageInfo here=pm.getPackageInfo(activity.getPackageName(),flags);

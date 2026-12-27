@@ -20,5 +20,6 @@ export function fixture(post:unknown=record()){
 if(pathToFileURL(process.argv[1]).href===import.meta.url){
   const f=fixture()
   writeFileSync(join(process.argv[2],'release.json'),f.bytes)
+  writeFileSync(join(process.argv[2],'release.sample'),sample)
   writeFileSync(join(process.argv[2],'release.pub'),f.key.export({format:'der',type:'spki'}))
 }

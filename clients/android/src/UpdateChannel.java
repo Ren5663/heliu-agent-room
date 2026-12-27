@@ -14,6 +14,7 @@ import java.security.Signature;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -41,6 +42,10 @@ final class UpdateChannel {
             require(file.length()==2&&file.get("size") instanceof Integer);
             size=file.getInt("size");sha=file.getString("sha256");
             require(size>0&&size<=512*1024*1024&&sha.matches("[a-f0-9]{64}"));
+        }
+        void verifyBytes(long bytes,byte[] digest){
+            // Certificate pins use uppercase hex. The release manifest requires lowercase.
+            require(bytes==size&&sha.equals(Peer.hex(digest).toLowerCase(Locale.ROOT)));
         }
         JSONObject info()throws Exception{
             return new JSONObject().put("version",version).put("file",APK).put("size",size).put("notes",notes).put("sha256",sha);
@@ -89,6 +94,7 @@ final class UpdateChannel {
     void cancel(){cancelled=true;HttpsURLConnection c=active;if(c!=null)c.disconnect();}
     private String read(String file,String version,int limit,OutputStream out,MessageDigest digest)throws Exception{
         URL url=new URL(Profile.RELEASES+(version==null?"/latest/download/":"/download/v"+version+"/")+file);
+        received=0;
         long deadline=System.nanoTime()+(version==null?18L:900L)*1000000000L;
         String tag=null;
         for(int step=0;step<=2;step++){
@@ -145,6 +151,7 @@ final class UpdateChannel {
             read(APK,offer.version,offer.size,out,hash);
             out.getFD().sync();
         }
-        require(!cancelled&&offer.size==received&&offer.sha.equals(Peer.hex(hash.digest())));
+        require(!cancelled);
+        offer.verifyBytes(received,hash.digest());
     }
 }

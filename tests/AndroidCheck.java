@@ -3,6 +3,7 @@ package dev.heliu.room;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.security.MessageDigest;
 import java.util.UUID;
 import java.util.Map;
 import java.util.Hashtable;
@@ -52,6 +53,14 @@ public final class AndroidCheck implements Network.Callback {
         String pub=java.util.Base64.getEncoder().encodeToString(Files.readAllBytes(temp.resolve("release.pub")));
         UpdateChannel.Offer found=UpdateChannel.verify(release,pub);
         check(found.version.equals("27.10.1")&&found.notes.length()==1&&found.size>0);
+        byte[] sample=Files.readAllBytes(temp.resolve("release.sample"));
+        MessageDigest hash=MessageDigest.getInstance("SHA-256");
+        byte[] valid=hash.digest(sample);
+        check(!found.sha.equals(Peer.hex(valid))); // Covers upper/lower case representation.
+        found.verifyBytes(sample.length,valid);
+        try{found.verifyBytes(sample.length-1,valid);throw new AssertionError();}catch(SecurityException expected){}
+        sample[0]^=1;
+        try{found.verifyBytes(sample.length,hash.digest(sample));throw new AssertionError();}catch(SecurityException expected){}
         try{UpdateChannel.verify(release,Profile.UPDATE_KEY);throw new AssertionError();}catch(SecurityException expected){}
         check(UpdateChannel.newer("2.10.1","2.9.10")&&!UpdateChannel.newer("01.1.1","1.1.1"));
         String tag=Profile.RELEASES+"/download/v1.3.0/"+Profile.MANIFEST;

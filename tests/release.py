@@ -67,6 +67,16 @@ def verify_apk():
 verify_apk()
 if (dist/'Heliu-Update.json').exists():
     subprocess.run(['node','scripts/release-manifest.mjs','--verify'],check=True)
+    # A Node check cannot detect platform-specific digest encoding differences.
+    with tempfile.TemporaryDirectory() as tmp:
+        jdk=Path(os.environ.get('JAVA_HOME','.tmp/tools/jdk'))/'bin'
+        cp=tmp+os.pathsep+'.tmp/tools/json.jar'
+        subprocess.run(['node','scripts/client-profile.mjs',tmp],check=True)
+        subprocess.run([jdk/'javac','-J-Xmx224m','-J-XX:ActiveProcessorCount=2','-encoding','UTF-8',
+            '-cp',cp,'-d',tmp,Path(tmp)/'Profile.java','clients/android/src/Peer.java',
+            'clients/android/src/UpdateChannel.java','tests/AndroidRelease.java'],check=True)
+        subprocess.run([jdk/'java','-Xmx160m','-XX:ActiveProcessorCount=2','-cp',cp,
+            'dev.heliu.room.AndroidRelease'],check=True)
 with zipfile.ZipFile(out/'Heliu-Android.apk') as apk:
     assert apk.testzip() is None
     assets=set()
