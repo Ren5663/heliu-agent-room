@@ -34,6 +34,8 @@ for(const width of [1440,912,700,360,320]){
  if(width===1440||width===360)await p.screenshot({path:'.tmp/screens/guide'+width+'.png'})
 }
 await p.locator('a.button[href="Heliu-Guide.html"]').click()
+// The navigation is visible before all chapters and embedded images have parsed.
+await p.waitForURL(new URL('Heliu-Guide.html',base).href,{waitUntil:'load'})
 await p.locator('nav a[href="#agents"]').waitFor()
 assert.equal(await p.locator('article h1').count(),11)
 for(const link of links){
