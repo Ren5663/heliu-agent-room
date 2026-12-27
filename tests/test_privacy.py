@@ -1,0 +1,80 @@
+"""Regression tests use short-lived, invented inputs and never read a user profile."""
+import base64
+import io
+import json
+import struct
+import unittest
+import zipfile
+import zlib
+from pathlib import Path
+
+import privacy as audit
+
+
+def package(name, payload=b'example', comment=b''):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w') as z:
+        z.writestr(name, payload)
+        z.comment = comment
+    return io.BytesIO(buf.getvalue())
+
+
+class TestPrivacy(unittest.TestCase):
+    def test_paths_and_sidecars(self):
+        for name in ('../escape', 'home/.env.production', 'tmp/.ssh/id_rsa', 'nested/Auth.JSON',
+                     'folder/rooms.sqlite-wal', 'keys/mobile.p12', 'logs/worker.log', 'data/control.json',
+                     'app/xcuserdata/record', 'app/credentials.json', 'data/server.key', 'node_modules/a.js'):
+            with self.subTest(name=name), self.assertRaises(audit.Review):
+                audit.read_zip(package(name))
+
+    def test_nested_and_disguised_files(self):
+        room = package('nested/rooms.sqlite')
+        with self.assertRaises(audit.Review):
+            audit.inspect_files({'examples/ranges.zip': room.getvalue()})
+        with self.assertRaises(audit.Review):
+            audit.inspect_files({'notes.md': room.getvalue()})
+        with self.assertRaises(audit.Review):
+            audit.inspect_files({'sample.txt': b'SQLite format 3\0' + bytes(110)})
+        with self.assertRaises(audit.Review):
+            audit.read_zip(package('ok.txt', comment=b'private'))
+
+    def test_signatures_and_redaction(self):
+        dummy = b'Q' * 89
+        for prefix in (b'HL1-', b'gh' + b'o_', b'sk-' + b'proj-', b'tskey-' + b'auth-',
+                       b'Bearer ', b'#ticket=', b'ya29.', b'github_' + b'pat_'):
+            for blob in (prefix + dummy, (prefix + dummy).decode().encode('utf-16-le')):
+                with self.assertRaises(audit.Review) as caught:
+                    audit.inspect_text(blob)
+                self.assertNotIn('QQQ', str(caught.exception))
+        for blob in (b'-----BEGIN ' + b'PRIVATE KEY-----', b'{"refresh_token":"' + dummy + b'"}',
+                     b'name' + b'@private.test', b'host' + b'.domain.ts.net'):
+            with self.assertRaises(audit.Review):
+                audit.inspect_text(blob)
+
+    def test_unit_canary_is_not_a_blanket_exception(self):
+        field = b"CODEX_API_KEY:"
+        placeholder = field + b"'fixture-not-in-unit'"
+        audit.inspect_files({'heliu/tests/unit.test.ts': placeholder})
+        with self.assertRaises(audit.Review):
+            audit.inspect_files({'heliu/tests/unit.test.ts': placeholder + b'\n' + field + b"'" + b'x'*26 + b"'"})
+
+    def test_metadata_in_manual_and_trailing_bytes(self):
+        png = (Path(__file__).resolve().parents[1] / 'clients/art/16.png').read_bytes()
+        audit.png(png)
+        text = b'tEXt' + b'Comment\0synthetic'
+        record = struct.pack('>I', len(text) - 4) + text + struct.pack('>I', zlib.crc32(text))
+        for bad in (png[:-12] + record + png[-12:], png + b'unlisted data'):
+            with self.assertRaises(audit.Review):
+                audit.inspect_files({'guide.html': b'data:image/png;base64,' + base64.b64encode(bad)})
+
+    def test_session_in_replay(self):
+        sample = {'files': {}, 'view': {'room': {'sessions': {'a1': {'id': 'mock'}}}}}
+        source = {'heliu/examples/meeting.json': json.dumps(sample).encode()}
+        data = json.dumps([{**sample, 'exports': {}}] * len(audit.EXAMPLES)).encode()
+        preview = b"connect-src 'none' window.HELIU_SAMPLES=" + data + b';\n'
+        with self.assertRaisesRegex(audit.Review, 'session'):
+            audit.verify_examples(source, preview)
+
+
+if __name__ == '__main__':
+    unittest.main()

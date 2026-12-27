@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import zipfile
@@ -115,5 +116,6 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
             raise ValueError('发布合集校验失败')
     bundle.chmod(0o644)
     write(stage,'SHA256SUMS.txt',manifest+sha(bundle)+'  '+bundle.name+'\n')
+    subprocess.run([sys.executable, '-B', project / 'tests/privacy.py', stage], check=True)
     stage.rename(output)
     print('本地发布合集已生成',len(entries),'份资料',sha(output/bundle.name))

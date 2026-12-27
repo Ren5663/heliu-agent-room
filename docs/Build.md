@@ -155,6 +155,7 @@ HELIU_LIVE=yes node tests/context-live.ts
 ```sh
 npm run manual
 git archive --format=zip --prefix=heliu/ --output=dist/Heliu-Source.zip HEAD
+python3 -B tests/test_privacy.py
 python3 tests/release.py
 python3 scripts/distribute.py
 node tests/guide.mjs
@@ -167,3 +168,18 @@ sha256sum -c SHA256SUMS.txt
 可在另一台有 Python 3.10 或更新版本的机器运行 `python3 tests/share.py 发布目录 已从其他渠道核对的合集摘要`。这个检查针对同时包含合集 ZIP、各独立安装包和外层校验清单的完整目录。它逐项比对目录与合集里的文件，拒绝丢失、额外或同名文件，不解压或运行成品。若只下载了一个安装包，请直接对照它的 SHA-256。
 
 `tests/release.py` 会校对跨端版本、图标、许可、应用资源和源码，试解压成品并检查是否误带本机信息。`distribute.py` 只在 `dist/share/` 不存在时创建新目录。需要再次运行时，先将原有目录移到别处。它生成逐文件清单、起始页、安装包、源代码和 `Heliu-1.2.0.zip`。合集内含逐文件清单，合集自身的 SHA-256 在外层另存。公开分发时，使用独立可信渠道核对发布者和摘要。
+
+### 发布前的隐私检查
+
+从当前主分支构建时，`scripts/distribute.py` 在移交最终目录前执行 `tests/privacy.py`。遇到敏感文件、已知凭证格式、异常截图元数据、未清空的 CLI 会话、示例附件不一致等情况会停止打包。错误只报告检查类别。脚本只读本次提供的文件，不联网，不读取本机账号或密钥。v1.2.0 已发布的标签未收录这个后续检查工具，可用主分支的工具复查原始发布包。
+
+下载完整合集并解压后，可从主分支源码根目录运行下列命令。第一个参数指向包含 `START.html` 的目录。单独的手册演示包和官网目录都是可选的，官网目录应为同一次发布的静态文件。
+
+```sh
+python3 -B tests/privacy.py /path/to/Heliu
+python3 -B tests/privacy.py /path/to/Heliu --kit /path/to/Heliu-Guide-and-Demo.zip --site /path/to/site
+```
+
+如目录还包括外层合集 ZIP，检查器会同时核对清单和全部合集条目。请另用独立来源的摘要确认下载文件。对于 Windows 安装程序、Electron 框架、Node 运行时、Android 签名等，应保留前面的 `tests/release.py` 和各平台验证流程。
+
+发布前仍需核对 Git 历史和提交者邮箱，逐张查看截图和二维码，检查回放文字、生成文件及网址。示例只使用隔离测试资料。规则扫描无法识别所有私人内容。不要把出错的文件、匹配到的原文或扫描器的完整调试输出贴到公开工单。
