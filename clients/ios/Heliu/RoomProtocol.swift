@@ -39,7 +39,7 @@ struct Packet: Decodable {
     let key: String
     let body: String
     var post: Bool { !body.isEmpty }
-    var control: Bool { ["session", "logout", "local/select", "local/rename", "local/forget", "local/scan"].contains(path) }
+    var control: Bool { ["session", "logout", "local/select", "local/rename", "local/forget", "local/scan", "local/update"].contains(path) }
     var download: Bool { path.contains("/download?type=") }
     static func decode(_ text: String) throws -> Packet {
         guard text.utf8.count <= 24*1024*1024 else { throw RoomError.invalid("请求过大") }

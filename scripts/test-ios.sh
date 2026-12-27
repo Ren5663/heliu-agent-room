@@ -11,6 +11,7 @@ temp=$(mktemp -d .tmp/ios-check.XXXXXX)
 trap 'rm -rf -- "$temp"' EXIT
 node scripts/client-profile.mjs "$temp"
 node tests/pair-vectors.ts "$temp"
+node tests/update-vectors.ts "$temp"
 swiftc -frontend -parse clients/ios/Heliu/*.swift "$temp"/Profile.swift
-swiftc -swift-version 5 -j 1 "$temp"/Profile.swift clients/ios/Heliu/{RoomProtocol,RoomBridge}.swift tests/IOSCheck.swift -o "$temp"/check
+swiftc -swift-version 5 -j 1 "$temp"/Profile.swift clients/ios/Heliu/{RoomProtocol,RoomBridge,UpdatePolicy}.swift tests/IOSCheck.swift -o "$temp"/check
 "$temp"/check "$temp"/pairs.json

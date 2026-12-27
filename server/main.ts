@@ -5,6 +5,9 @@ import { homedir } from 'node:os'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
+import { checkRelease,downloadRelease } from './updates.ts'
+import { roomVersion } from '../shared/types.ts'
+import { selectOffer,newer } from '../shared/updates.ts'
 import { startServer } from './http.ts'
 import { qr } from './pair.ts'
 import { gitInput } from './git.ts'
@@ -22,6 +25,7 @@ import type { Summary, CreateInput, View, Options,Info,Thinking } from '../share
 
 process.umask(0o077)
 const usage=`合流 · Agent Room
+  ./room updates [--download 目录]     检查 GitHub 更新，可验证并保存 Linux 包，不更改运行实例
   ./room setup codex|agy|claude         仅为当前合流实例安装缺失的 CLI，并引导登录
   ./room login codex|agy|claude         在本机终端完成登录
   ./room doctor [--tailscale] [--json] 检查独立运行条件
@@ -74,7 +78,7 @@ const config=()=>{
   return value
 }
 const flags=parseArgs({allowPositionals:true,options:{
-  setup:{type:'boolean'},tailscale:{type:'boolean'},'wait-network':{type:'boolean'},viewer:{type:'boolean'},ip:{type:'string'},qr:{type:'boolean'},auto:{type:'boolean'},
+  download:{type:'string'},setup:{type:'boolean'},tailscale:{type:'boolean'},'wait-network':{type:'boolean'},viewer:{type:'boolean'},ip:{type:'string'},qr:{type:'boolean'},auto:{type:'boolean'},
   title:{type:'string'},to:{type:'string'},check:{type:'string'},dispatch:{type:'string'},json:{type:'boolean'},git:{type:'string'},
   team:{type:'string'},leader:{type:'string'},refresh:{type:'boolean'},
   'claude-model':{type:'string'},'claude-effort':{type:'string'},
@@ -119,6 +123,23 @@ async function printLink(remote=false){
 }
 async function main(){
   if(opt.help||command==='help'){console.log(usage);return}
+  insist(opt.download===undefined||command==='updates','--download 仅用于 updates。')
+  if(command==='updates'){
+    insist(!first&&Object.keys(opt).every(k=>['json','download'].includes(k))&&opt.download!=='','用法 ./room updates [--download 目录] [--json]')
+    const r=await checkRelease()
+    const available=newer(r.version,roomVersion)
+    const pkg=selectOffer(r,process.platform,process.arch)
+    const path=available&&opt.download?await downloadRelease(r,pkg.file,resolve(opt.download)):undefined
+    if(opt.json)console.log(JSON.stringify({current:roomVersion,available,...pkg,path}))
+    else{
+      console.log('本机 v'+roomVersion+' · GitHub v'+r.version+' · 更新清单签名已验证')
+      if(available){
+        console.log(...r.notes)
+        console.log(path?'已校验并保存到 '+path+'。未更改运行实例。':'可用 ./room updates --download 目录 保存 '+pkg.file)
+      }else console.log('暂无更新。')
+    }
+    return
+  }
   if(opt['wait-network'])insist(command==='serve'&&opt.tailscale,'--wait-network 只适用于 serve --tailscale。')
   if(command==='service-file'){
     insist(process.platform==='linux','生成 systemd 配置需要在 Linux 主机上运行。')

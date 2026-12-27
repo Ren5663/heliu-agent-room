@@ -65,6 +65,8 @@ def verify_apk():
     print('Android signer certificate SHA-256',signer.group(1))
 
 verify_apk()
+if (dist/'Heliu-Update.json').exists():
+    subprocess.run(['node','scripts/release-manifest.mjs','--verify'],check=True)
 with zipfile.ZipFile(out/'Heliu-Android.apk') as apk:
     assert apk.testzip() is None
     assets=set()

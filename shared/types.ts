@@ -1,6 +1,6 @@
 import {forecast} from './progress.ts'
 
-export const roomVersion='1.2.0'
+export const roomVersion='1.3.0'
 export type Provider = 'codex' | 'antigravity' | 'claude'
 export const providerIds=['codex','antigravity','claude'] as const
 export const binaries={codex:'codex',antigravity:'agy',claude:'claude'} as const

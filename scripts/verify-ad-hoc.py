@@ -9,6 +9,8 @@ from pathlib import Path
 import hashlib,mmap,plistlib,struct,sys
 root=Path(sys.argv[1])
 arch=sys.argv[2]
+assert sys.argv[3:] in ([], ['--developer-id'])
+production=bool(sys.argv[3:])
 assert arch in ('x64','arm64')
 def unsigned32(data,start):
     return struct.unpack_from('>I',data,start)[0]
@@ -34,7 +36,13 @@ def verify(path,buf):
     data=blobs[0]
     magic,_length,version,flags,slot,ident,special,pages,limit=struct.unpack_from('>9I',data,0)
     hsize,algorithm,_,pagebits=struct.unpack_from('>4B',data,36)
-    assert magic==0xfade0c02 and flags&2 and limit==start and hsize==32 and algorithm==2,path
+    assert magic==0xfade0c02 and limit==start and hsize==32 and algorithm==2,path
+    if production:
+        # Structure and seal only. Authenticity and stapling require the native Mac checks.
+        cms=blobs[0x10000]
+        assert not flags&2 and flags&0x10000 and unsigned32(cms,0)==0xfade0b01 and len(cms)>8,path
+    else:
+        assert flags&2,path
     block=(1<<pagebits) if pagebits else limit
     assert pages==(limit+block-1)//block
     for i in range(pages):
@@ -72,4 +80,4 @@ resource=plistlib.loads((contents/'_CodeSignature'/'CodeResources').read_bytes()
 for entry in ('app.asar','Heliu.icns','NOTICE.txt'):
     key='Resources/'+entry
     assert resource['files2'][key]['hash2']==hashlib.sha256((contents/key).read_bytes()).digest()
-print('ad-hoc seal verified:',files,'Mach-O files,',pages,'pages, resources')
+print('Developer ID package structure checked:' if production else 'ad-hoc seal verified:',files,'Mach-O files,',pages,'pages, resources')

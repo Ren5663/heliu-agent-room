@@ -55,7 +55,7 @@ export function Queue({r,readonly,locked,action,close}:{r:Room;readonly:boolean;
           <button className="textbtn" onClick={()=>remove('')}>保留</button>
           <button className="outline danger" disabled={locked} onClick={()=>void send('remove',t.id)}>确认移除</button></div>}
       </div>)}
-      {can&&<form onSubmit={async e=>{
+      {can&&<form data-unsaved={!!body.trim()} onSubmit={async e=>{
         e.preventDefault()
         if(!body.trim()||locked)return
         if(await send(id?'edit':'add',id,{body,auto:idle&&!list.length?false:auto}))reset()

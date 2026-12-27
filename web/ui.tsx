@@ -4,6 +4,7 @@ import { ArrowUpRight, Check, ChevronDown, ChevronUp, CloudOff, Command, Sparkle
 import { nameOf, states } from '../shared/types.ts'
 import type { Member, Room, Status } from '../shared/types.ts'
 import { offline } from './api.ts'
+import { attachSheet } from './sheet.ts'
 
 export type Action=(data:Record<string,unknown>)=>Promise<boolean>
 export const waitText=(s:number)=>s<60?Math.max(0,Math.floor(s))+' 秒':s<3600?Math.floor(s/60)+' 分 '+Math.floor(s%60)+' 秒':Math.floor(s/3600)+' 小时 '+Math.floor((s%3600)/60)+' 分'
@@ -31,21 +32,36 @@ export function IconBtn({title,children,onClick,active,disabled,extra=''}:{title
 }
 export function Modal({title,children,close,wide=false,drawer=false}:{title:string;children:ReactNode;close:()=>void;wide?:boolean;drawer?:boolean}) {
   const el=useRef<HTMLDialogElement>(null)
+  const [discard,askDiscard]=useState(false)
+  const latest=useRef(close)
+  latest.current=close
+  const requestClose=()=>{
+    if(el.current?.querySelector('[data-unsaved="true"]'))askDiscard(true)
+    else latest.current()
+  }
   useEffect(()=>{
     const d=el.current!
     d.showModal()
     const focus=d.querySelector<HTMLElement>('[data-focus]')
     if(focus&&innerWidth>700)focus.focus()
-    const outside=(e:MouseEvent)=>{if(e.target===d && e.clientX!==0)close()}
+    const detach=attachSheet(d,requestClose)
+    const outside=(e:MouseEvent)=>{if(e.target===d && e.clientX!==0)requestClose()}
     d.addEventListener('click',outside)
-    return ()=>{d.removeEventListener('click',outside);d.close()}
+    return ()=>{detach();d.removeEventListener('click',outside);d.close()}
   },[])
-  return <dialog ref={el} aria-label={title} onCancel={e=>{e.preventDefault();close()}} className={(wide?'wide ':'')+(drawer?'drawer':'')}>
+  return <><dialog ref={el} aria-label={title} onCancel={e=>{e.preventDefault();requestClose()}} className={(wide?'wide ':'')+(drawer?'drawer':'')}>
     <section className="sheet">
-      <header><h2>{title}</h2><IconBtn title="关闭" onClick={close}><X size={19}/></IconBtn></header>
+      <header><h2>{title}</h2><IconBtn title="关闭" onClick={requestClose}><X size={19}/></IconBtn></header>
       <div className="modalcontent">{children}</div>
     </section>
   </dialog>
+    {discard&&<Modal title="放弃未保存的修改？" close={()=>askDiscard(false)}>
+      <div className="padded"><p>「{title}」里还有未提交的内容。关闭后会丢失这次编辑。</p>
+        <div className="flex end wrap"><button className="outline" onClick={()=>askDiscard(false)}>继续编辑</button>
+          <button className="primary destructive" onClick={()=>{askDiscard(false);close()}}>放弃修改并关闭</button></div>
+      </div>
+    </Modal>}
+  </>
 }
 export function Content({text,max=0,small=false}:{text:string;max?:number;small?:boolean}) {
   const [full,show]=useState(false)

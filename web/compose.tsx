@@ -65,6 +65,7 @@ export function Compose({info,setup,refreshModels,saveTeam,submit,locked,onCance
   const [source,chooseSource]=useState(!from?info.presets?.find(t=>t.preferred)?.name:undefined)
   const [team,assignTeam]=useState(initial?.team||availableTeam(info.cli))
   const untouched=useRef(!initial)
+  const initialTeam=useRef(team)
   const setTeam=(v:Member[])=>{untouched.current=false;assignTeam(v)}
   const signed=Object.keys(info.cli).filter(k=>info.cli[k as Provider]?.signedIn).join(',')
   const known=useRef(signed)
@@ -127,7 +128,10 @@ export function Compose({info,setup,refreshModels,saveTeam,submit,locked,onCance
   const unavailable=[...new Set(team.filter(m=>!info.cli[m.provider]?.signedIn).map(m=>m.provider))]
   const invalid=team.some(a=>selectionError(a,info.cli[a.provider]))
   const field=(key:'parallel'|'timeoutSec'|'maxTurns'|'maxRepairs',label:string,min:number,max:number)=><label>{label}<input type="number" value={Number.isNaN(options[key])?'':options[key]} min={min} max={max} onChange={e=>setOptions({...options,[key]:e.target.valueAsNumber})} required/></label>
-  return <form className="compose" onSubmit={async e=>{
+  const initialOptions=useRef({leader,options})
+  const dirty=!offline&&!!(goal.trim()||title.trim()||files.length||loading||revision||
+    !untouched.current&&team!==initialTeam.current||options!==initialOptions.current.options||leader!==initialOptions.current.leader)
+  return <form className="compose" data-unsaved={dirty} onSubmit={async e=>{
     e.preventDefault()
     if(offline||!goal.trim()||locked||loading||invalid||unavailable.length)return
     const ok=await submit({title,goal,team,leader:"a"+(leader+1),options,files,fork:from?.id,engine:'live'})
@@ -251,7 +255,7 @@ export function Members({r,close,mutate,readonly,info,refreshModels,saveTeam}:{r
       </section>
     })}
     {!edit&&ready&&r.team.length<6&&<button className="outline" onClick={()=>begin('add',makeMember(r.team,info))}><Plus size={15}/>添加会话</button>}
-    {edit&&ready&&<div ref={panel} className="edit-area">
+    {edit&&ready&&<div ref={panel} className="edit-area" data-unsaved={!!draft}>
       <div className="flex between wrap"><h3>{add?'新成员':edit.name+(profile?' · 工作偏好':' · 会话设置')}</h3>{!profile&&<RefreshModels refresh={refreshModels}/>}</div>
       {profile?<><label>分工<input value={edit.role} onChange={e=>setEdit({...edit,role:e.target.value})} maxLength={260}/></label><Skills value={edit} edit={setEdit}/></>:
         <><AgentInputs info={info} value={edit} edit={setEdit} onlyModel={!add}/>

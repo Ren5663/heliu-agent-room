@@ -3,6 +3,7 @@ import { ScanLine, Check, ChevronRight, CircleAlert, Cpu, FileCheck2, QrCode, Ke
 import { decodePair, checkedPair } from '../shared/pair.ts'
 import decoder from 'jsqr'
 import type {ReactNode} from 'react'
+import {UpdateButton} from './updates.tsx'
 import {SetupHelp} from './setup.tsx'
 import type { Info,Provider } from '../shared/types.ts'
 import { providers, agentChoices, roomVersion } from '../shared/types.ts'
@@ -78,6 +79,7 @@ export function Access({error,enter,busy,back}:{error:string;enter:(s:string,ali
         <button className="primary pair-submit" disabled={busy||!ticket.trim()}>{busy?'正在连接…':native?'配对并连接':'进入工作台'}<ChevronRight size={16}/></button>
       </form>
       <div className="connection"><ShieldCheck size={14}/>{native?'首次连接校验证书 · 授权有效期 30 天':'仅限本机或 SSH 隧道 · 链接仅能使用一次'}</div>
+      <UpdateButton/>
     </section>
   </main>
 }

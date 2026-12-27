@@ -67,6 +67,16 @@ class TestPrivacy(unittest.TestCase):
             with self.assertRaises(audit.Review):
                 audit.inspect_files({'guide.html': b'data:image/png;base64,' + base64.b64encode(bad)})
 
+    def test_update_record(self):
+        # A secret hidden behind the transport encoding must be rejected.
+        token = b'gh' + b'o_' + b'Q' * 40
+        outer = {'payload': base64.b64encode(token).decode(), 'signature': base64.b64encode(bytes(70)).decode()}
+        with self.assertRaisesRegex(audit.Review, 'provider key'):
+            audit.check_update(json.dumps(outer).encode(), {}, {}, '1.3.0')
+        outer['comment'] = 'not allowed'
+        with self.assertRaisesRegex(audit.Review, 'envelope fields'):
+            audit.check_update(json.dumps(outer).encode(), {}, {}, '1.3.0')
+
     def test_session_in_replay(self):
         sample = {'files': {}, 'view': {'room': {'sessions': {'a1': {'id': 'mock'}}}}}
         source = {'heliu/examples/meeting.json': json.dumps(sample).encode()}

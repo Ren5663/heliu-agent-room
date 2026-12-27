@@ -24,6 +24,7 @@ export interface Actions {
   consent:(tool:Tool,version:string,site:string)=>Promise<boolean>
   login:(tool:Tool,path:string)=>Promise<void>
   transfer?:(mode:'backup'|'restore')=>Promise<number|undefined>
+  update?:(request:Record<string,unknown>)=>Promise<unknown>
   changed?:()=>void
 }
 export type NativeReply={id:string;status:number;text:string}
@@ -116,7 +117,7 @@ export class Controller {
   async directory():Promise<HostDirectory>{
     if(this.#local)await this.#command({op:'status'})
     const s=this.vault.state
-    return {platform:this.actions.platform,scope:this.#scope,active:s.active==='local'&&!this.#local?'':s.active,
+    return {platform:this.actions.platform,updates:!!this.actions.update,scope:this.#scope,active:s.active==='local'&&!this.#local?'':s.active,
       canRestore:!s.active&&!this.#local&&canRestore(join(this.#root,'host')),
       hosts:s.hosts.map(publicEntry),local:this.#state,keepAwake:s.keepAwake,resumeLocal:s.resumeLocal,
       installing:this.#install,software:this.#local?installChoices():undefined,
@@ -327,6 +328,15 @@ export class Controller {
       const ok=(value:unknown={}):NativeReply=>({id,status:200,text:JSON.stringify(value??{})})
       if(pkt.path==='local/hosts'&&!pkt.body)return ok(await this.directory())
       insist(pkt.scope===this.#scope,'连接已经切换，请重新打开当前主机。',409)
+      if(pkt.path==='local/update'){
+        insist(this.actions.update&&pkt.body.length>0&&pkt.body.length<=512,'不支持此更新请求。')
+        this.#pending++
+        try{
+          const result=await this.actions.update(obj(JSON.parse(pkt.body)))
+          insist(pkt.scope===this.#scope&&!this.#shutdown,'连接已切换。',409)
+          return ok(result)
+        }finally{this.#pending--}
+      }
       if(known.has(pkt.path)){
         insist(pkt.body.length>0&&pkt.body.length<=2048,'请求格式不正确')
         insist(!this.busy,'正在提交其他操作，请稍后再试。',409)

@@ -1,0 +1,46 @@
+.update-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--mint)}
+.update-link{display:flex;width:100%;align-items:center;justify-content:flex-start;gap:8px;border-top:1px solid var(--line);padding:12px 2px 4px;min-height:44px;font-size:13px;color:var(--sub)}
+.update-link strong{font-size:12px;color:var(--green);padding:3px 9px;border-radius:30px;background:var(--mint)}
+.login .update-link{margin-top:12px}
+.release-alert{position:fixed;right:18px;top:max(18px,env(safe-area-inset-top,0px));z-index:200;display:flex;border-radius:15px;background:var(--surface);color:var(--text);border:1px solid var(--tint);box-shadow:var(--elev);max-width:calc(100vw - 24px);overflow:hidden}
+.release-alert button{min-height:64px;padding:10px 12px;gap:12px;justify-content:flex-start;line-height:1.5;font-size:14px;color:inherit}
+.release-alert button:first-child{flex:1;text-align:left}
+.release-alert button:first-child>span:nth-child(2){flex:1}
+.release-alert small{display:block;font-size:12px;color:var(--muted)}
+.release-alert button:last-child{width:46px;color:var(--muted)}
+.release-alert button:hover,.update-link:hover{background:var(--hover)}
+.release-alert button>span:first-child,.release-mark{background:var(--mint);color:var(--green);display:grid;flex:none;place-items:center;width:38px;height:38px;border-radius:12px}
+.release-heading,.release-controls,.release-done strong,.verified,.release-prefs label{display:flex;align-items:center;gap:9px}
+.release-card{border:1px solid var(--edge);background:var(--surface);border-radius:15px;display:flex;flex-direction:column;align-items:stretch;padding:17px;gap:13px;box-shadow:var(--card);overflow-wrap:anywhere}
+.release-heading{gap:13px}
+.release-heading h3{font-size:18px;letter-spacing:-.25px;line-height:1.5}
+.release-heading small,.release-prefs small,.transfer small{color:var(--muted);font-size:12px}
+.release-card ul{margin:0;padding-left:19px;font-size:13px;color:var(--sub);display:grid;gap:5px;line-height:1.7}
+.release-card li::marker{color:var(--accent)}
+.releases .verified,.release-done strong{font-size:13px;color:var(--green);font-weight:600}
+.release-card p,.release-prefs p{font-size:13px;line-height:1.7;color:var(--sub)}
+.release-card .release-warn{border-radius:9px;padding:9px 12px;color:var(--alert);background:var(--gold)}
+.release-card details,.package-name{font-size:12px;color:var(--muted);line-height:1.65}
+.package-name{margin-top:-8px;word-break:break-word}
+.release-card summary{cursor:pointer}
+.release-card code{white-space:normal;display:block;word-break:break-all;font-size:11px;margin-top:6px}
+.release-actions button{flex:auto}
+.release-controls,.release-prefs label{justify-content:space-between;flex-wrap:wrap}
+.release-controls button,.release-actions button,.release-done button{min-height:41px}
+.release-controls>.textbtn{color:var(--green);padding:0 3px}
+.release-card .release-controls{border-top:1px solid var(--line);padding-top:13px}
+.release-card .warning{color:var(--red)}
+.release-prefs,.release-done,.transfer{display:grid;gap:7px;grid-template-columns:minmax(0,1fr)}
+.release-prefs label{font-size:14px;font-weight:600;color:var(--text);min-height:36px;cursor:pointer}
+.releases .release-prefs input{appearance:none;margin:0;flex:none;width:42px;height:25px;background:var(--muted);padding:3px;border-radius:20px;border:none;cursor:pointer}
+.release-prefs input:before{content:"";display:block;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .16s}
+.releases .release-prefs input:checked{background:#14765f}
+.release-prefs input:checked:before{transform:translateX(17px)}
+.transfer progress{display:block;width:100%;height:8px;border:0;accent-color:var(--accent)}
+@media(max-width:600px){
+  .release-alert{right:12px;top:max(12px,env(safe-area-inset-top,0px));left:12px}
+  .releases.padded{padding:14px 16px 21px;gap:11px}
+  .release-card{padding:14px;gap:11px}
+  .release-controls button,.release-actions button,.release-done button{min-height:44px}
+  .release-card button.textbtn{font-size:13px}
+}

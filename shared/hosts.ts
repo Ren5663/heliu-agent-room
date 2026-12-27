@@ -31,6 +31,7 @@ export interface LocalState {
 }
 export interface HostDirectory {
   platform:Platform
+  updates?:boolean
   active:string
   scope:string
   hosts:HostEntry[]
@@ -49,4 +50,4 @@ export function activeLabel(d:HostDirectory){
 export const desktopOps=['local/share','local/unshare','local/offer','local/cancel','local/revoke','local/preferences','local/stop','local/cli',
   'local/install','local/cancel-install','local/login','local/backup','local/restore'] as const
 export const commonOps=['local/select','local/rename','local/forget'] as const
-export type LocalPath='local/hosts'|'local/scan'|typeof desktopOps[number]|typeof commonOps[number]
+export type LocalPath='local/update'|'local/hosts'|'local/scan'|typeof desktopOps[number]|typeof commonOps[number]

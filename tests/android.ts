@@ -23,9 +23,10 @@ function run(command:string,args:string[]){
 }
 try{
   run(process.execPath,['tests/pair-vectors.ts',tmp.dir])
+  run(process.execPath,['tests/update-vectors.ts',tmp.dir])
   run(process.execPath,['scripts/client-profile.mjs',tmp.dir])
   run(t+'jdk/bin/javac',['-J-Xmx250m','-J-XX:ActiveProcessorCount=2','-encoding','UTF-8','-cp',cp,'-d',tmp.dir,join(tmp.dir,'Profile.java'),
-    ...['Peer','HostBook','Network'].map(n=>'clients/android/src/'+n+'.java'),'tests/AndroidCheck.java'])
+    ...['Peer','HostBook','Network','UpdateChannel'].map(n=>'clients/android/src/'+n+'.java'),'tests/AndroidCheck.java'])
   const args=['-Xmx150m','-XX:ActiveProcessorCount=2','-cp',cp,'dev.heliu.room.AndroidCheck',join(tmp.dir,'pairs.json')]
   const server=await startServer({dir:tmp.dir,web:'',port:0,desktop:true,info})
   try{

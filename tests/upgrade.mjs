@@ -1,4 +1,4 @@
-// Verify an archived 1.1.0 server with a 1.2 desktop, then migrate that
+// Pair a 1.3 desktop with archived 1.1 or 1.2 servers, then migrate that
 // disposable instance in place. Only the published archive hash is accepted.
 // The operator's installed server and data paths are never used.
 import {_electron as electron} from 'playwright-core'
@@ -16,7 +16,12 @@ import {decodePair} from '../shared/pair.ts'
 process.umask(0o077)
 const previous=process.env.HELIU_PREVIOUS_SERVER
 assert(previous&&process.platform==='linux'&&process.arch==='x64','Linux x64 and HELIU_PREVIOUS_SERVER are required')
-assert.equal(createHash('sha256').update(readFileSync(previous)).digest('hex'),'98d2a9f0f279d93e7871815cfaccdcb2879f961a70232debfba4a4ad8ec433fe')
+const previousVersion={
+  '98d2a9f0f279d93e7871815cfaccdcb2879f961a70232debfba4a4ad8ec433fe':'1.1.0',
+  '1202ef88d479ee3dc51296466ab5bd7ccb9b5513308f092732630fb565cfb280':'1.2.0'
+}[createHash('sha256').update(readFileSync(previous)).digest('hex')]
+assert(previousVersion,'Unexpected reference server archive')
+const legacy=previousVersion==='1.1.0'
 const fresh=resolve('dist/servers/Heliu-Server-linux-x64.tar.gz')
 assert(existsSync(fresh))
 assert(tailAddress(),'This optional test requires an existing Tailscale IPv4')
@@ -57,17 +62,17 @@ try{
     const s=active('ls')
     assert(s.includes('温度换算工具'))
   }
-  step='starting temporary 1.1'
+  step='starting temporary '+previousVersion
   active=first
   const code=first('start','--tailscale').split('\n').at(-1)
   const profile=decodePair(code)
   assert.equal(profile.port,port)
-  assert.equal(status().version,'1.1.0')
-  assert(!status().cli.claude)
+  assert.equal(status().version,previousVersion)
+  assert.equal(!!status().cli.claude,!legacy)
   const executablePath=resolve(process.env.HELIU_LAB_ELECTRON||'.tmp/tools/electron-linux/electron')
   const asar=join(tmp.dir,'Heliu.asar')
   await createPackage(resolve('dist/desktop'),asar)
-  step='pairing current desktop to temporary 1.1'
+  step='pairing current desktop to temporary '+previousVersion
   app=await electron.launch({executablePath,env:{
     HOME:client,PATH:bin,TMPDIR:client,XDG_CACHE_HOME:join(client,'cache'),
     XDG_CONFIG_HOME:join(client,'config'),XDG_RUNTIME_DIR:client,LANG:'C.UTF-8',NO_AT_BRIDGE:'1'
@@ -93,25 +98,25 @@ try{
   await p.locator('.host-label').click()
   await btn('运行环境').click()
   await p.locator('dialog .member-card').first().waitFor()
-  assert.equal(await p.locator('dialog .member-card').count(),2)
+  assert.equal(await p.locator('dialog .member-card').count(),legacy?2:3)
   assert.equal(await btn('一键安装').count(),0)
   await btn('关闭').click()
-  step='1.1 demo'
+  step=previousVersion+' demo'
   await btn('体验离线演示').click()
   await p.locator('.room-item').filter({hasText:'已完成'}).first().waitFor({timeout:50000})
   assert.equal(await p.locator('.task').count(),3)
   assertDemo()
-  console.log('Desktop 1.2 → disposable 1.1 over private TLS · paired, two legacy CLI panels, demo delivered, no setup rights')
+  console.log('Desktop 1.3 → disposable',previousVersion,'over private TLS · paired, CLI panels, demo delivered, no setup rights')
   step='migrating the temporary host'
   first('stop')
   active=second
   second('start','--tailscale')
   const now=status()
-  assert.equal(now.version,'1.2.0')
+  assert.equal(now.version,'1.3.0')
   assert(now.cliSetup&&now.cli.claude)
   assert(JSON.parse(readFileSync(key)).fingerprint===profile.pin)
   assertDemo()
-  step='reusing 1.1 device token on 1.2'
+  step='reusing earlier device token on 1.3'
   await p.reload({waitUntil:'domcontentloaded'})
   await p.locator('.room-item').filter({hasText:'已完成'}).first().waitFor({timeout:18000})
   assert.equal(await p.locator('.task').count(),3)
@@ -121,7 +126,7 @@ try{
   assert.equal(await btn('一键安装').count(),0)
   assert.equal(await p.locator('dialog code').filter({hasText:'./room setup claude'}).count(),1)
   assert.deepEqual(errors,[])
-  console.log('Disposable 1.1 → 1.2 · host identity, paired desktop and history preserved. Setup permission not escalated.')
+  console.log('Disposable',previousVersion,'→ 1.3 · host identity, paired desktop and history preserved. Setup permission not escalated.')
 }catch(e){
   // No traces, tickets, host addresses or screenshots from private TLS tests.
   const diag=await app?.windows()[0]?.evaluate(()=>[document.body.firstElementChild?.firstElementChild?.className,document.querySelector('h1')?.innerText?.replace(/[^\u4e00-\u9fa5]/g,'')]).catch(()=>[])

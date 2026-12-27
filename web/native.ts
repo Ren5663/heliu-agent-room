@@ -61,7 +61,7 @@ export async function request(path:string,data:unknown,key:string,signal?:AbortS
       signal?.removeEventListener('abort',abort)
     }
     const abort=()=>{clear();reject(signal?.reason??new Error('请求终止'))}
-    const timer=setTimeout(()=>{clear();reject(new Error('连接超时，请检查所选主机和 Tailscale'))},path.includes('/download?')||['local/cli','local/scan','local/login','local/install','local/backup','local/restore'].includes(path)?300000:49000)
+    const timer=setTimeout(()=>{clear();reject(new Error(path==='local/update'?'更新请求超时，请稍后重试。':'连接超时，请检查所选主机和 Tailscale'))},path.includes('/download?')||['local/cli','local/scan','local/login','local/install','local/backup','local/restore','local/update'].includes(path)?300000:49000)
     signal?.addEventListener('abort',abort,{once:true})
     pending.set(id,v=>{clear();resolve(v)})
     const text=JSON.stringify({id,scope,path,key,body:data===undefined?'':JSON.stringify(data)})

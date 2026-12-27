@@ -13,6 +13,7 @@ import type {Run} from './setup.tsx'
 import {Access,Environment} from './status.tsx'
 import {Brand,IconBtn,Loader,Modal} from './ui.tsx'
 import './hosts.css'
+import {Updates,UpdateButton,UpdateDot} from './updates.tsx'
 
 type Tab='list'|'environment'|'share'|'pair'
 const stamp=(ms:number)=>new Date(ms).toLocaleDateString('zh-CN',{month:'short',day:'numeric'})
@@ -28,12 +29,12 @@ export function NativeShell({children}:{children:(d:HostDirectory)=>ReactNode}){
     try{document.documentElement.dataset.theme=localStorage.getItem('heliu.theme')==='dark'?'dark':'light'}catch{}
   },[])
   if(!directory)return <main className="connecting"><Brand/>{error?<>{say(error)}<button className="outline" onClick={reopen}>重试</button></>:<Loader text="正在打开合流…"/>}</main>
-  return directory.active?children(directory):<HostView directory={directory}/>
+  return <Updates directory={directory}>{directory.active?children(directory):<HostView directory={directory}/>}</Updates>
 }
 export function HostLabel({d,open}:{d:HostDirectory;open:()=>void}){
   const Icon=d.active==='local'?Laptop:Cloud
   return <button className="host-label" title="主机与设备" aria-label={'主机与设备 · '+activeLabel(d)} onClick={open}>
-    <Icon size={15}/><b>{activeLabel(d)}</b><ChevronsUpDown size={13}/>
+    <Icon size={15}/><b>{activeLabel(d)}</b><UpdateDot/><ChevronsUpDown size={13}/>
   </button>
 }
 
@@ -280,12 +281,14 @@ export function HostView({directory,info,refresh,close,update,unsent,offline,set
     {!pending&&<>
       {tab==='list'&&list}
       {tab==='list'&&info&&<button className="outline cli-shortcut" onClick={()=>select('environment')}><KeyRound size={15}/>{installing?'查看 CLI 安装进度':'CLI 安装与登录'}<ChevronRight size={15}/></button>}
+      {tab==='list'&&<UpdateButton server={info?.version}/>}
       {tab==='share'&&owner&&<>
         {say(d.warning??'')}
         <Share local={d.local!} enabled={d.vault} busy={busy} act={act}/>
       </>}
       {tab==='environment'&&info&&refresh&&<>
         <Environment info={info} refresh={async()=>{await refresh();await reload()}} local={owner} actions={owner?provider=><SetupButtons {...{d,busy,act,info,provider,refresh}}/>:undefined}/>
+        <UpdateButton server={info.version}/>
         {owner&&<LocalTools d={d} busy={busy} act={act} stop={()=>guard(()=>void act('local/stop',{},true))}/>}
       </>}
     </>}
@@ -318,7 +321,7 @@ export function HostView({directory,info,refresh,close,update,unsent,offline,set
           <p>{handheld?'查看已配对的主机，或添加一台电脑或 VPS。':'群聊、任务与文件会保存在你选择的主机上。'}</p>
         </div>
         {content}
-        <div className="host-bottom"><LockKeyhole size={13}/>{handheld?'配对时会核对服务器身份':'本机默认不对其他设备开放'}<span className="grow"/>v{roomVersion}</div>
+        <div className="host-bottom"><LockKeyhole size={13}/>{handheld?'配对时会核对服务器身份':'本机默认不对其他设备开放'}{!d.updates&&<><span className="grow"/>v{roomVersion}</>}</div>
       </div>
     </section>
   </main>

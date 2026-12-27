@@ -16,6 +16,7 @@ const screenshots={
   'readme-0':[['desktop','工作台把看板、群聊和文件放在同一间协作室，图中为离线回放。']],
   'install-1':[['desktop-home','打开桌面端，选择在本机运行、从备份恢复或连接另一台主机。']],
   'install-5':[['pair-phone','手机配对后，可在多台主机间切换。'],['w390','点任务卡查看负责人、进度和验收结果。']],
+  'install-6':[['phone-sheet','向下拖标题栏或在内容顶部下拉即可收起弹窗。'],['update-Android','在「版本与更新」查看当前版本，随时检查 GitHub 新版。图为模拟更新检查。']],
   'agents-2':[['desktop-settings','先看主机名和安装状态。选择需要的 CLI，核对版本再确认。'],['desktop-login','根据引导在官方终端完成登录，回到合流重新检测。']],
   'agents-3':[['mobile-install','仅限已获临时安装授权的设备。在下载阶段可取消，登录仍在主机完成。']],
   'models-2':[['team-trial','先在试配面板查看角色、执行顺序和每轮的思考强度。']],
@@ -43,7 +44,7 @@ function plates(id){
   if(!screenshots[id])return ''
   const dir=id==='verification-3'?'.tmp/webkit-screens/':'.tmp/screens/'
   const items=screenshots[id].map(([name,desc])=>'<figure>'+image(dir+name+'.png',desc)+'<figcaption>'+html(desc)+'</figcaption></figure>')
-  return '<div class="'+(/install-5|agents-3|models-3|verification-3/.test(id)?'phones':'wide')+'">'+items.join('')+'</div>'
+  return '<div class="'+(/install-[56]|agents-3|models-3|verification-3/.test(id)?'phones':'wide')+'">'+items.join('')+'</div>'
 }
 function render(name,index){
   const md=readFileSync(name==='README'?'README.md':'docs/'+name+'.md','utf8')

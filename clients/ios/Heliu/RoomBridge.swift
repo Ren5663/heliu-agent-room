@@ -10,6 +10,8 @@ final class RoomBridge {
     private let send: Send
     private let digest: (Data) -> Data
     private let save: (String,Data) throws -> Void
+    typealias Update = ([String:Any], @escaping Done) throws -> Void
+    private let update: Update?
     private let scan: Scan
     private var book: Directory?
     private var scope = UUID().uuidString
@@ -18,7 +20,8 @@ final class RoomBridge {
     private var switching = false
 
     init(read: @escaping () throws -> Directory, write: @escaping (Directory) throws -> Void,
-         send: @escaping Send, digest: @escaping (Data) -> Data, save: @escaping (String,Data) throws -> Void, scan: @escaping Scan) {
+         send: @escaping Send, digest: @escaping (Data) -> Data, save: @escaping (String,Data) throws -> Void, scan: @escaping Scan, update: Update? = nil) {
+        self.update = update
         self.read = read; self.write = write; self.send = send; self.digest = digest; self.save = save; self.scan = scan
     }
     private func commit(_ next: Directory, rotate: Bool) throws {
@@ -40,7 +43,9 @@ final class RoomBridge {
             guard var current = book else { throw RoomError.invalid("请先解锁设备。") }
             let path = packet.path
             if path == "local/hosts" {
-                done(200, try jsonText(current.publicInfo(scope:scope)))
+                var info = current.publicInfo(scope:scope)
+                info["updates"] = update != nil
+                done(200, try jsonText(info))
                 return
             }
             guard packet.scope == scope, !switching, calls.count < 20, calls[packet.id] == nil,
@@ -49,6 +54,14 @@ final class RoomBridge {
                 return
             }
             let data: [String: Any] = packet.control ? try object(packet.body) : [:]
+            if path == "local/update" {
+                guard let update, packet.body.utf8.count <= 512 else { throw RoomError.invalid("不支持此更新请求。") }
+                try update(data) { status,result in
+                    guard self.scope == packet.scope else { done(409,"{}");return }
+                    done(status,result)
+                }
+                return
+            }
             let targetID = data["id"] as? String ?? ""
             if path == "local/scan" {
                 switching = true

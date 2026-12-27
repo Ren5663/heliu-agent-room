@@ -55,9 +55,10 @@ printf '%s' '{"BackendState":"Running","TailscaleIPs":["${host}"]}'
   await createPackage(appdir,asar)
   const cp=[home.dir,join(t,'json.jar'),join(t,'zxing.jar')].join(':')
   execFileSync(process.execPath,['tests/pair-vectors.ts',home.dir])
+  execFileSync(process.execPath,['tests/update-vectors.ts',home.dir])
   execFileSync(process.execPath,['scripts/client-profile.mjs',home.dir])
   execFileSync(join(t,'jdk/bin/javac'),['-J-Xmx250m','-J-XX:ActiveProcessorCount=2','-encoding','UTF-8','-cp',cp,'-d',home.dir,join(home.dir,'Profile.java'),
-    ...['Peer','HostBook','Network'].map(n=>'clients/android/src/'+n+'.java'),'tests/AndroidCheck.java'])
+    ...['Peer','HostBook','Network','UpdateChannel'].map(n=>'clients/android/src/'+n+'.java'),'tests/AndroidCheck.java'])
   const socket=createServer().listen({host,port:0,exclusive:true})
   await once(socket,'listening')
   const {port}=socket.address()

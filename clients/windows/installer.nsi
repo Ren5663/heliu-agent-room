@@ -11,7 +11,12 @@ ManifestDPIAware true
 !define MUI_UNICON "..\..\.tmp\icons\heliu.ico"
 !define MUI_ABORTWARNING
 Name "${PRODUCT}"
-OutFile "..\..\dist\clients\Heliu-Setup-Windows-${ARCH}.exe"
+!ifdef HELIU_OUTPUT
+  OutFile "${HELIU_OUTPUT}"
+  !uninstfinalize '"${HELIU_RUNNER}" -NoProfile -NonInteractive -File "${HELIU_SCRIPT}" -Thumbprint ${HELIU_CERT} -InputSha256 ${HELIU_INPUT} -SignTool "${HELIU_SIGNER}" -Uninstaller "%1"' = 0
+!else
+  OutFile "..\..\dist\clients\Heliu-Setup-Windows-${ARCH}.exe"
+!endif
 InstallDir "$LOCALAPPDATA\Programs\HeliuLocalDesktop"
 SetCompressor /SOLID zlib
 CRCCheck force

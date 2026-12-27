@@ -34,7 +34,10 @@ final class Network {
         void save(String path, byte[] data);
     }
 
-    Network(HostBook source) { book=source; }
+    interface Updates { JSONObject run(JSONObject input)throws Exception; }
+    private final Updates updates;
+    Network(HostBook source) {this(source,null);}
+    Network(HostBook source,Updates channel) { book=source;updates=channel; }
     private void disconnectOthers(String keep){
         for(String id:open.keySet())if(!id.equals(keep)){
             HttpsURLConnection c=open.get(id);
@@ -115,10 +118,22 @@ final class Network {
             boolean post=!body.isEmpty();
             boolean admin=post&&path.matches("(?:local/(?:select|rename|forget)|session|logout)");
             boolean directory=!post&&path.equals("local/hosts");
+            if(updates!=null&&post&&path.equals("local/update")&&body.length()<=512&&key.matches("[a-f0-9]{32}")&&book.current(scope)){
+                try{
+                    JSONObject response=updates.run(new JSONObject(body));
+                    if(!stopped&&book.current(scope))cb.complete(id,200,response.toString());
+                    else cb.complete(id,409,"{}");
+                }catch(SecurityException invalid){
+                    cb.complete(id,400,"{\"error\":\"更新签名、应用身份或版本校验失败，已停止更新。\"}");
+                }catch(Exception unavailable){
+                    cb.complete(id,503,"{\"error\":\"无法从 GitHub 获取更新，请检查网络后重试。\"}");
+                }
+                return;
+            }
             if(path.length()>220||scope.length()>64||!key.matches("[a-f0-9]{32}")||
                 (admin&&body.length()>2048)||(!admin&&!directory&&!path.matches(post?Profile.POST:Profile.GET)))
                 throw new SecurityException();
-            if(directory){cb.complete(id,200,book.publicInfo());return;}
+            if(directory){cb.complete(id,200,new JSONObject(book.publicInfo()).put("updates",updates!=null).toString());return;}
             synchronized(this){
                 if(!book.current(scope)||switching||admin&&writes!=0){
                     cb.complete(id,409,"{\"error\":\"连接已切换或正在提交其他操作，请重试。\"}");return;

@@ -47,6 +47,27 @@ public final class AndroidCheck implements Network.Callback {
         check(new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(image))).getText().equals(code));
     }
     private void suite(String[] argv) throws Exception{
+        java.nio.file.Path temp=Paths.get(argv[0]).getParent();
+        byte[] release=Files.readAllBytes(temp.resolve("release.json"));
+        String pub=java.util.Base64.getEncoder().encodeToString(Files.readAllBytes(temp.resolve("release.pub")));
+        UpdateChannel.Offer found=UpdateChannel.verify(release,pub);
+        check(found.version.equals("27.10.1")&&found.notes.length()==1&&found.size>0);
+        try{UpdateChannel.verify(release,Profile.UPDATE_KEY);throw new AssertionError();}catch(SecurityException expected){}
+        check(UpdateChannel.newer("2.10.1","2.9.10")&&!UpdateChannel.newer("01.1.1","1.1.1"));
+        String tag=Profile.RELEASES+"/download/v1.3.0/"+Profile.MANIFEST;
+        check(UpdateChannel.redirect(new java.net.URL(tag),Profile.MANIFEST,0));
+        check(!UpdateChannel.redirect(new java.net.URL(tag.replace("github.com","github.com.example")),Profile.MANIFEST,0));
+        check(!UpdateChannel.redirect(new java.net.URL(tag.replace("/v1.3.0","/v1.3.0-beta")),Profile.MANIFEST,0));
+        check(!UpdateChannel.redirect(new java.net.URL("https://127.0.0.1/test"),Profile.MANIFEST,1));
+        check(UpdateChannel.redirect(new java.net.URL("https://release-assets.githubusercontent.com/github-production-release-asset/1/a"),Profile.MANIFEST,1));
+        network=new Network(new HostBook(new Memory()),request->found.info());
+        check(directory().getBoolean("updates"));
+        send("local/update",new JSONObject().put("action","check"),200);
+        check(new JSONObject(text).getString("version").equals("27.10.1"));
+        scope=UUID.randomUUID().toString();
+        send("local/update",new JSONObject().put("action","check"),400);
+        network.stop();
+        System.out.println("Android signed updates, redirect policy, isolated scope and version selection passed");
         JSONObject v=new JSONObject(read(argv[0]));
         String code=v.getString("first");
         qrTest(code);

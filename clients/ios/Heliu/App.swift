@@ -64,6 +64,7 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private var exportFolder: URL?
     private weak var scanner: DataScannerViewController?
     private var scanned: ((String?) -> Void)?
+    private let updates = Updates()
     private lazy var bridge = RoomBridge(
         read:KeychainStore.load, write:KeychainStore.save,
         send:{ peer,path,key,body,done in
@@ -78,6 +79,9 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
         scan:{ [weak self] done in
             guard let self else { done(nil);return }
             self.startScan(done)
+        },update:{ [weak self] data,done in
+            guard let self else { done(409,"{}");return }
+            try self.updates.run(data,done)
         })
     override func viewDidLoad() {
         super.viewDidLoad()

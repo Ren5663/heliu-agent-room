@@ -1,6 +1,6 @@
 {
   "name": "heliu-agent-room",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,8 +11,11 @@
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=2 tests/*.test.ts",
-    "test:ui": "npm run build && node tests/browser.ts && node tests/pair-ui.ts && node tests/models-ui.ts && node tests/setup-ui.ts && node tests/ios-ui.ts",
-    "test:webkit": "npm run build && node tests/browser.ts --webkit && node tests/pair-ui.ts --webkit && node tests/models-ui.ts --webkit && node tests/setup-ui.ts --webkit && node tests/ios-ui.ts --webkit",
+    "test:signing": "node tests/signing.mjs",
+    "test:updates": "npm run build && node tests/updates-ui.ts",
+    "test:sheets": "npm run preview && node tests/sheets.ts",
+    "test:ui": "npm run build && node tests/browser.ts && node tests/pair-ui.ts && node tests/models-ui.ts && node tests/setup-ui.ts && node tests/ios-ui.ts && node tests/updates-ui.ts",
+    "test:webkit": "npm run build && node tests/browser.ts --webkit && node tests/pair-ui.ts --webkit && node tests/models-ui.ts --webkit && node tests/setup-ui.ts --webkit && node tests/ios-ui.ts --webkit && node tests/updates-ui.ts --webkit",
     "preview": "npm run build && node scripts/sample.ts",
     "manual": "node scripts/manual.mjs && node tests/manual.mjs",
     "screens": "npm run preview && node tests/screens.ts",
@@ -31,7 +34,7 @@
     "test:upgrade": "node tests/upgrade.mjs",
     "test:portable": "node tests/portable.ts",
     "test:live": "node tests/live.ts",
-    "check": "npm run typecheck && npm run test && npm run test:ui"
+    "check": "npm run typecheck && npm run test && npm run test:ui && npm run test:sheets"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

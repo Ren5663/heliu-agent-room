@@ -1,10 +1,11 @@
-"""Offline privacy checks for a Heliu 1.2 release directory.
+"""Offline privacy checks for a Heliu release directory.
 
 Use with share.py, release.py, source-history scanning and human screenshot review.
 No network, no installed credentials, no execution or extraction of the payloads.
 """
 import argparse
 import base64
+import hashlib
 import io
 import json
 import re
@@ -253,6 +254,42 @@ def small(path):
     return path.read_bytes()
 
 
+def check_update(data, source, local, version):
+    # Signature authenticity is checked separately by release-manifest.mjs.
+    # Decode the wrapper here to apply privacy rules to the actual payload.
+    require(len(data) <= 32768, 'update size')
+    inspect_text(data)
+    envelope = json.loads(data)
+    require(set(envelope) == {'payload', 'signature'}, 'update envelope fields')
+    raw = base64.b64decode(envelope['payload'], validate=True)
+    signature = base64.b64decode(envelope['signature'], validate=True)
+    require(64 <= len(signature) <= 72, 'update signature length')
+    inspect_text(raw)
+    record = json.loads(raw)
+    require(set(record) == {'schema', 'project', 'version', 'notes', 'files', 'windowsSigned', 'macNotarized'},
+            'update payload fields')
+    require(record['schema'] == 1 and record['version'] == version and
+            isinstance(record['windowsSigned'], bool) and isinstance(record['macNotarized'], bool),
+            'update schema and version')
+    require(re.fullmatch(r'[A-Za-z0-9-]+/[A-Za-z0-9_.-]+', record['project']) and
+            ("releaseProject='" + record['project'] + "'").encode() in source['heliu/shared/updates.ts'],
+            'update source repository')
+    require({'version': version, 'notes': record['notes']} ==
+            json.loads(source['heliu/scripts/update-notes.json']), 'update notes')
+    names = {'Heliu-Android.apk', 'Heliu-iOS-Xcode.zip'}
+    for cpu in ('x64', 'arm64'):
+        names.update({'Heliu-Setup-Windows-' + cpu + '.exe', 'Heliu-Windows-' + cpu + '.zip',
+                      'Heliu-macOS-' + cpu + '.zip', 'Heliu-Server-linux-' + cpu + '.tar.gz'})
+    require(set(record['files']) == names, 'update file list')
+    for name in names:
+        digest = hashlib.sha256()
+        with local[name].open('rb') as f:
+            while block := f.read(1024 * 1024):
+                digest.update(block)
+        require(record['files'][name] == {'size': local[name].stat().st_size, 'sha256': digest.hexdigest()},
+                'update package mismatch')
+
+
 def check(root, kit=None, site=None):
     local = loose(root)
     source = read_zip(local['Heliu-Source.zip'])
@@ -280,7 +317,7 @@ def check(root, kit=None, site=None):
     photos = set('''adaptive attention desktop-home desktop-login desktop-settings desktop diff discussion
         handoff ios-board ios-chat ios-files ios-history ios-readme leader member-add member-settings
         mobile-install model-setup night pair-phone phone-attention phone-model phone-team team-trial
-        trial-phone w390 windows-files windows-finished windows-liveboard windows-new windows-settings'''.split())
+        trial-phone w390 phone-sheet update-Android windows-files windows-finished windows-liveboard windows-new windows-settings'''.split())
     expected.update(name + '.png' for name in photos if name + '.png' in local)
     inspect_files({k: small(local[k]) for k in expected})
     print('Manual, demo attachments and PNG metadata checked.')
@@ -322,6 +359,11 @@ def check(root, kit=None, site=None):
                 desktop['web/' + name] == service['heliu/dist/web/' + name], 'web resource mismatch')
     print('Linux and desktop application files checked. Native runtimes and NSIS need release.py.')
     version = json.loads(source['heliu/package.json'])['version']
+    manifest = 'Heliu-Update.json'
+    if manifest in local:
+        check_update(small(local[manifest]), source, local, version)
+        expected.add(manifest)
+        print('Decoded update record and all matching package digests checked.')
     bundle = 'Heliu-' + version + '.zip'
     if bundle in local:
         from share import check as verify_distribution

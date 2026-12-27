@@ -1,4 +1,4 @@
-# 合流 · Agent Room 1.2
+# 合流 · Agent Room 1.3
 
 [项目官网](https://ren5663.github.io/heliu-agent-room/) · [下载客户端与服务端](https://github.com/Ren5663/heliu-agent-room/releases/latest) · [在线演示](https://ren5663.github.io/heliu-agent-room/demo.html) · [图文手册](https://ren5663.github.io/heliu-agent-room/guide.html) · [报告问题](https://github.com/Ren5663/heliu-agent-room/issues)
 
@@ -7,6 +7,10 @@
 合流是独立的个人协作系统。每个安装者自己持有主机、模型账号、数据和设备授权。没有公共中转服务器、预设连接地址、默认密码或 Orca 依赖。发布包不包含任何人的 CLI 或配对凭据。
 
 **第一次体验**　打开[团队试配](https://ren5663.github.io/heliu-agent-room/demo.html#team)，更换模型和思考强度，预演一张任务卡的流转。也可以[回看四个示例](https://ren5663.github.io/heliu-agent-room/demo.html)，直接查看聊天、文件和验收结果。演示不需要账号，也不会连接你的主机。
+
+**v1.3.0 测试版**　手机底部弹窗最高占屏幕的四分之三。在标题栏下滑即可关闭，长列表先滚回顶部，再下拉。填写任务时误滑可以继续编辑。
+
+**第一次升级**　1.2 及更早的客户端请先到 [GitHub 发布页](https://github.com/Ren5663/heliu-agent-room/releases/tag/v1.3.0) 手动安装一次。以后可从「主机与设备 → 版本与更新」检查新版本，也可以跳过或延后提醒。Android 和桌面端会先验证下载，iOS 提供重签所需的 Xcode 工程。Linux 可执行 `./room updates`。详见[升级与迁移](docs/Operations.md)。
 
 ## 选一种用法
 
@@ -42,7 +46,7 @@ cd heliu
 
 - Windows 包未做发布者代码签名。macOS 包有本地临时签名，未做 Apple Developer ID 签名和公证，系统安全策略可能阻止启动。请核对来源，保留系统安全设置，必要时使用[源码构建](docs/Build.md)。iOS 包需要使用自己的 Apple 开发团队，不包含可通用安装的 IPA。
 - Linux 可以在隔离区运行受支持的程序测试。Windows 和 Mac 的本机服务采用文件静态检查和独立复核。连接 VPS 时，验收能力取决于 VPS。
-- 已有 1.0 或 1.1 主机先看[升级与迁移](docs/Operations.md)。新客户端可连接 1.1 查看和管理原有会话。Claude Code 与授权安装需要 1.2 运行主机。
+- 已有 1.0、1.1 或 1.2 主机先看[升级与迁移](docs/Operations.md)。新客户端可连接 1.1 查看和管理原有会话。Claude Code 与授权安装需要 1.2 或更新的运行主机。使用 1.2 主机时，可以先单独更新客户端。
 - 下载完整合集后先在本地打开 `START.html`，可离线查看四次历史协作和试配成员。离线回放不连接主机，不调用模型。
 
 ## 交付规则

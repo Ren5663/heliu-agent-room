@@ -9,6 +9,16 @@ coverage/
 test-results/
 dist/
 *.p12
+*.pfx
+*.p8
+*.jwk
+*.keystore
+*.mobileprovision
+*.cer
+*.der
+*.crt
+*.csr
+*.keychain*
 *.jks
 *.key
 *.apk

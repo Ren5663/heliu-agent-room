@@ -24,7 +24,7 @@ npm run check
 npm run screens
 ```
 
-`check` 包含严格类型检查、单元和集成测试、带 API 的浏览器测试，以及 Android、iOS、桌面的本地配对界面和 CLI 安装交互测试。普通测试用模拟响应或专门的替身程序，不向模型提交任务。`screens` 先构建可交互的离线回放，再验证分工预演、切换引擎和不同屏幕宽度。
+`check` 包含严格类型检查、单元和集成测试、带 API 的浏览器测试，以及 Android、iOS、桌面的本地配对界面和 CLI 安装交互测试。普通测试用模拟响应或专门的替身程序，不向模型提交任务。`screens` 先构建可交互的离线回放，再验证分工预演、切换引擎和不同屏幕宽度。更新和下拉手势也可用 `npm run test:updates` 与 `npm run test:sheets` 分别复验。前者只访问本地的测试接口。后者通过 Chromium 的触摸输入验证收起、回弹、反向滑动、滑动中断、内容滚动和草稿保护。
 
 SDK 和工具的选装脚本只下载、校验、解压到当前源码的 `.tmp/tools`。使用专用构建用户和私有可写目录。不要复用来源不明的缓存。生成目录为 `dist/`，不会扫描个人协作实例。电脑端和服务器打包脚本会自行获取所需工具。移动端如有签名需求，使用自己的密钥并单独备份。
 
@@ -70,13 +70,48 @@ npm run test:desktop
 
 测试通过 Playwright 启动独立的无界面 Electron 和 ASAR，只使用替身 CLI 和临时用户目录。系统选择器、打开终端和安装确认使用测试替身。测试启动参数限定在此进程，请勿用于生产。
 
-还可以执行三项独立验收。请先完成桌面构建。第一项使用本机 C 编译器 `cc` 构建一个只有版本、状态和模拟登录的本地程序。第二项需要 Android 工具和一张已连接的 Tailscale 接口，使用测试替身模拟系统加密存储和 Tailscale 命令状态。第三项需要此前发布的 1.1 x64 服务端原始归档及当前的 Linux x64 归档，在全新目录、临时端口启动旧版并模拟升级。旧版包先校验固定摘要。这两项只使用已有的私网地址，不会配置网络。
+还可以执行三项独立验收。请先完成桌面构建。第一项使用本机 C 编译器 `cc` 构建一个只有版本、状态和模拟登录的本地程序。第二项需要 Android 工具和一张已连接的 Tailscale 接口，使用测试替身模拟系统加密存储和 Tailscale 命令状态。第三项需要此前发布的 1.1 或 1.2 x64 服务端原始归档及当前的 Linux x64 归档，在全新目录、临时端口启动旧版并模拟升级。旧版包先校验固定摘要。这两项只使用已有的私网地址，不会配置网络。
 
 ```sh
 npm run test:desktop-install
 npm run test:share
-HELIU_PREVIOUS_SERVER=/path/to/v1.1/Heliu-Server-linux-x64.tar.gz npm run test:upgrade
+HELIU_PREVIOUS_SERVER=/path/to/v1.2/Heliu-Server-linux-x64.tar.gz npm run test:upgrade
 ```
+
+### 在有正式身份的电脑上签名
+
+v1.3.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。
+
+```sh
+npm run test:signing
+node scripts/desktop-signing.mjs prepare
+```
+
+把 `dist/desktop-inputs.json` 和对应平台的两个原始 ZIP 按原目录结构放在签名机的同一份源码下，保留 `dist/clients/` 路径。Windows 还需将 `clients/art/heliu.ico` 复制到 `.tmp/icons/heliu.ico`。通过独立可信渠道核对准备命令输出的 64 位十六进制 SHA-256，作为后面命令中的输入清单摘要。请先核实源码和签名脚本的提交。不要运行其他人提供的未审查签名脚本。
+
+**Windows**　准备 PowerShell 7.2 以上版本、带 [SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool) 的 Windows SDK、NSIS 3 和组织可用的[代码签名身份](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)。此脚本使用当前用户 `Cert:\CurrentUser\My` 证书存储区中具备代码签名用途的有效证书。关联的密钥提供程序必须可被 SignTool 使用。硬件介质可能要求机主在本机确认。私钥无需导出。
+
+```powershell
+$certId = Read-Host "证书指纹，40 位十六进制，不含空格"
+$inputHash = Read-Host "输入清单 SHA-256"
+pwsh -NoProfile -File scripts/sign-windows.ps1 -Thumbprint $certId -InputSha256 $inputHash
+```
+
+如果程序不在 PATH，可加 `-SignTool` 和 `-MakeNSIS` 指定可执行文件的完整路径。证书指纹只用于选择证书。签名和 RFC 3161 时间戳都使用 SHA-256。流程会重建两个 CPU 版本的安装包和免安装版，签署主程序、卸载程序和安装程序，检查签名链、预期证书和时间戳。请在全新 Windows 用户环境试装和卸载并再次核对签名。
+
+**Mac**　准备受支持的 Xcode 命令行工具、Python 3、钥匙串中的 [Developer ID Application 身份](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/)和 [Apple 公证服务](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)访问权限。在自己的 Mac 交互式创建并验证钥匙串配置。配置已存在时跳过第一行。
+
+```sh
+xcrun notarytool store-credentials heliu-release
+export HELIU_NOTARY_PROFILE=heliu-release
+export HELIU_MAC_IDENTITY='Developer ID Application: 发布主体 (ABCDEFGHIJ)'
+export HELIU_INPUT_SHA256='替换为已独立核对的输入清单摘要'
+./scripts/sign-macos.sh
+```
+
+脚本核对包标识、版本与 CPU 架构，从内部组件开始签名，启用加固运行时和可信时间戳。两个架构分别提交，必须收到 `Accepted`，随后附加公证票据、验证系统评估结果，再解压最终 ZIP 重验。超时或拒绝时，使用同一钥匙串配置查看 `xcrun notarytool history` 和 `log`。请勿将公证日志放入发布资料。
+
+**交回成品**　在签名机上审核结果。将 `dist/signed-windows/` 或 `dist/signed-macos/` 中的 ZIP 与 EXE 送回受信任构建机的 `dist/clients/`，对应的 `windows-verified.json` 和 `macos-verified.json` 放入 `dist/`。保留之前的原件和独立的哈希记录。每次都在新目录内构建。重新执行 `node tests/desktop-archive.mjs`，不要重新生成已签名程序。记录只用于比对文件和签名机已检查的成品，不能单凭这些 JSON 证明发布者身份。切勿手工伪造记录。脚本的本地模拟测试不使用正式身份，也不会提交公证。
 
 ## Android
 
@@ -144,13 +179,40 @@ HELIU_LIVE=yes node tests/context-live.ts
 
 结果会受模型响应、版本、登录状态、网络和套餐变化影响。测试数据库只供本机构建与验证。请勿将个人实例数据库交给 `scripts/example.ts`，它会输出完整输入与文件内容。
 
+## 发布 GitHub 更新
+
+下载源码自用时无需签发更新。默认客户端检查上游的公开 GitHub Releases。希望维护自己的更新通道时，先修改 `shared/updates.ts` 里的 `releaseProject` 和 `updateKey`，再重新构建所有平台。不同发行方的应用标识、更新私钥和 Android 签名身份应独立管理。自行编译的 Android 客户端也会拒绝与当前证书不同的 APK。仅在新建通道时生成一次更新密钥。
+
+```sh
+umask 077
+mkdir -m 700 "$HOME/heliu-release-secrets"
+export HELIU_UPDATE_KEY_FILE="$HOME/heliu-release-secrets/update.pem"
+node scripts/release-manifest.mjs --keygen
+```
+
+只把命令显示的公钥写入源码。私钥文件必须位于仓库外的私有目录中并限制读取权限。与 Android 签名材料分别加密离线备份。丢失密钥后旧客户端无法自行信任新密钥，需要重新建立可信安装途径。发现泄露时停止发布，通知使用者暂时关闭自动检查，经其他可信渠道分发内含新公钥的版本。
+
+1. 同步 `package.json`、锁文件、`shared/types.ts`、移动应用内部版本号、文档和打包脚本。更新 `scripts/update-notes.json` 中的版本和简短说明。版本格式为三段数字。Android 的 `versionCode` 和 iOS 的构建号都要增加。
+2. 构建所有客户端和 Linux 服务包。如有正式签名，完成前面的原生签名、验证、归档与回传。审核文件后再签更新清单。所有包均需为本次发行的最终字节。
+3. 安全地指向同一份更新密钥，执行下列命令。验签无需私钥。清单覆盖十个安装或工程包的大小、SHA-256、版本说明和桌面签名状态。它使用 ECDSA P-256 与 SHA-256。清单签名不能替代 Windows 发布者签名、Apple 公证或 Android 签名。
+
+```sh
+HELIU_UPDATE_KEY_FILE="$HOME/heliu-release-secrets/update.pem" node scripts/release-manifest.mjs --sign
+node scripts/release-manifest.mjs --verify
+```
+
+4. 执行下方打包检查。在同一个 GitHub Release 草稿中上传全部十个原名文件、`Heliu-Update.json`、校验清单、源码和说明资料。标签必须为小写 `v` 加版本号。先校验上传后的每个文件摘要，再公开并设为 Latest。预发行版和草稿不会进入这个通道。更新入口使用 [GitHub 的最新版本附件地址](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)。
+5. 用当前源码执行 `node scripts/release-manifest.mjs --verify /path/to/downloads`，目录内应平铺下载的十个文件和清单。另用 `./room updates --json` 验证公开通道。发布后不要在原版本覆盖成品，任何改动都要使用递增的新版本号。
+
+不运行签发步骤也可打包供自己使用，离线合集将省略更新清单。构建脚本不会上传任何文件。不要把 GitHub 凭据、签名机输入清单、回执、证书库或其他密钥复制到发行目录。
+
 ## 打包检查
 
 源码包只使用已审阅的 Git 跟踪文件。从下载的源码 ZIP 重建时，可先在本地建立自己的 Git 仓库并审查跟踪清单。不要压缩整个工作目录，尤其不要包含 `.tmp`、设备凭据、会话目录、SQLite、运行日志、签名材料、证书和开发用 SDK。
 
 完成所有客户端和服务端打包、`npm run check`、`npm run screens` 及 `npm run test:desktop` 后，核对 `.tmp/screens/` 中的发布截图都是合成数据。手册根据仓库内文档和指定的本地截图生成。所有文档修改都应在打包服务器、手册和 Git 归档之前完成。
 
-本次发布额外收录了隔离环境下的 Windows 操作截图。自行打包时默认只用常规测试截图，不需要 Wine。如需收录自己的 Windows 兼容性测试截图，请在 `.tmp/screens/` 下放置 `windows-new.png`、`windows-settings.png`、`windows-liveboard.png`、`windows-finished.png`、`windows-files.png`，核对不含隐私且符合图注后，在运行下列命令前设置 `export HELIU_WINE_SHOTS=1`。如已运行 WebKit 测试且核对了 `ios-board`、`ios-chat`、`ios-files`、`ios-readme`、`ios-history` 五张合成截图，可同时设置 `export HELIU_WEBKIT_SHOTS=1`。
+自行打包时默认只用常规测试截图，不需要 Wine。如需收录自己的 Windows 兼容性测试截图，请在 `.tmp/screens/` 下放置 `windows-new.png`、`windows-settings.png`、`windows-liveboard.png`、`windows-finished.png`、`windows-files.png`，核对不含隐私且符合图注后，在运行下列命令前设置 `export HELIU_WINE_SHOTS=1`。如已运行 WebKit 测试且核对了 `ios-board`、`ios-chat`、`ios-files`、`ios-readme`、`ios-history` 五张合成截图，可同时设置 `export HELIU_WEBKIT_SHOTS=1`。
 
 ```sh
 npm run manual
@@ -167,7 +229,7 @@ sha256sum -c SHA256SUMS.txt
 
 可在另一台有 Python 3.10 或更新版本的机器运行 `python3 tests/share.py 发布目录 已从其他渠道核对的合集摘要`。这个检查针对同时包含合集 ZIP、各独立安装包和外层校验清单的完整目录。它逐项比对目录与合集里的文件，拒绝丢失、额外或同名文件，不解压或运行成品。若只下载了一个安装包，请直接对照它的 SHA-256。
 
-`tests/release.py` 会校对跨端版本、图标、许可、应用资源和源码，试解压成品并检查是否误带本机信息。`distribute.py` 只在 `dist/share/` 不存在时创建新目录。需要再次运行时，先将原有目录移到别处。它生成逐文件清单、起始页、安装包、源代码和 `Heliu-1.2.0.zip`。合集内含逐文件清单，合集自身的 SHA-256 在外层另存。公开分发时，使用独立可信渠道核对发布者和摘要。
+`tests/release.py` 会校对跨端版本、图标、许可、应用资源和源码，试解压成品并检查是否误带本机信息。`distribute.py` 只在 `dist/share/` 不存在时创建新目录。需要再次运行时，先将原有目录移到别处。它生成逐文件清单、起始页、安装包、源代码和 `Heliu-1.3.0.zip`。合集内含逐文件清单，合集自身的 SHA-256 在外层另存。公开分发时，使用独立可信渠道核对发布者和摘要。
 
 ### 发布前的隐私检查
 

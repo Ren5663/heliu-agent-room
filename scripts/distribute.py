@@ -1,4 +1,6 @@
 """Assemble the allowlisted, offline Heliu release. No account or deployment state."""
+import base64
+import json
 import hashlib
 import os
 from pathlib import Path
@@ -65,9 +67,20 @@ def copy(stage, source, dest):
     shutil.copyfile(source,target)
     target.chmod(0o644)
 
+manifest = dist/'Heliu-Update.json'
+release = {}
+if manifest.exists():
+    subprocess.run(['node', 'scripts/release-manifest.mjs', '--verify'], check=True)
+    release = json.loads(base64.b64decode(json.loads(manifest.read_bytes())['payload'], validate=True))
+
+
 def guide(stage):
     links = []
     for title,description,ref in packages:
+        if release.get('windowsSigned'):
+            description=description.replace('无发布者签名','发布者签名已验证')
+        if release.get('macNotarized'):
+            description=description.replace('临时签名，未公证','Developer ID 签名，已公证')
         source=dist/ref
         name=source.name
         size=source.stat().st_size
@@ -76,6 +89,11 @@ def guide(stage):
     docs=''.join(f'<a href="docs/{key}.md">{name} ↗</a>' for key,name in documents)
     page=(project/'scripts/start.html').read_text(encoding='utf8')
     page=page.replace('<!--PACKAGES-->','\n'.join(links)).replace('<!--DOCS-->',docs)
+    page=page.replace('<!--UPDATE-->','<a href="Heliu-Update.json">签名更新清单 ↗</a>' if release else '')
+    if release.get('windowsSigned'):
+        page=page.replace('Windows 无发布者签名','Windows 已通过发布者签名验证')
+    if release.get('macNotarized'):
+        page=page.replace('Mac 应用采用临时签名且未公证','Mac 应用已签名并公证')
     shots=''.join(f'<a href="{name}.png">{label} ↗</a>' for name,label in windows_shots)
     page=page.replace('<!--WINDOWS-->', '<h2>Windows 版操作示例</h2><p>在 Wine 中打开 Windows x64 安装版，使用离线演示任务。图中没有真实账号或工程。</p><div class="links">'+shots+'</div>' if shots else '')
     mobile=''.join(f'<a href="{name}.png">{label} ↗</a>' for name,label in mobile_shots)
@@ -88,6 +106,8 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
     stage=Path(tmp)/'share'
     for _,_,ref in packages:
         copy(stage,dist/ref,Path(ref).name)
+    if release:
+        copy(stage,manifest,manifest.name)
     copy(stage,dist/'heliu-preview.html','heliu-preview.html')
     copy(stage,dist/'Heliu-Guide.html','Heliu-Guide.html')
     copy(stage,project/'README.md','README.md')
@@ -96,7 +116,7 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
     for key,_ in documents:
         copy(stage,project/'docs'/(key+'.md'),'docs/'+key+'.md')
     for shot in ['desktop','w390','night','leader','handoff','discussion','diff','adaptive','model-setup',
-                 'desktop-home','desktop-settings','desktop-login','mobile-install','pair-phone','member-settings','member-add','phone-model','phone-attention','phone-team','team-trial','trial-phone','attention']:
+                 'desktop-home','desktop-settings','desktop-login','mobile-install','pair-phone','member-settings','member-add','phone-model','phone-attention','phone-team','team-trial','trial-phone','attention','phone-sheet','update-Android']:
         copy(stage,screens/(shot+'.png'),shot+'.png')
     for shot,_ in windows_shots:
         copy(stage,screens/(shot+'.png'),shot+'.png')
@@ -106,7 +126,7 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
     entries=sorted(p.relative_to(stage).as_posix() for p in stage.rglob('*') if p.is_file())
     manifest=''.join(sha(stage/n)+'  '+n+'\n' for n in entries)
     write(stage,'SHA256SUMS.txt',manifest)
-    bundle=stage/'Heliu-1.2.0.zip'
+    bundle=stage/'Heliu-1.3.0.zip'
     with zipfile.ZipFile(bundle,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as z:
         for name in entries+['SHA256SUMS.txt']:
             mode=zipfile.ZIP_DEFLATED if name.endswith(('.txt','.md','.html')) else zipfile.ZIP_STORED

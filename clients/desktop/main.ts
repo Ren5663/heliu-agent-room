@@ -8,6 +8,7 @@ import {writeFile} from 'node:fs/promises'
 import {csp} from '../../shared/bridge.ts'
 import {privateDir} from '../../server/maintenance.ts'
 import {Controller} from './controller.ts'
+import {DesktopUpdates} from './updates.ts'
 import {ServiceClient} from './service-client.ts'
 import {Vault} from './vault.ts'
 
@@ -156,7 +157,19 @@ async function launch(){
     &&(mac||windows||!['unknown','basic_text'].includes(safeStorage.getSelectedStorageBackend()))
   const vault=await Vault.open(dir,secure?safeStorage:undefined)
   const service=new ServiceClient(join(__dirname,'worker.cjs'),()=>desktop.stopped())
+  const updates=new DesktopUpdates({
+    async choose(file){
+      if(!win||win.isDestroyed())return
+      const result=await dialog.showOpenDialog(win,{title:'选择保存 '+file+' 的文件夹',
+        buttonLabel:'保存更新包',properties:['openDirectory','createDirectory']})
+      return result.canceled?undefined:result.filePaths[0]
+    },
+    show:path=>shell.showItemInFolder(path),
+    page:url=>shell.openExternal(url)
+  })
+  app.once('will-quit',()=>updates.stop())
   desktop=new Controller(dir,vault,service,{
+    update:mac||windows?data=>updates.run(data):undefined,
     platform:mac?'macOS':windows?'Windows':'Linux',changed:refresh,
     async transfer(mode){
       const parent=win

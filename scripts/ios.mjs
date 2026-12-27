@@ -59,7 +59,7 @@ try{
       const settings=target?`
         ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
         CODE_SIGN_STYLE = Automatic;
-        CURRENT_PROJECT_VERSION = 10200;
+        CURRENT_PROJECT_VERSION = 10300;
         MARKETING_VERSION = ${version};
         PRODUCT_BUNDLE_IDENTIFIER = dev.heliu.room;
         PRODUCT_NAME = Heliu;

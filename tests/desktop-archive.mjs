@@ -13,10 +13,26 @@ async function digest(path){
   for await(const data of createReadStream(path))hash.update(data)
   return hash.digest('hex')
 }
-function winResources(file,sha,arch){
+const version=JSON.parse(readFileSync('package.json','utf8')).version
+async function signedOutput(platform,files){
+  const path='dist/'+platform+'-verified.json'
+  if(!existsSync(path))return false
+  const proof=JSON.parse(readFileSync(path,'utf8'))
+  assert(proof.version===version&&proof.platform===platform&&proof.verified===true)
+  for(const name of files)assert.equal(proof.hashes[name],await digest(join('dist/clients',name)))
+  return true
+}
+function winResources(file,sha,arch,signed){
   const b=readFileSync(file)
   assert.equal(b.readUInt16LE(b.readUInt32LE(60)+4),arch==='x64'?0x8664:0xaa64)
-  const resources=NtExecutableResource.from(NtExecutable.from(b))
+  if(signed){
+    const optional=b.readUInt32LE(60)+24
+    assert.equal(b.readUInt16LE(optional),0x20b)
+    const cert=optional+112+4*8
+    const offset=b.readUInt32LE(cert),size=b.readUInt32LE(cert+4)
+    assert(offset>0&&size>8&&offset+size<=b.length&&b.readUInt16LE(offset+6)===2)
+  }
+  const resources=NtExecutableResource.from(NtExecutable.from(b,{ignoreCert:signed}))
   const manifest=resources.entries.filter(x=>x.type==='INTEGRITY'&&x.id==='ELECTRONASAR')
   assert.equal(manifest.length,1)
   assert.deepEqual(JSON.parse(Buffer.from(manifest[0].bin).toString('utf8')),[{file:'resources\\app.asar',alg:'sha256',value:sha}])
@@ -32,7 +48,9 @@ for(const name of targets){
   const mac=name.startsWith('macOS')
   const arch=name.split('-')[1]
   try{
-    execFileSync('unzip',['-oq','dist/clients/Heliu-'+name+'.zip','-d',temp])
+    const zip='Heliu-'+name+'.zip'
+    const signed=await signedOutput(mac?'macos':'windows',mac?[zip]:[zip,'Heliu-Setup-'+name+'.exe'])
+    execFileSync('unzip',['-oq','dist/clients/'+zip,'-d',temp])
     const base=join(temp,mac?'Heliu.app':'Heliu')
     const resources=mac?join(base,'Contents/Resources'):join(base,'resources')
     const exe=mac?base:join(base,'Heliu.exe')
@@ -50,7 +68,7 @@ for(const name of targets){
     assert.deepEqual(listPackage(asar).map(x=>x.slice(1)).filter(n=>n!=='web').sort(),items)
     for(const file of items)assert(extractFile(asar,file).equals(readFileSync(join('dist/desktop',file))),file)
     if(mac){
-      execFileSync('python3',['scripts/verify-ad-hoc.py',base,arch],{stdio:'inherit'})
+      execFileSync('python3',['scripts/verify-ad-hoc.py',base,arch,...(signed?['--developer-id']:[])],{stdio:'inherit'})
       const value=execFileSync('python3',['-c',"import plistlib,sys; print(plistlib.load(open(sys.argv[1],'rb'))['ElectronAsarIntegrity']['Resources/app.asar']['hash'])",join(base,'Contents/Info.plist')])
       assert.equal(value.toString().trim(),sha)
     }else{
@@ -60,7 +78,7 @@ for(const name of targets){
       const opened=files(install).filter(n=>!n.startsWith('$PLUGINSDIR/')&&!n.endsWith('Uninstall.exe'))
       assert.deepEqual(opened,files(base))
       for(const item of opened)assert.equal(await digest(join(install,item)),await digest(join(base,item)),item)
-      winResources(exe,sha,arch)
+      winResources(exe,sha,arch,signed)
       console.log('Matched NSIS and standalone Windows ZIP',opened.length,'files')
     }
     console.log(name,'CPU, resources, sealed ASAR, fuses and bundled code passed ·',sha.slice(0,12))

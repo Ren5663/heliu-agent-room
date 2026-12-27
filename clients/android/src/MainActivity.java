@@ -41,6 +41,7 @@ public final class MainActivity extends Activity implements Network.Callback {
     private final ThreadPoolExecutor pool=new ThreadPoolExecutor(4,4,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(24));
     private static final int GET_FILES=32, SAVE=33;
     private Network network;
+    private AndroidUpdates updates;
     private WebView view;
     private WebMessagePort port;
     private ValueCallback<Uri[]> chooser;
@@ -54,7 +55,10 @@ public final class MainActivity extends Activity implements Network.Callback {
     protected void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        try {network=new Network(new HostBook(new SecretStore(getApplicationContext())));}
+        try {
+            updates=new AndroidUpdates(this,pool);
+            network=new Network(new HostBook(new SecretStore(getApplicationContext())),updates);
+        }
         catch(Exception e){toast("设备安全存储或内置证书不可用，无法启动");finish();return;}
 
         WebView.setWebContentsDebuggingEnabled(false);
@@ -176,7 +180,8 @@ public final class MainActivity extends Activity implements Network.Callback {
     }
 
     private boolean allowed(Uri uri){
-        return uri!=null && "content".equals(uri.getScheme()) && !getPackageName().equals(uri.getAuthority());
+        return uri!=null && "content".equals(uri.getScheme()) && !getPackageName().equals(uri.getAuthority())
+            && !(getPackageName()+".updates").equals(uri.getAuthority());
     }
 
     @Override protected void onActivityResult(int req,int code,Intent data){
@@ -253,9 +258,13 @@ public final class MainActivity extends Activity implements Network.Callback {
         closed=true;
         if(chooser!=null)chooser.onReceiveValue(null);
         if(port!=null)port.close();
+        if(updates!=null)updates.stop();
         if(network!=null)network.stop();
         pool.shutdownNow();
-        if(view!=null){view.stopLoading();view.destroy();}
+        if(view!=null){
+            if(view.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)view.getParent()).removeView(view);
+            view.stopLoading();view.destroy();
+        }
         super.onDestroy();
     }
 }

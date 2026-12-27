@@ -23,6 +23,35 @@ func digest(_ data: Data) -> Data {
     @MainActor static func main() async throws {
         let data = try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1]))
         let v = try JSONDecoder().decode([String:String].self,from:data)
+        let folder = URL(fileURLWithPath:CommandLine.arguments[1]).deletingLastPathComponent()
+        let release = try Data(contentsOf:folder.appendingPathComponent("release.json"))
+        let pub = try Data(contentsOf:folder.appendingPathComponent("release.pub"))
+        let found = try UpdatePolicy.offer(release,tag:"27.10.1") { payload,signature in
+            #if canImport(CryptoKit)
+            return try P256.Signing.PublicKey(derRepresentation:pub).isValidSignature(
+                P256.Signing.ECDSASignature(derRepresentation:signature),for:payload)
+            #else
+            let sig = folder.appendingPathComponent("release.sig")
+            try signature.write(to:sig)
+            let input = folder.appendingPathComponent("release.data")
+            try payload.write(to:input)
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath:"/usr/bin/openssl")
+            p.arguments = ["dgst","-sha256","-verify",folder.appendingPathComponent("release.pub").path,
+                           "-keyform","DER","-signature",sig.path,input.path]
+            try p.run();p.waitUntilExit()
+            return p.terminationStatus == 0 && !pub.isEmpty
+            #endif
+        }
+        precondition(found["file"] as? String == "Heliu-iOS-Xcode.zip")
+        precondition((try? UpdatePolicy.offer(release,tag:nil,verify:{_,_ in false})) == nil)
+        precondition((try? UpdatePolicy.offer(release,tag:"1.0.0",verify:{_,_ in true})) == nil)
+        let tag = Profile.RELEASES+"/download/v1.3.0/"+Profile.MANIFEST
+        precondition(UpdatePolicy.redirect(URL(string:tag)!,0))
+        precondition(!UpdatePolicy.redirect(URL(string:tag.replacingOccurrences(of:"github.com",with:"github.com.example"))!,0))
+        precondition(!UpdatePolicy.redirect(URL(string:tag+"?x")!,0))
+        precondition(!UpdatePolicy.redirect(URL(string:"https://127.0.0.1/test")!,1))
+        precondition(UpdatePolicy.redirect(URL(string:"https://release-assets.githubusercontent.com/github-production-release-asset/1/a")!,1))
         let first = try Peer.pairing(v["first"]!,digest:digest)
         precondition(first.secret == v["a"] && first.host == "100.75.13.2" && first.port == 47831)
         precondition(first.pin.replacingOccurrences(of:":",with:"") == v["pin"])
@@ -47,7 +76,7 @@ func digest(_ data: Data) -> Data {
             else if path.contains("/download") { done(.success((200,Data("output".utf8)))) }
             else { done(.success((200,Data("[]".utf8)))) }
             return {}
-        },digest:digest,save:{ name,_ in names.append(name) },scan:{ $0(v["first"]) })
+        },digest:digest,save:{ name,_ in names.append(name) },scan:{ $0(v["first"]) },update:{ _,done in done(200,try jsonText(found)) })
         var scope = ""
         func packet(_ path:String,_ body:[String:Any]?=nil) throws -> Packet {
             serial += 1
@@ -73,7 +102,11 @@ func digest(_ data: Data) -> Data {
             scope = d["scope"] as! String
             return d
         }
-        _ = try await directory()
+        let start = try await directory()
+        precondition(start["updates"] as? Bool == true)
+        let app = try object(await request("local/update", ["action":"check"]))
+        precondition(app["version"] as? String == "27.10.1" && api.isEmpty)
+        print("iOS signed update manifest, URL policy, and isolated bridge passed")
         _ = try await request("session",["ticket":v["first"]!,"alias":"电脑"],expected:503)
         precondition(store.hosts.isEmpty && api == ["session","logout"])
         failSave = false
