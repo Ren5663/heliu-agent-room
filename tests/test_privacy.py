@@ -1,5 +1,7 @@
 """Regression tests use short-lived, invented inputs and never read a user profile."""
 import base64
+import hashlib
+import tempfile
 import io
 import json
 import struct
@@ -66,6 +68,38 @@ class TestPrivacy(unittest.TestCase):
         for bad in (png[:-12] + record + png[-12:], png + b'unlisted data'):
             with self.assertRaises(audit.Review):
                 audit.inspect_files({'guide.html': b'data:image/png;base64,' + base64.b64encode(bad)})
+
+    def test_illustrations_match_the_reviewed_screenshots(self):
+        images = Path(__file__).resolve().parents[1] / 'clients/art'
+        frame = (images / '16.png').read_bytes()
+        other = (images / '128.png').read_bytes()
+        html = b'<img src="data:image/png;base64,' + base64.b64encode(frame) + b'">'
+        audit.verify_illustrations(html, {frame})
+        with self.assertRaisesRegex(audit.Review, 'unlisted manual image'):
+            audit.verify_illustrations(html, {other})
+        with self.assertRaisesRegex(audit.Review, 'manual image source'):
+            audit.verify_illustrations(html + b'<img src="foreign.png">', {frame})
+
+    def test_lazy_site_guide_requires_exact_text_and_image(self):
+        frame = (Path(__file__).resolve().parents[1] / 'clients/art/16.png').read_bytes()
+        src = 'assets/guide-' + hashlib.sha256(frame).hexdigest() + '.png'
+        original = b'img-src data:;<img src="data:image/png;base64,' + base64.b64encode(frame) + b'">'
+        lazy = b"img-src 'self';" + b'<img loading="lazy" decoding="async" src="' + src.encode() + b'">'
+        with tempfile.TemporaryDirectory() as tmp:
+            page, image = (Path(tmp) / name for name in ('guide.html', 'frame.png'))
+            files = {'guide.html': page, src: image}
+            image.write_bytes(frame)
+            page.write_bytes(lazy)
+            audit.verify_site_guide(original, files)
+            with self.assertRaisesRegex(audit.Review, 'unexpected website images'):
+                audit.verify_site_guide(original, {**files, 'assets/guide-extra.png': image})
+            page.write_bytes(lazy + b'<script></script>')
+            with self.assertRaisesRegex(audit.Review, 'website guide mismatch'):
+                audit.verify_site_guide(original, files)
+            page.write_bytes(lazy)
+            image.write_bytes(b'different')
+            with self.assertRaisesRegex(audit.Review, 'website illustration mismatch'):
+                audit.verify_site_guide(original, files)
 
     def test_update_record(self):
         # A secret hidden behind the transport encoding must be rejected.

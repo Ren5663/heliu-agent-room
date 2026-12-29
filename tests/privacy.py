@@ -254,6 +254,38 @@ def small(path):
     return path.read_bytes()
 
 
+def verify_illustrations(guide, approved):
+    """Bind every embedded PNG to an independently reviewed release asset."""
+    frames = [base64.b64decode(m[1], validate=True) for m in EMBEDDED.finditer(guide)]
+    require(frames and len(frames) == guide.count(b'<img ') == guide.count(b'data:image/'),
+            'manual image source')
+    for frame in frames:
+        png(frame)
+        require(frame in approved, 'unlisted manual image')
+
+
+def verify_site_guide(offline, files):
+    """The website can serve the same images lazily. No other edits are allowed."""
+    page = small(files['guide.html'])
+    images = {name for name in files if name.startswith('assets/guide-')}
+    if page == offline:
+        require(not images, 'orphaned website images')
+        return
+    expected = set()
+
+    def reference(match):
+        frame = base64.b64decode(match[1], validate=True)
+        name = 'assets/guide-' + hashlib.sha256(frame).hexdigest() + '.png'
+        require(name in files and small(files[name]) == frame, 'website illustration mismatch')
+        expected.add(name)
+        return b'<img loading="lazy" decoding="async" src="' + name.encode() + b'"'
+
+    template = offline.replace(b'img-src data:;', b"img-src 'self';", 1)
+    template = re.sub(rb'<img src="data:image/png;base64,([A-Za-z0-9+/=]+)"', reference, template)
+    require(expected and images == expected, 'unexpected website images')
+    require(page == template, 'website guide mismatch')
+
+
 def check_update(data, source, local, version):
     # Signature authenticity is checked separately by release-manifest.mjs.
     # Decode the wrapper here to apply privacy rules to the actual payload.
@@ -320,8 +352,11 @@ def check(root, kit=None, site=None):
         mobile-install model-setup night pair-phone phone-attention phone-model phone-team team-trial
         trial-phone w390 phone-sheet update-Android windows-files windows-finished windows-liveboard windows-new windows-settings'''.split())
     expected.update(name + '.png' for name in photos if name + '.png' in local)
+    approved = {small(local[k]) for k in expected if k.endswith('.png')}
+    approved.add(source['heliu/clients/art/128.png'])
+    verify_illustrations(guide, approved)
     inspect_files({k: small(local[k]) for k in expected})
-    print('Manual, demo attachments and PNG metadata checked.')
+    print('Manual illustrations, demo attachments and PNG metadata checked.')
     expected.update(('Heliu-Source.zip', 'Heliu-iOS-Xcode.zip', 'Heliu-Android.apk'))
     android = read_zip(local['Heliu-Android.apk'])
     require(set(android) == {
@@ -386,7 +421,8 @@ def check(root, kit=None, site=None):
                              'guide.html', 'site.css', 'site.js'} or
                     re.fullmatch(r'assets/[0-9a-z-]+\.(png|svg)', name) for name in files),
                 'unexpected website file')
-        require(small(files['demo.html']) == preview and small(files['guide.html']) == guide, 'website mismatch')
+        require(small(files['demo.html']) == preview, 'website demo mismatch')
+        verify_site_guide(guide, files)
         inspect_files({k: small(v) for k, v in files.items() if k not in ('demo.html', 'guide.html')})
     print('No privacy rules triggered. Review visible text, images and Git history before publishing.')
 

@@ -46,9 +46,17 @@ const image=(path,alt)=>{
 }
 function plates(id){
   if(!screenshots[id])return ''
-  const dir=id==='verification-3'?'.tmp/webkit-screens/':'.tmp/screens/'
-  const items=screenshots[id].map(([name,desc])=>'<figure>'+image(dir+name+'.png',desc)+'<figcaption>'+html(desc)+'</figcaption></figure>')
-  return '<div class="'+(/install-[56]|assistant-[023]|agents-3|models-3|verification-3/.test(id)?'phones':'wide')+'">'+items.join('')+'</div>'
+  // The verification section can contain both a Wine capture and mobile
+  // WebKit frames. Select the source per frame, independent of chapter order.
+  const groups={wide:[],phones:[]}
+  for(const [name,desc] of screenshots[id]){
+    const webkit=name.startsWith('ios-')
+    const dir=webkit?'.tmp/webkit-screens/':'.tmp/screens/'
+    const size=webkit||/install-[56]|assistant-[023]|agents-3|models-3/.test(id)?'phones':'wide'
+    groups[size].push('<figure>'+image(dir+name+'.png',desc)+'<figcaption>'+html(desc)+'</figcaption></figure>')
+  }
+  return Object.entries(groups).filter(([,items])=>items.length).map(([size,items])=>
+    '<div class="'+size+'">'+items.join('')+'</div>').join('')
 }
 function render(name,index){
   const md=readFileSync(name==='README'?'README.md':'docs/'+name+'.md','utf8')
