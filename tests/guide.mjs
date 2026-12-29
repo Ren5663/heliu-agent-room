@@ -31,6 +31,14 @@ for(const width of [1440,912,700,360,320]){
  await p.locator('details').evaluateAll(ds=>ds.forEach(d=>d.open=true))
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width)
  await p.locator('details').evaluateAll(ds=>ds.forEach(d=>d.open=false))
+ const demoLinks=await p.locator('.examples a').evaluateAll(links=>links.map(el=>{
+   const rect=el.getBoundingClientRect()
+   const text=document.createRange()
+   text.selectNodeContents(el)
+   return {left:rect.left,right:rect.right,top:rect.top,height:rect.height,lines:text.getClientRects().length}
+ }))
+ assert.equal(demoLinks.length,3)
+ assert(demoLinks.every((r,i)=>r.lines===1&&r.height>=44&&r.top===demoLinks[0].top&&(!i||r.left-demoLinks[i-1].right>=12)), 'example link spacing '+width)
  if(width===1440||width===360)await p.screenshot({path:'.tmp/screens/guide'+width+'.png'})
 }
 await p.locator('a.button[href="Heliu-Guide.html"]').click()
