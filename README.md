@@ -12,7 +12,11 @@
 
 **v2.0.0 测试版**　手机和桌面从主 Bot 对话开始，打开[工作台](docs/Studio.md)查看待决定事项、证据、跨群搜索、常用流程和多组方案。主 Bot 先提拆分或对比草案，确认后按批准的资料范围启动。使用工作台需主机和客户端都升级到 2.0。旧主机保留原有界面能力。只读设备和项目受限设备从协作室进入。手机底部弹窗最高占屏幕的四分之三。在标题栏下滑即可关闭，长列表先滚回顶部，再下拉。填写任务时误滑可以继续编辑。
 
-**第一次升级**　此测试版请从本地交付包安装。官网、演示和 [GitHub 发布页](https://github.com/Ren5663/heliu-agent-room/releases/latest) 展示已公开的版本。以后可从「主机与设备 → 版本与更新」检查新版本，也可以跳过或延后提醒。Android 和桌面端会先验证下载，iOS 提供重签所需的 Xcode 工程。Linux 可执行 `./room updates`。详见[升级与迁移](docs/Operations.md)。
+**安装与升级**　从 [v2.0.0 发布页](https://github.com/Ren5663/heliu-agent-room/releases/tag/v2.0.0) 选择设备和架构。使用 1.3 或 1.4 时，打开「主机与设备 → 版本与更新」检查新版。1.2 及更早版本请手动安装。Linux 管理员可执行 `./room updates` 检查更新，先备份再单独升级主机。详见[升级与迁移](docs/Operations.md)。
+
+Android 沿用原签名。Windows 暂无发布者签名，macOS 采用临时签名且未公证。iPhone 和 iPad 请在 Mac 上自行签名构建 Xcode 工程。请核对下载来源和[文件校验清单](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/SHA256SUMS.txt)，保留系统安全设置。
+
+[工作台 21 项功能](https://ren5663.github.io/heliu-agent-room/guide.html#studio) · [图解 PDF](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Studio.pdf) · [离线手册和演示](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Guide-and-Demo.zip) · [测试范围](docs/Verification.md)
 
 ## 选一种用法
 
