@@ -64,6 +64,7 @@ const admin=async(path:string,data?:unknown)=>(await fetch(service.base+'/api/'+
 let page:Page|undefined
 try{
   const p=page=await worker(1440,service.link())
+  await button(p,'新建协作室').click()
   await button(p,'开始协作').waitFor()
   assert.equal(new URL(p.url()).hash,'')
   await shot(p,'welcome')
@@ -126,7 +127,7 @@ try{
   let room=await until(service.store,id,r=>r.status==='finished')
   assert.equal(room.inbox?.[0].state,'applied')
   assert.equal(room.fileRevision,1)
-  assert.deepEqual(runs.map(r=>r.kind),['draft','triage','work','review','audit'])
+  assert.deepEqual(runs.map(r=>r.kind),['draft','triage','work','review','audit','report'])
   assert.equal(runs.filter(r=>r.kind==='work').length,1)
   await phone.getByText('已交付',{exact:true}).first().waitFor()
   await phone.locator('.mobile-nav .unread').waitFor()
@@ -207,7 +208,7 @@ try{
   await admin('devices',{id:other.id})
   await phone.locator('.login').waitFor()
   await p.setViewportSize({width:1440,height:900})
-  await p.locator('.new').click()
+  await button(p,'新建协作室').click()
   await button(p,'沿用本群分工和设置').click()
   assert.equal(await p.getByLabel('派工方式').inputValue(),'single')
   await p.locator('.member-row').nth(1).locator('.lead').waitFor()

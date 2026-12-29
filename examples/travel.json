@@ -1,0 +1,628 @@
+{
+  "view": {
+    "room": {
+      "engine": "demo",
+      "goal": "请用三个 Codex 会话整理一份旅行清单，附上可复用的行前检查表。",
+      "title": "旅行清单 · 模拟",
+      "team": [
+        {
+          "id": "a1",
+          "name": "Codex-统筹",
+          "provider": "codex",
+          "role": "统筹计划、复杂实现与协调分歧",
+          "model": "",
+          "strengths": [
+            "architecture",
+            "core",
+            "analysis"
+          ],
+          "avoid": []
+        },
+        {
+          "id": "a2",
+          "name": "Codex-复核",
+          "provider": "codex",
+          "role": "独立复核、边界验证和文档",
+          "model": "",
+          "strengths": [
+            "test",
+            "docs",
+            "analysis"
+          ],
+          "avoid": []
+        },
+        {
+          "id": "a3",
+          "name": "Codex-开发",
+          "provider": "codex",
+          "role": "实现核心功能，关注接口和集成",
+          "model": "",
+          "strengths": [
+            "core",
+            "architecture"
+          ],
+          "avoid": []
+        }
+      ],
+      "leader": "a2",
+      "options": {
+        "dispatch": "auto",
+        "discussionRounds": 1,
+        "sessions": "thread",
+        "askPlan": false,
+        "check": "static",
+        "maxTurns": 48,
+        "maxRepairs": 4,
+        "parallel": 2,
+        "timeoutSec": 300
+      },
+      "assistant": {
+        "space": {
+          "id": "journey",
+          "name": "行前准备"
+        },
+        "request": "sample-3",
+        "origin": 1,
+        "category": "docs",
+        "reason": "我会请团队区分需要提前准备的事项和离家前才要核对的物品。",
+        "planner": {
+          "model": "",
+          "provider": "codex"
+        },
+        "audit": {
+          "message": "已静态核对两份文档，准备事项在前，离家核对在后。",
+          "actor": "a2",
+          "revision": 2
+        },
+        "report": {
+          "message": "先按「准备.md」安排时间，出门前再打开「清单.md」逐项核对。两份文件都可下载复用。",
+          "actor": "a2",
+          "at": 1798548908736
+        }
+      },
+      "id": "travel",
+      "source": "空白项目",
+      "createdAt": 1798548908449,
+      "cycleStartedAt": 1798548908449,
+      "updatedAt": 1798548908737,
+      "rev": 23,
+      "cycle": 1,
+      "status": "finished",
+      "phase": "done",
+      "archived": false,
+      "draft": "分成两份文档。请大家说说如何避免两份清单内容重复。",
+      "advice": {
+        "a1": "我按时间整理出发前一天及更早的准备事项。",
+        "a3": "我负责离家前的核对表，每一项都能直接勾选。"
+      },
+      "plan": "统筹会话负责分阶段的准备指南，开发会话制作可勾选清单。我来交叉核对日期和遗漏项。",
+      "cards": [
+        {
+          "id": "T1",
+          "title": "按时间整理准备事项",
+          "brief": "区分预订与出发前一天",
+          "owner": "a1",
+          "category": "analysis",
+          "reason": "擅长规划",
+          "acceptance": "每个阶段有明确动作",
+          "paths": [
+            "准备.md"
+          ],
+          "deps": [],
+          "reviewer": "a2",
+          "state": "done",
+          "rounds": 0,
+          "attempts": 1,
+          "exchanges": 0,
+          "context": [],
+          "feedback": "",
+          "submission": "已整理 准备.md，请复核。",
+          "verdict": "阶段清晰，日期、订单与路线已覆盖。",
+          "changes": [
+            {
+              "path": "准备.md",
+              "before": null,
+              "after": "417f85ff96e921e18f5a1c1e15a4acc4aa4b7f8387c579926636de94cea83e72"
+            }
+          ],
+          "completedAt": 1798548908632
+        },
+        {
+          "id": "T2",
+          "title": "制作出门前检查表",
+          "brief": "区分随身物品和离家动作",
+          "owner": "a3",
+          "category": "docs",
+          "reason": "可并行制作模板",
+          "acceptance": "逐项可勾选",
+          "paths": [
+            "清单.md"
+          ],
+          "deps": [],
+          "reviewer": "a2",
+          "state": "done",
+          "rounds": 0,
+          "attempts": 1,
+          "exchanges": 0,
+          "context": [],
+          "feedback": "",
+          "submission": "已整理 清单.md，请复核。",
+          "verdict": "已区分物品和离家动作，都可以勾选。",
+          "changes": [
+            {
+              "path": "清单.md",
+              "before": null,
+              "after": "3643080b400460d9d9f20f87804c970a0a2802dd1bbdf59f07843c8d919457d6"
+            }
+          ],
+          "completedAt": 1798548908641
+        }
+      ],
+      "questions": [],
+      "notices": [],
+      "active": [],
+      "failures": {},
+      "checks": [
+        {
+          "mode": "static",
+          "name": "静态检查",
+          "at": 1798548908648,
+          "duration": 2,
+          "passed": true,
+          "tests": 0,
+          "exit": null,
+          "log": "2 个文件有变更，路径、版本和文件体积检查通过。\n未执行程序测试。本次只验证文件约束与独立复核意见。",
+          "revision": 2
+        }
+      ],
+      "repairs": 0,
+      "turns": 10,
+      "usage": {
+        "a2": {
+          "turns": 6,
+          "input": 0,
+          "output": 0,
+          "received": 0,
+          "ms": 52,
+          "samples": 6
+        },
+        "a1": {
+          "turns": 2,
+          "input": 0,
+          "output": 0,
+          "received": 0,
+          "ms": 18,
+          "samples": 2
+        },
+        "a3": {
+          "turns": 2,
+          "input": 0,
+          "output": 0,
+          "received": 0,
+          "ms": 18,
+          "samples": 2
+        }
+      },
+      "sessions": {},
+      "original": {},
+      "files": {
+        "准备.md": "417f85ff96e921e18f5a1c1e15a4acc4aa4b7f8387c579926636de94cea83e72",
+        "清单.md": "3643080b400460d9d9f20f87804c970a0a2802dd1bbdf59f07843c8d919457d6"
+      },
+      "inbox": [],
+      "fileRevision": 2,
+      "conclusion": "先按「准备.md」安排时间，出门前再打开「清单.md」逐项核对。两份文件都可下载复用。",
+      "queue": [],
+      "initialLimits": {
+        "maxTurns": 48,
+        "maxRepairs": 4
+      },
+      "posts": 0,
+      "latest": {
+        "a2": {
+          "model": "",
+          "provider": "codex",
+          "kind": "report",
+          "at": 1798548908732
+        },
+        "a1": {
+          "model": "",
+          "provider": "codex",
+          "kind": "work",
+          "at": 1798548908608
+        },
+        "a3": {
+          "model": "",
+          "provider": "codex",
+          "kind": "work",
+          "at": 1798548908613
+        }
+      },
+      "routing": "team",
+      "previousProposals": [],
+      "finishedAt": 1798548908736
+    },
+    "messages": [
+      {
+        "actor": "user",
+        "kind": "goal",
+        "body": "请用三个 Codex 会话整理一份旅行清单，附上可复用的行前检查表。",
+        "at": 1798548908451,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 1
+      },
+      {
+        "actor": "assistant",
+        "kind": "handoff",
+        "to": "a2",
+        "body": "工作空间「行前准备」已就绪，请先评估任务并负责分工，验收后向我汇报。",
+        "at": 1798548908451,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 2
+      },
+      {
+        "kind": "system",
+        "actor": "system",
+        "body": "成员已加入。由 Leader Codex-复核 先判断范围，再分配工作。",
+        "at": 1798548908452,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 3
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "body": "判断任务范围",
+        "run": "sample-4",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798548908457,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 4
+      },
+      {
+        "actor": "a2",
+        "kind": "discussion",
+        "body": "分成两份文档。请大家说说如何避免两份清单内容重复。",
+        "run": "sample-4",
+        "at": 1798548908466,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 5
+      },
+      {
+        "actor": "a1",
+        "kind": "start",
+        "body": "讨论分工",
+        "run": "sample-5",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798548908499,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 6
+      },
+      {
+        "actor": "a3",
+        "kind": "start",
+        "body": "讨论分工",
+        "run": "sample-6",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798548908504,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 7
+      },
+      {
+        "actor": "a1",
+        "kind": "discussion",
+        "body": "我按时间整理出发前一天及更早的准备事项。",
+        "to": "a2",
+        "run": "sample-5",
+        "at": 1798548908509,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 8
+      },
+      {
+        "actor": "a3",
+        "kind": "discussion",
+        "body": "我负责离家前的核对表，每一项都能直接勾选。",
+        "to": "a2",
+        "run": "sample-6",
+        "at": 1798548908512,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 9
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "body": "整理计划",
+        "run": "sample-7",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798548908516,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 10
+      },
+      {
+        "actor": "a2",
+        "kind": "plan",
+        "body": "统筹会话负责分阶段的准备指南，开发会话制作可勾选清单。我来交叉核对日期和遗漏项。",
+        "run": "sample-7",
+        "at": 1798548908522,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 11
+      },
+      {
+        "actor": "a1",
+        "kind": "start",
+        "task": "T1",
+        "body": "执行任务",
+        "run": "sample-8",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798548908608,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 12
+      },
+      {
+        "actor": "a3",
+        "kind": "start",
+        "task": "T2",
+        "body": "执行任务",
+        "run": "sample-9",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798548908613,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 13
+      },
+      {
+        "actor": "a1",
+        "kind": "submit",
+        "body": "已整理 准备.md，请复核。",
+        "task": "T1",
+        "to": "a2",
+        "run": "sample-8",
+        "at": 1798548908619,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 14
+      },
+      {
+        "actor": "a3",
+        "kind": "submit",
+        "body": "已整理 清单.md，请复核。",
+        "task": "T2",
+        "to": "a2",
+        "run": "sample-9",
+        "at": 1798548908623,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 15
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "task": "T1",
+        "body": "独立复核",
+        "run": "sample-10",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798548908627,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 16
+      },
+      {
+        "actor": "a2",
+        "kind": "approve",
+        "body": "阶段清晰，日期、订单与路线已覆盖。",
+        "task": "T1",
+        "to": "a1",
+        "run": "sample-10",
+        "at": 1798548908632,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 17
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "task": "T2",
+        "body": "独立复核",
+        "run": "sample-11",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798548908635,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 18
+      },
+      {
+        "actor": "a2",
+        "kind": "approve",
+        "body": "已区分物品和离家动作，都可以勾选。",
+        "task": "T2",
+        "to": "a3",
+        "run": "sample-11",
+        "at": 1798548908641,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 19
+      },
+      {
+        "actor": "system",
+        "kind": "start",
+        "body": "运行验收",
+        "run": "sample-12",
+        "at": 1798548908644,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 20
+      },
+      {
+        "kind": "check",
+        "actor": "system",
+        "run": "sample-12",
+        "body": "静态检查通过，无已通过的程序用例",
+        "at": 1798548908700,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 21
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "body": "最终复核",
+        "run": "sample-13",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798548908704,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 22
+      },
+      {
+        "actor": "a2",
+        "kind": "approve",
+        "body": "已静态核对两份文档，准备事项在前，离家核对在后。",
+        "run": "sample-13",
+        "at": 1798548908728,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 23
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "body": "Leader 汇报交付",
+        "run": "sample-14",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798548908732,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 24
+      },
+      {
+        "actor": "a2",
+        "kind": "finish",
+        "body": "先按「准备.md」安排时间，出门前再打开「清单.md」逐项核对。两份文件都可下载复用。",
+        "to": "assistant",
+        "run": "sample-14",
+        "at": 1798548908737,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 25
+      }
+    ],
+    "preview": [
+      {
+        "actor": "user",
+        "kind": "request",
+        "request": "sample-3",
+        "body": "请用三个 Codex 会话整理一份旅行清单，附上可复用的行前检查表。",
+        "files": [],
+        "at": 1798548908440,
+        "seq": 1
+      },
+      {
+        "room": "travel",
+        "title": "旅行清单 · 模拟",
+        "cycle": 1,
+        "space": {
+          "id": "journey",
+          "name": "行前准备"
+        },
+        "leader": "Codex-复核",
+        "request": "sample-3",
+        "actor": "assistant",
+        "kind": "dispatch",
+        "body": "已在「行前准备」建好协作室。Codex-复核 担任 Leader，共 3 个独立会话。\n我会请团队区分需要提前准备的事项和离家前才要核对的物品。",
+        "model": {
+          "model": "",
+          "provider": "codex"
+        },
+        "parent": 1,
+        "at": 1798548908451,
+        "seq": 2
+      },
+      {
+        "room": "travel",
+        "title": "旅行清单 · 模拟",
+        "cycle": 1,
+        "space": {
+          "id": "journey",
+          "name": "行前准备"
+        },
+        "leader": "Codex-复核",
+        "request": "sample-3",
+        "actor": "assistant",
+        "kind": "plan",
+        "body": "Codex-复核 已安排分工。\n统筹会话负责分阶段的准备指南，开发会话制作可勾选清单。我来交叉核对日期和遗漏项。",
+        "at": 1798548908522,
+        "seq": 3
+      },
+      {
+        "room": "travel",
+        "title": "旅行清单 · 模拟",
+        "cycle": 1,
+        "space": {
+          "id": "journey",
+          "name": "行前准备"
+        },
+        "leader": "Codex-复核",
+        "request": "sample-3",
+        "actor": "assistant",
+        "kind": "delivery",
+        "body": "第 1 期已交付，2 处文件变更。静态检查通过，未运行程序测试。\n先按「准备.md」安排时间，出门前再打开「清单.md」逐项核对。两份文件都可下载复用。",
+        "delivery": {
+          "count": 2,
+          "changes": 2,
+          "check": "静态检查",
+          "tests": 0,
+          "revision": 2,
+          "actor": "Codex-复核",
+          "report": "先按「准备.md」安排时间，出门前再打开「清单.md」逐项核对。两份文件都可下载复用。"
+        },
+        "at": 1798548908737,
+        "seq": 4
+      }
+    ]
+  },
+  "files": {
+    "417f85ff96e921e18f5a1c1e15a4acc4aa4b7f8387c579926636de94cea83e72": "# 行前准备\n\n## 确认行程时\n\n- 核对证件有效期和目的地入境要求。\n- 核对交通和住宿订单的姓名、日期和地点。\n- 下载离线地图，保存紧急联系方式。\n\n## 出发前一天\n\n- 留意天气和交通变化，确认到站时间。\n- 给手机与随身设备充电。\n- 把需要临时取用的物品放进随身包。\n",
+    "3643080b400460d9d9f20f87804c970a0a2802dd1bbdf59f07843c8d919457d6": "# 出发前核对\n\n## 随身携带\n\n- [ ] 有效证件和票据\n- [ ] 手机、钥匙和付款方式\n- [ ] 充电线和转换插头\n- [ ] 衣物和个人用品\n\n## 离家前\n\n- [ ] 确认出发地点和到达时间\n- [ ] 核对必要文件的离线副本\n- [ ] 关闭不需要的电器并锁好门窗\n"
+  }
+}

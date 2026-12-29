@@ -56,11 +56,13 @@
 
 ## 启用哪些成员
 
+只接入一种 CLI 也能完整运行[主 Bot](Assistant.md)、Leader 和复核流程。同一引擎的多个会话各有编号和工作目录，共享原账号额度。主 Bot 可以跟随团队，或在「协作设置」中单独指定已登录的引擎。主 Bot 和 Leader 是两个角色。即使都选 Codex，也不共享一次会话。
+
 默认优先使用已登录的 Codex 与 Antigravity。仅有一个引擎时，可以运行两个独立会话，一个负责实施，一个复核，也会占用同一账号额度。三个都可用时，不会自动启用第三个账号。点「添加会话」后选择需要的引擎。Claude 提供 Sonnet、Opus、Haiku 别名和手动型号，是否可用由账号与版本决定。详见[模型与分工](Models.md)。
 
 ## 版本、目录和安全边界
 
-1.3.0 固定 Codex 0.180.0、Antigravity 1.6.4 和 Claude Code 2.1.358。支持 Windows、macOS 和 glibc Linux 的 x64、ARM64。打包时在源码 `server/releases.ts` 记录官方版本和摘要，CLI 本体不随合流分发。安装时只允许指定的 HTTPS 来源，包括 GitHub 官方发布资源、Google Cloud Storage 和 Anthropic 的下载站点。摘要或程序架构不符会停止。合流不下载执行发行商安装脚本，也不改系统 PATH、包管理器配置、启动项和已有程序。
+1.4.0 固定 Codex 0.180.0、Antigravity 1.6.4 和 Claude Code 2.1.358。支持 Windows、macOS 和 glibc Linux 的 x64、ARM64。打包时在源码 `server/releases.ts` 记录官方版本和摘要，CLI 本体不随合流分发。安装时只允许指定的 HTTPS 来源，包括 GitHub 官方发布资源、Google Cloud Storage 和 Anthropic 的下载站点。摘要或程序架构不符会停止。合流不下载执行发行商安装脚本，也不改系统 PATH、包管理器配置、启动项和已有程序。
 
 | 主机 | 合流数据目录 |
 | --- | --- |

@@ -1,15 +1,16 @@
 import type { View, Summary, Info } from '../shared/types.ts'
 import {native,request} from './native.ts'
-export interface Offline {view:View; files:Record<string,string>; exports:Record<string,string>}
+export interface Offline {view:View&{preview?:import('../shared/assistant.ts').AssistantMessage[]}; files:Record<string,string>; exports:Record<string,string>}
 declare global {interface Window { HELIU_SAMPLES?:Offline[]; HELIU_EXAMPLE_SETUP?:Info }}
 export const samples=window.HELIU_SAMPLES??[]
+export const tour=samples.find(item=>item.view.preview?.length)?.view
 export const sample=samples[0]
 export const offline=!!sample
 
 export class LoginError extends Error {}
 let key=native?'':sessionStorageSafe()
 const client=native?native+' 客户端':'浏览器'
-const requestId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
+export const requestId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 function sessionStorageSafe(){try{return sessionStorage.getItem('heliu.access')||localStorage.getItem('heliu.access')||''}catch{return ''}}
 export function forget() {
   key=''
@@ -65,8 +66,11 @@ export async function contents(id:string,v:string):Promise<string>{
   if(offline)return samples.find(a=>a.view.room.id===id)?.files[v]??''
   return (await (await load('rooms/'+id+'/file?v='+v)).json()).content
 }
-export async function save(path:string,data:unknown) {
-  const id=requestId()
+export async function conversation(cursor=0):Promise<import('../shared/assistant.ts').AssistantFeed>{
+  const query=cursor<0?'?before='+(-cursor):cursor?'?after='+cursor:''
+  return (await load('assistant'+query)).json()
+}
+export async function save(path:string,data:unknown,id=requestId()) {
   const send=async()=>await (await load(path,data,id)).json() as {id:string;rev:number}
   try{return await send()}catch(e){
     if(e instanceof TypeError&&navigator.onLine)return send()

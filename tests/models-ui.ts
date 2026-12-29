@@ -11,7 +11,9 @@ import {until} from './support.ts'
 import {answer,catalogInfo,configured} from './model-fixture.ts'
 import type {Run} from '../shared/types.ts'
 
-const dir=tempDir(), info=catalogInfo(),runs:Run[]=[]
+// Keep this multi-window test on the legacy server contract. The assistant
+// and new-server compose paths run separately in assistant-ui and browser.
+const dir=tempDir(), info={...catalogInfo(),assistant:false},runs:Run[]=[]
 const service=await startServer({dir:dir.dir,web:resolve('dist/web'),info,port:0,
   invoke:async(_call,r,run)=>{
     runs.push(run)

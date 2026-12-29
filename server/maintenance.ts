@@ -27,6 +27,7 @@ export function privateDir(folder:string){
 function scrub(room:Room){
   // A backup is a transfer of work, never of authority to a provider or device.
   room.sessions={}
+  if(room.assistant?.report)delete room.assistant.report.directory
   if(room.status==='running'){
     room.status='paused'
     room.rev++
@@ -41,9 +42,12 @@ function openCopy(filename:string){
   try{
     db.exec('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON')
     insist(db.prepare('PRAGMA application_id').get()?.application_id===signature&&db.prepare('PRAGMA user_version').get()?.user_version===1,'请使用由合流导出的兼容备份文件')
-    insist(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type IN ('view','trigger') OR (type='table' AND name NOT IN ('rooms','events','blobs','versions','requests','past','teams'))").get(),'备份包含非预期的数据结构')
+    insist(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type IN ('view','trigger') OR (type='table' AND name NOT IN ('rooms','events','blobs','versions','requests','past','teams','intake','conversation','assistant_profile'))").get(),'备份包含非预期的数据结构')
     insist(db.prepare('PRAGMA integrity_check').get()?.integrity_check==='ok'&&!db.prepare('PRAGMA foreign_key_check').get(),'数据库完整性检查未通过')
     insist(!db.prepare('SELECT 1 FROM requests LIMIT 1').get(),'备份不允许携带客户端请求')
+    if(db.prepare("SELECT 1 FROM sqlite_schema WHERE name='intake'").get()){
+      insist(!db.prepare("SELECT 1 FROM intake WHERE state!='failed' LIMIT 1").get(),'备份不允许携带待执行的主 Bot 请求')
+    }
     for(const row of db.prepare('SELECT hash,value,bytes FROM blobs').iterate())insist(Buffer.byteLength(String(row.value))===row.bytes&&hash(String(row.value))===row.hash,'备份内容校验未通过')
     for(const row of db.prepare('SELECT data FROM rooms UNION ALL SELECT data FROM past').iterate()){
       const r=JSON.parse(String(row.data)) as Room
@@ -65,6 +69,15 @@ export function backup(dir:string,destination:string) {
     const copy=new DatabaseSync(raw)
     try{
       copy.exec('PRAGMA journal_mode=DELETE; PRAGMA application_id='+signature+'; BEGIN IMMEDIATE; DROP TABLE IF EXISTS devices; DELETE FROM requests')
+      if(copy.prepare("SELECT 1 FROM sqlite_schema WHERE name='intake'").get()){
+        const paused=copy.prepare("UPDATE intake SET state='failed',data=? WHERE id=?")
+        for(const row of copy.prepare('SELECT id,data FROM intake').all()){
+          const item=JSON.parse(String(row.data))
+          delete item.pid
+          item.reason='从备份恢复的请求已暂停，请核对后重新提交。'
+          paused.run(JSON.stringify(item),row.id)
+        }
+      }
       const rooms=copy.prepare('SELECT id,data FROM rooms').all()
       for(const item of rooms){
         const r=scrub(JSON.parse(String(item.data)))

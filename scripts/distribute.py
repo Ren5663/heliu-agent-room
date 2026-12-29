@@ -16,7 +16,7 @@ dist = project / 'dist'
 screens = project / '.tmp' / 'screens'
 output = dist / 'share'
 windows_shots = [
-    ('windows-new', '新建协作室'),
+    ('windows-new', '把需求交给主 Bot'),
     ('windows-settings', '安装 CLI'),
     ('windows-liveboard', '进度与分工'),
     ('windows-finished', '复核与交付'),
@@ -42,7 +42,7 @@ packages = [
     ('项目源代码', '服务端、客户端、测试和示例', 'Heliu-Source.zip'),
 ]
 documents = [
-    ('Install', '安装与配对'), ('Agents', '安装 CLI 和登录'), ('Operations', '命令行与迁移'), ('Security', '安全边界'),
+    ('Assistant', '主 Bot 使用指南'), ('Install', '安装与配对'), ('Agents', '安装 CLI 和登录'), ('Operations', '命令行与迁移'), ('Security', '安全边界'),
     ('Models', '模型、分工与常用团队'), ('DesignNotes', '同类产品与设计取舍'),
     ('PLAN', '协作方案'), ('Build', '编译指南'), ('Verification', '验证记录'), ('Orca', 'Orca 群聊入口'),
 ]
@@ -115,7 +115,8 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
     copy(stage,project/'examples/ranges.zip','example-output.zip')
     for key,_ in documents:
         copy(stage,project/'docs'/(key+'.md'),'docs/'+key+'.md')
-    for shot in ['desktop','w390','night','leader','handoff','discussion','diff','adaptive','model-setup',
+    for shot in ['bot-mobile-empty','bot-settings','bot-approval','bot-review','bot-board-live','bot-chat','bot-mobile-delivery','tour-desktop','tour-phone',
+                 'desktop','w390','night','leader','handoff','discussion','diff','adaptive','model-setup',
                  'desktop-home','desktop-settings','desktop-login','mobile-install','pair-phone','member-settings','member-add','phone-model','phone-attention','phone-team','team-trial','trial-phone','attention','phone-sheet','update-Android']:
         copy(stage,screens/(shot+'.png'),shot+'.png')
     for shot,_ in windows_shots:
@@ -126,7 +127,7 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
     entries=sorted(p.relative_to(stage).as_posix() for p in stage.rglob('*') if p.is_file())
     manifest=''.join(sha(stage/n)+'  '+n+'\n' for n in entries)
     write(stage,'SHA256SUMS.txt',manifest)
-    bundle=stage/'Heliu-1.3.0.zip'
+    bundle=stage/'Heliu-1.4.0.zip'
     with zipfile.ZipFile(bundle,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as z:
         for name in entries+['SHA256SUMS.txt']:
             mode=zipfile.ZIP_DEFLATED if name.endswith(('.txt','.md','.html')) else zipfile.ZIP_STORED

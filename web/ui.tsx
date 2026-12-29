@@ -8,8 +8,7 @@ import { attachSheet } from './sheet.ts'
 
 export type Action=(data:Record<string,unknown>)=>Promise<boolean>
 export const waitText=(s:number)=>s<60?Math.max(0,Math.floor(s))+' 秒':s<3600?Math.floor(s/60)+' 分 '+Math.floor(s%60)+' 秒':Math.floor(s/3600)+' 小时 '+Math.floor((s%3600)/60)+' 分'
-export const clock=(n:number)=>new Date(n).toLocaleTimeString('zh-CN',{hour12:false,hour:'2-digit',minute:'2-digit'})
-export const date=(n:number)=>new Date(n).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'})
+export {date,clock} from './format.ts'
 export function short(s:string,n=120){return s.length>n?s.slice(0,n).trimEnd()+'…':s}
 export const titleFor=(r:Room)=>r.title+' · 合流'
 export function Brand(){return <div className="brand"><svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden>
@@ -73,7 +72,7 @@ export function Content({text,max=0,small=false}:{text:string;max?:number;small?
   </div>
 }
 export function Connection({online}:{online:boolean}){
-  return <span className={'connection '+(online?'':'lost')}>{offline?<><MessageCircle size={14}/>离线回放</>:online?<><i className="dot finished"/>实时同步</>:<><CloudOff size={14}/>正在重连</>}</span>
+  return <span className={'connection '+(online?'':'lost')}>{offline?<><MessageCircle size={14}/>离线回放</>:online?<><i className="dot online"/>实时同步</>:<><CloudOff size={14}/>正在重连</>}</span>
 }
 export function Loader({text='正在加载'}:{text?:string}){return <div className="loader"><LoaderCircle className="spin" size={20}/>{text}</div>}
 export function Empty({children,action}:{children:ReactNode;action?:()=>void}) {return <div className="empty">{children}{action&&<button onClick={action} className="outline">查看详情<ArrowUpRight size={14}/></button>}</div>}

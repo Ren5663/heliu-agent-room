@@ -58,11 +58,11 @@ function AgentInputs({value,edit,info,onlyModel=false}:{value:Member;edit:(a:Mem
 function reusable(r:TeamSetup&{initialLimits?:Room['initialLimits']}){
   return {...defaults,...r.options,maxTurns:Math.min(240,r.initialLimits?.maxTurns??r.options.maxTurns),maxRepairs:Math.min(16,r.initialLimits?.maxRepairs??r.options.maxRepairs)}
 }
-export function Compose({info,setup,refreshModels,saveTeam,submit,locked,onCancel,from,template}:ModelProps&{saveTeam:SaveTeam;submit:(d:CreateInput)=>Promise<boolean>;locked:boolean;setup?:()=>void;onCancel?:()=>void;from?:Room;template?:Room}) {
+export function Compose({info,initialDraft,custom,setup,refreshModels,saveTeam,submit,locked,onCancel,from,template}:ModelProps&{custom?:TeamSetup&{name?:string};initialDraft?:Pick<import('./drafts.ts').ChatDraft,'body'|'files'>;saveTeam:SaveTeam;submit:(d:CreateInput)=>Promise<boolean>;locked:boolean;setup?:()=>void;onCancel?:()=>void;from?:Room;template?:Room}) {
   const [title,setTitle]=useState('')
-  const [goal,setGoal]=useState('')
-  const initial=from??info.presets?.find(t=>t.preferred)
-  const [source,chooseSource]=useState(!from?info.presets?.find(t=>t.preferred)?.name:undefined)
+  const [goal,setGoal]=useState(initialDraft?.body??'')
+  const initial=from??custom??info.presets?.find(t=>t.preferred)
+  const [source,chooseSource]=useState(custom?custom.name:!from?info.presets?.find(t=>t.preferred)?.name:undefined)
   const [team,assignTeam]=useState(initial?.team||availableTeam(info.cli))
   const untouched=useRef(!initial)
   const initialTeam=useRef(team)
@@ -84,7 +84,7 @@ export function Compose({info,setup,refreshModels,saveTeam,submit,locked,onCance
   },[team.length,open])
   const forHost=(value:Options):Options=>info.sandbox?value:{...value,check:'static'}
   const [options,setOptions]=useState<Options>(forHost(initial?reusable(initial):{...defaults}))
-  const [files,setFiles]=useState<InputFile[]>([])
+  const [files,setFiles]=useState<InputFile[]>(initialDraft?.files??[])
   const [problem,setProblem]=useState('')
   const [loading,setLoading]=useState(false)
   const [reused,reuse]=useState(false)
@@ -189,7 +189,7 @@ export function Compose({info,setup,refreshModels,saveTeam,submit,locked,onCance
           <option value="1">1 轮 · 提案和反馈</option><option value="2">2 轮 · 根据异议修订</option><option value="3">3 轮 · 重点审视风险</option>
         </select></label>
       </div>
-      <label className="check"><input type="checkbox" checked={options.askPlan} onChange={e=>setOptions({...options,askPlan:e.target.checked})}/>执行前由我确认计划</label>
+      <label className="check"><input type="checkbox" role="switch" checked={options.askPlan} onChange={e=>setOptions({...options,askPlan:e.target.checked})}/>执行前由我确认计划</label>
       {options.dispatch==='single'?<p className="hint">本群每期只派一张实施卡。其他成员可以答疑、独立复核。未通过验收时仍会依次返工。</p>:
       options.discussionRounds>1&&<p className="hint">多轮协商只用于团队分工。每增加一轮，预计增加 {team.length} 个模型回合。</p>}
       <p className="hint">自动识别 Node.js 内置测试和 Python unittest。无测试文件时只做静态检查与交叉复核。需要强制运行测试时请选择具体语言。</p>
@@ -248,7 +248,7 @@ export function Members({r,close,mutate,readonly,info,refreshModels,saveTeam}:{r
         </div>}
         <div className="mini-grid">
           <span>当前状态<b>{run?roles[run.kind]:'空闲'}</b></span><span>回合<b>{u?.turns||0}</b></span>
-          <span>调用耗时<b>{waitText((u?.ms||0)/1000)}</b></span><span>已上报 Token<b>{u?.received?(u.input+u.output).toLocaleString():'—'}</b></span>
+          <span>调用耗时<b>{waitText((u?.ms||0)/1000)}</b></span><span>已上报 Token<b>{u?.received?(u.input+u.output).toLocaleString('zh-CN'):'—'}</b></span>
         </div>
         {r.engine==='live'&&<p className="muted">模型 {m.model||'跟随 CLI'} · 思考强度 {effortLabel(m.effort)}{r.options.sessions==='thread'&&r.sessions?.[m.id]?.id?' · 群内会话 '+r.sessions[m.id].id.slice(0,8):''}</p>}
         {r.latest?.[m.id]&&<p className="latest-call">最近请求 · {roles[r.latest[m.id].kind]} · {requestLabel(r.latest[m.id])}</p>}

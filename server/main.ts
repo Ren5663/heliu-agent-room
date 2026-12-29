@@ -10,6 +10,7 @@ import { roomVersion } from '../shared/types.ts'
 import { selectOffer,newer } from '../shared/updates.ts'
 import { startServer } from './http.ts'
 import { qr } from './pair.ts'
+import { reportTime } from './export.ts'
 import { gitInput } from './git.ts'
 import { doctor } from './doctor.ts'
 import { backup, restore, privateDir } from './maintenance.ts'
@@ -21,6 +22,7 @@ import { installTool,release } from './installer.ts'
 import { agentEnv } from './process.ts'
 import { insist } from './validate.ts'
 import { states, phases, nameOf,availableTeam,providers } from '../shared/types.ts'
+import type { AssistantFeed } from '../shared/assistant.ts'
 import type { Summary, CreateInput, View, Options,Info,Thinking } from '../shared/types.ts'
 
 process.umask(0o077)
@@ -42,6 +44,11 @@ const usage=`合流 · Agent Room
   ./room teams [--json]               查看已保存的常用团队
   ./room backup 路径                   导出可迁移的群聊和文件备份
   ./room restore 路径                  在新建数据目录中恢复可信备份
+  ./room ask "发给主 Bot 的内容" [--agent codex|antigravity|claude --count 3] [--team 名称] [--confirm-plan] [--space-name 名称]
+  ./room ask "继续提问" --reply-to 消息编号
+  ./room ask "补充内容" --room ID [--kind update|question|suggestion|next]
+  ./room inbox [--before 消息编号] [--json]   查看主 Bot 回复、待处理请求和交付报告
+  ./room intake retry|cancel 请求ID           重试或撤回未派工的请求
   ./room ls                            列出协作室
   ./room demo                          新建离线演示
   ./room new "目标" [--title "标题"] [--check node|python|auto|static] [--confirm-plan]
@@ -80,6 +87,8 @@ const config=()=>{
 const flags=parseArgs({allowPositionals:true,options:{
   download:{type:'string'},setup:{type:'boolean'},tailscale:{type:'boolean'},'wait-network':{type:'boolean'},viewer:{type:'boolean'},ip:{type:'string'},qr:{type:'boolean'},auto:{type:'boolean'},
   title:{type:'string'},to:{type:'string'},check:{type:'string'},dispatch:{type:'string'},json:{type:'boolean'},git:{type:'string'},
+  agent:{type:'string'},count:{type:'string'},room:{type:'string'},kind:{type:'string'},
+  before:{type:'string'},'reply-to':{type:'string'},'space-name':{type:'string'},
   team:{type:'string'},leader:{type:'string'},refresh:{type:'boolean'},
   'claude-model':{type:'string'},'claude-effort':{type:'string'},
   'codex-model':{type:'string'},'codex-effort':{type:'string'},'antigravity-model':{type:'string'},'antigravity-effort':{type:'string'},
@@ -264,7 +273,7 @@ async function main(){
     const info=await api<Info>(opt.refresh?'probe':'info',opt.refresh?{}:undefined)
     if(command==='teams'){
       if(opt.json)console.log(JSON.stringify(info.presets??[],null,2))
-      else for(const t of info.presets??[])console.log(t.preferred?'★':'·',t.name,t.team.map(a=>a.name+' / '+(a.model||a.provider)+' · '+(a.effort||'默认')).join('，'))
+      else for(const t of info.presets??[])console.log(t.preferred?'默认':'·',t.name,t.team.map(a=>a.name+' / '+(a.model||a.provider)+' · '+(a.effort||'默认')).join('，'))
     }else if(opt.json)console.log(JSON.stringify(info.cli,null,2))
     else for(const engine of ['codex','antigravity','claude'] as const){
       const c=info.cli[engine]
@@ -282,10 +291,53 @@ async function main(){
     console.log('已向独立服务发送停止请求。')
     return
   }
+  if(['ask','inbox','intake'].includes(command)){
+    const allowed=command==='inbox'?['before']:command==='ask'?
+      ['agent','count','team','confirm-plan','space-name','room','kind','reply-to']:[]
+    for(const [key,value] of Object.entries(opt)){
+      insist((key==='json'||allowed.includes(key))&&value!=='','请核对 ./room '+command+' 的选项 --'+key)
+    }
+  }
+  if(command==='inbox'){
+    insist(!first&&(!opt.before||/^[1-9]\d{0,14}$/.test(opt.before)),'用法 ./room inbox [--before 消息编号] [--json]')
+    const page=await api<AssistantFeed>('assistant'+(opt.before?'?before='+opt.before:''))
+    if(opt.json){console.log(JSON.stringify(page,null,2));return}
+    const plain=(v:string)=>v.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/gu,'')
+    for(const m of page.messages)console.log('#'+m.seq,reportTime(m.at)+' UTC',m.actor==='user'?'我':'主 Bot',
+      m.room?'['+m.room.slice(0,8)+' · '+plain(m.title??'')+']':'',plain(m.body))
+    for(const item of page.pending)console.log(item.id,item.state,plain(item.title),plain(item.reason??''))
+    if(page.earlier)console.log('查看更早的消息 · ./room inbox --before '+page.messages[0].seq)
+    return
+  }
+  if(command==='ask'||command==='intake'){
+    let data:Record<string,unknown>
+    if(command==='intake'){
+      insist((first==='retry'||first==='cancel')&&second&&!third,'用法 ./room intake retry|cancel 请求ID')
+      data={op:first,id:second}
+    }else{
+      insist(first&&!second,'请提供一条发给主 Bot 的消息')
+      if(opt.room){
+        insist(!opt.team&&!opt.agent&&!opt.count&&!opt['reply-to']&&!opt['space-name']&&!opt['confirm-plan'],'跟进任务时请沿用原有团队，与新需求分开发送。')
+        const matches=(await api<Summary[]>('rooms')).filter(r=>r.id.startsWith(opt.room!))
+        insist(matches.length===1,'请用 ./room ls 核对唯一的房间 ID')
+        data={op:'follow',body:first,room:matches[0].id,cycle:matches[0].cycle,kind:opt.kind??'update'}
+      }else{
+        insist(!opt.kind&&(!opt.count||opt.agent)&&!(opt.team&&opt.agent),'跟进需使用 --room。--agent 与 --team 只能选一个，--count 需要同时指定 --agent。')
+        const team=opt.team?(await api<Info>('info')).presets?.find(t=>t.name===opt.team):undefined
+        insist(!opt.team||team,'请用 ./room teams 核对团队名称')
+        data={op:'send',body:first,provider:opt.agent==='agy'?'antigravity':opt.agent,count:opt.count?Number(opt.count):undefined,
+          preset:team?.id,presetRev:team?.rev,spaceName:opt['space-name'],parent:opt['reply-to']?Number(opt['reply-to']):undefined,
+          options:opt['confirm-plan']?{askPlan:true}:undefined}
+      }
+    }
+    const result=await api<{id:string;rev:number}>('assistant',data)
+    console.log(opt.json?JSON.stringify(result):'已提交 '+result.id+'，用 ./room inbox 查看回复。')
+    return
+  }
   if(command==='demo'||command==='new'){
     const data:CreateInput={title:opt.title,goal:first,engine:command==='demo'?'demo':'live'}
+    const info=await api<Info>('info')
     if(command==='new'){
-      const info=await api<Info>('info')
       const selected=info.presets?.find(t=>opt.team?t.name===opt.team:t.preferred)
       insist(!opt.team||selected,'找不到该常用团队，先用 ./room teams 核对名称')
       const team=selected?.team??availableTeam(info.cli)
@@ -310,7 +362,7 @@ async function main(){
       data.files=input.files
       console.log('已选取 '+input.files.length+' 个文件，跳过 '+input.skipped.length+' 个。基线 '+input.head)
     }
-    console.log(await api('rooms',data))
+    console.log(info.assistant?await api('assistant',{...data,op:command==='demo'?'demo':'create'}):await api('rooms',data))
     return
   }
   const rooms=await api<Summary[]>('rooms')

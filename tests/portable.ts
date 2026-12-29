@@ -1,5 +1,5 @@
 // Test only packaged files. Use an empty HOME and never call a real model.
-import {accessSync,constants,existsSync,mkdirSync,readFileSync,symlinkSync} from 'node:fs'
+import {chmodSync,copyFileSync,accessSync,constants,existsSync,mkdirSync,readFileSync,symlinkSync} from 'node:fs'
 import {resolve,join} from 'node:path'
 import {createServer} from 'node:net'
 import {spawnSync,spawn} from 'node:child_process'
@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import {tempDir} from '../server/process.ts'
 import {tailAddress} from '../server/devices.ts'
 import {decodePair} from '../shared/pair.ts'
+import type {AssistantFeed} from '../shared/assistant.ts'
 import type {View} from '../shared/types.ts'
 process.umask(0o077)
 async function free(){
@@ -45,7 +46,9 @@ async function exercise(arch:'x64'|'arm64'){
   }
   const configData=()=>JSON.parse(readFileSync(config,'utf8'))
   const api=async(path:string,data?:unknown)=>{
-    const res=await fetch(local+'/api/'+path,{headers:{'Content-Type':'application/json',Authorization:'Bearer '+configData().master,'Idempotency-Key':crypto.randomUUID()},method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(7000)})
+    // The same loopback port is reused by three successive isolated
+    // instances. Do not pool the old instance's sockets across restarts.
+    const res=await fetch(local+'/api/'+path,{headers:{Connection:'close','Content-Type':'application/json',Authorization:'Bearer '+configData().master,'Idempotency-Key':crypto.randomUUID()},method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(7000)})
     if(!res.ok)throw new Error('server '+path+' '+res.status)
     return res
   }
@@ -69,7 +72,7 @@ async function exercise(arch:'x64'|'arm64'){
         assert.equal(peer.pin,configData().fingerprint)
       }
       const state=JSON.parse(command(['status']))
-      assert.equal(state.version,'1.3.0')
+      assert.equal(state.version,'1.4.0')
       assert.equal(state.cliSetup,true)
       assert.equal(state.cli.claude.installed,false)
       assert.equal(state.cli.codex.installed,false)
@@ -86,7 +89,7 @@ async function exercise(arch:'x64'|'arm64'){
     assert.equal((await fetch(local+'/api/rooms')).status,401)
     assert.deepEqual(await (await api('rooms')).json(),[])
     const capabilities=await (await api('info')).json() as {sandbox:boolean}
-    const {id}=await (await api('rooms',{engine:'demo'})).json() as {id:string}
+    const {id}=await (await api('assistant',{op:'demo'})).json() as {id:string}
     let v:View|undefined
     for(let i=0;i<110;i++){
       v=await (await api('rooms/'+id)).json() as View
@@ -96,6 +99,8 @@ async function exercise(arch:'x64'|'arm64'){
     const r=v!.room
     assert.equal(r.status,'finished',r.gate?.reason)
     assert.equal(r.cards.length,3)
+    assert(r.assistant?.report)
+    assert.equal(((await (await api('assistant')).json()) as AssistantFeed).messages.at(-1)?.kind,'delivery')
     if(capabilities.sandbox)assert.equal(r.checks[0].tests,4)
     assert.ok(r.checks[0].passed)
     assert.ok((await (await api('rooms/'+id+'/download?type=files')).arrayBuffer()).byteLength>300)
@@ -108,7 +113,65 @@ async function exercise(arch:'x64'|'arm64'){
       assert.match(command(['restore',path],clean),/已恢复 1/)
       command(['stop'])
       command(['start'],clean)
-      try{assert.match(command(['ls'],clean),/温度换算工具/)}finally{command(['stop'],clean)}
+      try{
+        assert.match(command(['ls'],clean),/温度换算工具/)
+        assert.match(command(['inbox'],clean),/体验离线协作演示/)
+      }finally{command(['stop'],clean)}
+      // Run an actual CLI executable from the disposable fixture directory.
+      // No host credentials or external model services are available.
+      symlinkSync(join(cwd,'runtime/bin/node'),join(bin,'node'))
+      copyFileSync('tests/stub-cli.cjs',join(bin,'codex'))
+      chmodSync(join(bin,'codex'),0o700)
+      command(['start'])
+      console.log('正在检查打包服务的模拟 CLI、分工和交付。')
+      const intake=JSON.parse(command(['ask','制作安装指南','--agent','codex','--count','3','--space-name','安装文档','--json']))
+      let page:AssistantFeed|undefined
+      for(let i=0;i<75;i++){
+        page=await (await api('assistant')).json() as AssistantFeed
+        if(page.messages.some(m=>m.request===intake.id&&m.kind==='delivery'))break
+        await delay(250)
+      }
+      const delivery=page!.messages.find(m=>m.request===intake.id&&m.kind==='delivery')
+      if(!delivery)console.log('接待状态',page!.pending.map(m=>[m.state,m.reason]),'回执',page!.messages.filter(m=>m.request===intake.id).map(m=>[m.kind,m.body.slice(0,150)]))
+      assert.ok(delivery?.room,'同类会话未完成交付')
+      const {room}=await (await api('rooms/'+delivery.room)).json() as View
+      assert.equal(room.assistant?.space.name,'安装文档')
+      assert.equal(room.team.length,3)
+      assert(room.team.every(m=>m.provider==='codex'))
+      assert(Object.values(room.sessions).every(s=>!s.external),'客户端不应获取 CLI 私有会话编号')
+      const ids=Object.values(room.sessions).map(s=>s.id)
+      assert.equal(ids.length,2,'小任务只安排一人执行、另一人复核')
+      assert.equal(new Set(ids).size,ids.length)
+      const rows=readFileSync(join(home,'activity.ndjson'),'utf8').trim().split('\n').map(x=>JSON.parse(x))
+      assert.equal(rows.filter(r=>r.type==='work').length,1)
+      assert.equal(rows[0].type,'intake')
+      assert(rows.some(r=>r.resume))
+      assert.match(command(['ask','查看进度','--room',room.id,'--kind','question']),/已提交/)
+      assert.match(command(['inbox']),/100%/)
+      assert.throws(()=>command(['ask','示例','--check','node']),/请核对/)
+      const receipt=JSON.parse(command(['inbox','--json'])) as AssistantFeed
+      assert.equal(receipt.messages.at(-1)?.kind,'status')
+      assert.deepEqual(receipt.pending,[])
+      const two=JSON.parse(command(['ask','3 codex sessions write two guides','--json']))
+      for(let i=0;i<100;i++){
+        page=await (await api('assistant')).json() as AssistantFeed
+        if(page.messages.some(m=>m.request===two.id&&m.kind==='delivery'))break
+        await delay(250)
+      }
+      const delivered=page!.messages.find(m=>m.request===two.id&&m.kind==='delivery')
+      assert.ok(delivered?.room,'三会话分工未收到主 Bot 交付消息')
+      const pair=((await (await api('rooms/'+delivered.room)).json()) as View).room
+      assert.equal(pair.leader,'a1')
+      assert.equal(pair.team.length,3)
+      assert(pair.team.every(m=>m.provider==='codex'))
+      assert.deepEqual(Object.keys(pair.sessions).sort(),['a1','a2','a3'])
+      const allIds=[...ids,...Object.values(pair.sessions).map(session=>session.id)]
+      assert.equal(new Set(allIds).size,5,'两间协作室不得复用同一会话编号')
+      assert.deepEqual(Object.keys(pair.files).sort(),['SETUP.md','VERIFY.md'])
+      assert.deepEqual(pair.cards.map(c=>c.owner).sort(),['a2','a3'])
+      assert.equal(delivered.delivery?.actor,pair.team[0].name)
+      assert.match(delivered.body,/先安装再验证/)
+      console.log('小任务仅 2 个会话参与，复杂任务的 3 个 Codex 会话在独立进程内完成讨论、分工与交付。')
     }
     console.log(arch,process.arch===arch?'原生':'QEMU',tail?'私网 TLS':'仅回环','独立服务包启动、身份、三卡演示与下载通过，程序测试数',r.checks[0].tests)
   }finally{

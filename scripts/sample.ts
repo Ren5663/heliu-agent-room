@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import type {Info} from '../shared/types.ts'
 import {defaults} from '../shared/types.ts'
 
-const examples=['meeting','duration','context','ranges'].map(name=>{
+const examples=['meeting','duration','context','travel','ranges'].map(name=>{
   const source=(ext:string)=>readFileSync('examples/'+name+'.'+ext)
   const {view,files}=JSON.parse(source('json').toString('utf8'))
   const b64=(v:Buffer)=>v.toString('base64')

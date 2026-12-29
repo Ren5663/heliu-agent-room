@@ -1,3 +1,4 @@
+import {stamp} from './format.ts'
 import { useRef, useState } from 'react'
 import { ScanLine, Check, ChevronRight, CircleAlert, Cpu, FileCheck2, QrCode, KeyRound, LockKeyhole, LogOut, RefreshCw, Server, ShieldCheck } from 'lucide-react'
 import { decodePair, checkedPair } from '../shared/pair.ts'
@@ -73,7 +74,7 @@ export function Access({error,enter,busy,back}:{error:string;enter:(s:string,ali
           <strong><Server size={15}/>{profile.host}:{profile.port}</strong>
           <small>请与自己的主机核对地址和证书指纹</small>
           <code>{profile.pin}</code>
-          <small>本次配对码有效至 {new Date(profile.expires).toLocaleTimeString('zh-CN')}</small>
+          <small>本次配对码有效至 {stamp(profile.expires)}</small>
         </div>}
         {(problem||error)&&<div className="warning" role="alert"><CircleAlert size={17}/>{problem||error}</div>}
         <button className="primary pair-submit" disabled={busy||!ticket.trim()}>{busy?'正在连接…':native?'配对并连接':'进入工作台'}<ChevronRight size={16}/></button>
@@ -90,7 +91,7 @@ export function Environment({info,refresh,local=false,actions}:{info:Info;refres
     {local&&<div className="cli-intro"><h3><KeyRound size={16}/>CLI 安装与登录</h3><p>只装了桌面应用？在这里安装对应 CLI。合流将使用独立目录，不会更改系统 PATH。已有 CLI 可直接使用。</p></div>}
     {!local&&!info.viewer&&info.cliSetup&&info.hostKind==='Linux'&&<div className="cli-intro">
       <h3><KeyRound size={16}/>CLI 安装与登录</h3>
-      {info.setup?<p>本设备可在所选主机安装缺失的 CLI。{info.setup.until?'本次安装授权截至 '+new Date(info.setup.until).toLocaleTimeString('zh-CN')+'。':''}请在主机终端授权登录。</p>:
+      {info.setup?<p>本设备可在所选主机安装缺失的 CLI。{info.setup.until?'本次安装授权截至 '+stamp(info.setup.until)+'。':''}请在主机终端授权登录。</p>:
         <p>使用下方终端命令安装。要在这里一键安装，可在主机执行 <code>{native?'./room pair --setup':'./room link --setup'}</code>，用新配对码或链接连接。临时授权有效期 10 分钟。</p>}
     </div>}
     {agentChoices.filter(a=>info.cli[a.provider]).map(m=>{
@@ -99,7 +100,7 @@ export function Environment({info,refresh,local=false,actions}:{info:Info;refres
         <div className="flex"><Avatar a={m} size={35}/><div className="grow"><b>{providers[m.provider]}</b> <p>{c.version?'版本 '+c.version:c.installed?'版本未知':'未检测到'}</p></div>
         <span className={c.signedIn?'green':'amber'}>{c.signedIn?'已登录':c.issue?'检测异常':c.installed?'待登录':'未安装 CLI'}</span></div>
         {c.issue&&<p className="amber" role="status">{c.issue==='binary'?'找到了 CLI，但程序没有正常启动。请检查程序来源、执行权限和系统兼容性。':'暂时无法确认登录状态。请检查 CLI 版本、网络和账号授权，再重新检测。'}</p>}
-        {c.signedIn&&c.models&&<p className="hint">{c.models.length} 个模型 · {c.models.filter(m=>m.levels.length).length} 个支持指定强度{c.catalogAt?' · '+new Date(c.catalogAt).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+' 读取':''}</p>}
+        {c.signedIn&&c.models&&<p className="hint">{c.models.length} 个模型 · {c.models.filter(m=>m.levels.length).length} 个支持指定强度{c.catalogAt?' · '+stamp(c.catalogAt)+' 读取':''}</p>}
         {c.catalogNote&&<p className="hint">{c.catalogNote}</p>}
         {actions?actions(m.provider):<SetupHelp info={info} provider={m.provider}/>}
       </section>
@@ -110,7 +111,7 @@ export function Environment({info,refresh,local=false,actions}:{info:Info;refres
       <b><ShieldCheck size={15}/>连接方式</b><span>{local?'本机独立服务':native?'Tailscale · 固定证书 HTTPS':'回环地址 · 本机浏览器'}</span>
       {info.endpoint&&<><b>私网服务</b><span>{info.endpoint}</span></>}
       {info.certificate&&<><b>证书指纹</b><code>{info.certificate}</code></>}
-      {info.deviceExpires&&<><b>授权到期</b><span>{new Date(info.deviceExpires).toLocaleString('zh-CN')}</span></>}
+      {info.deviceExpires&&<><b>授权到期</b><span>{stamp(info.deviceExpires)}</span></>}
       <b><KeyRound size={15}/>本机权限</b><span>{info.viewer?'只读观察':'查看与控制'}</span>
     </div>
     <small className="hint">客户端 {roomVersion} · 服务端 {info.version}</small>

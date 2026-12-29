@@ -80,7 +80,7 @@ HELIU_PREVIOUS_SERVER=/path/to/v1.2/Heliu-Server-linux-x64.tar.gz npm run test:u
 
 ### 在有正式身份的电脑上签名
 
-v1.3.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。
+v1.4.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。
 
 ```sh
 npm run test:signing
@@ -157,6 +157,10 @@ node tests/cross-download.mjs --download darwin-arm64 codex agy claude
 
 ## 离线回放和可选模型验证
 
+主 Bot 示例位于 `examples/travel.*`，回放入口为 `heliu-preview.html#assistant`。`npm run screens` 检查示例派工、交付物、聊天入口、移动布局与零联网。执行 `node scripts/assistant-example.ts` 可以在全新的 `.tmp/assistant-example/` 生成待审阅的样本。该脚本使用固定回应和临时数据库，不调用外部模型。它不会覆盖已存在的目录或公开示例。仅在审阅后更新示例文件。
+
+`npm run test:ui` 和 `npm run test:webkit` 包含两个独立客户端的同类会话测试。`npm run test:portable` 用临时 HOME 下的模拟 CLI 检查接待、独立会话、命令行收件箱和交付。
+
 ```sh
 npm run preview
 npm run screens
@@ -229,7 +233,7 @@ sha256sum -c SHA256SUMS.txt
 
 可在另一台有 Python 3.10 或更新版本的机器运行 `python3 tests/share.py 发布目录 已从其他渠道核对的合集摘要`。这个检查针对同时包含合集 ZIP、各独立安装包和外层校验清单的完整目录。它逐项比对目录与合集里的文件，拒绝丢失、额外或同名文件，不解压或运行成品。若只下载了一个安装包，请直接对照它的 SHA-256。
 
-`tests/release.py` 会校对跨端版本、图标、许可、应用资源和源码，试解压成品并检查是否误带本机信息。`distribute.py` 只在 `dist/share/` 不存在时创建新目录。需要再次运行时，先将原有目录移到别处。它生成逐文件清单、起始页、安装包、源代码和 `Heliu-1.3.0.zip`。合集内含逐文件清单，合集自身的 SHA-256 在外层另存。公开分发时，使用独立可信渠道核对发布者和摘要。
+`tests/release.py` 会校对跨端版本、图标、许可、应用资源和源码，试解压成品并检查是否误带本机信息。`distribute.py` 只在 `dist/share/` 不存在时创建新目录。需要再次运行时，先将原有目录移到别处。它生成逐文件清单、起始页、安装包、源代码和 `Heliu-1.4.0.zip`。合集内含逐文件清单，合集自身的 SHA-256 在外层另存。公开分发时，使用独立可信渠道核对发布者和摘要。
 
 ### 发布前的隐私检查
 

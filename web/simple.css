@@ -1,0 +1,106 @@
+/* Shared layout and interaction rules for the browser and native shells. */
+:root{--muted:#596963;--elev:0 10px 32px #10221a21}
+:root[data-theme=dark]{--muted:#abbdb5;--elev:0 10px 32px #0004}
+:where(.work,.room-list,.modalcontent,.messages,.welcome,.host-home,.login,.details,.filelist,.article,.history,textarea){scrollbar-gutter:stable}
+svg.lucide{stroke-width:1.85}
+button svg.lucide,summary svg.lucide,.with-icon svg.lucide,.card-status svg.lucide,.pill svg.lucide,.person svg.lucide{width:16px;height:16px;stroke-width:1.85}
+.icon>svg.lucide,.bot-send>svg.lucide,.mobile-nav button svg.lucide,.mobile-nav button[aria-pressed=true] svg.lucide{width:19px;height:19px;stroke-width:1.85}
+.avatar svg.lucide{width:56%;height:56%;stroke-width:1.85}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=checkbox][role=switch]{appearance:none;display:block;position:relative;cursor:pointer;flex:none;background:var(--muted);border:0;padding:3px;width:42px;height:25px;margin:0;border-radius:20px}
+input[type=checkbox][role=switch]:before{content:"";display:block;width:19px;height:19px;border-radius:50%;background:white;transition:transform .14s}
+input[type=checkbox][role=switch]:checked{background:#14765f}
+input[type=checkbox][role=switch]:checked:before{transform:translateX(17px)}
+input[type=checkbox][role=switch]:disabled{opacity:.55;cursor:not-allowed}
+.check:has(input[role=switch]){min-height:42px;cursor:pointer}
+.doc-checkbox{display:inline-flex;vertical-align:middle;margin-right:4px}
+.doc-table :is(td,th).amount{text-align:right;font-variant-numeric:tabular-nums}
+.workspace .desk,.work,.barhead,.overview,.task,.chat,.work-inner{background:var(--surface)}
+.barhead .host-label{border:none;background:var(--rail);color:var(--sub)}
+.with-bot .room-item .grow>div{gap:5px}
+.unread{background:var(--blue)}
+.roster-total{display:none}
+.back-bot .unread:before{content:attr(data-badge)}
+.with-bot .room-item .grow>div .grow+span:not(.unread){display:none}
+@media(min-width:1350px){.with-bot .room-item .grow>div .grow+span:not(.unread){display:inline}}
+.with-bot .need-help{margin-top:6px;border-color:transparent}
+.with-bot .need-help.normal{background:none}
+.room-item,.assistant-link{min-width:0}
+.room-list .room-item .grow span:last-child{white-space:nowrap}
+.sidebar .machine-icon{border:none;background:none}
+.work-inner{max-width:890px}
+.progressbox{border:none;background:var(--rail);border-radius:12px}
+.bar{height:5px}
+.prog-top{gap:10px}
+.stages>div span{border:0}
+.stages>.passed span{background:var(--surface);color:var(--green)}
+.empty,.login>section,.welcome .compose,.release-card,.filelist,.testlog,.layer button,.member-card,.member-row,.overview-row,.host-row,.planrow,.task,.share-state,.queue-entry{border:0;box-shadow:none}
+:is(.task,.member-row,.member-card,.overview-row,.planrow,.testlog,.host-row,.share-state,.queue-entry){border-radius:10px;background:var(--rail)}
+.task:is(:hover,:focus-visible),.layer button:hover,.overview-row:hover{background:var(--hover)}
+.task strong,.member-line strong{font-size:14px}
+.task .taskbody{color:var(--sub)}
+.member-card,.member-row,.queue-entry{padding:16px}
+.member-card .model-fields,.member-row .model-fields{border:0}
+.releases .release-card{padding:0}
+.detail-grid span{min-width:0;overflow-wrap:anywhere}
+.detail-grid small{display:block;margin-top:5px}
+.filelist{border-radius:0}
+.board,.results,.history{min-width:0}
+.login>section,.host-window{box-shadow:none}
+.login>section{border-radius:16px}
+.with-bot .barhead .crumb-room{max-width:34%;min-width:0}
+@media(max-width:830px){
+  .barhead{gap:5px;height:54px;padding:0 10px}
+  .barhead .icon,.sheet>header .icon,.sidebar .icon{min-width:39px;min-height:40px}
+  .barhead .overview-trigger{min-width:36px;min-height:40px;border:0;background:none}
+  .barhead .roster{min-height:40px}
+  .barhead .roster :is(.avatar,.roster-more){display:none}
+  .barhead .roster .roster-total{display:inline-flex;gap:5px;align-items:center;color:var(--sub);font-size:14px}
+  .roster-total:after{content:attr(data-total)}
+  .with-bot:not(.bot-home) .barhead .overview-trigger{display:none}
+  .with-bot:not(.bot-home) .barhead .hamburger{display:none}
+  .with-bot:not(.bot-home) .barhead .host-label{display:none}
+  .with-bot .barhead .crumb-room{display:block;flex:1;max-width:none;font-size:14px}
+  .with-bot .barhead .crumb-room+.grow{display:none}
+  .work-inner{padding:16px}
+  .with-bot .headline h1{display:none}
+  .with-bot .headline{float:right;margin-left:6px}
+  .with-bot .goal-line{margin-top:0;max-width:none;min-height:28px}
+  .with-bot .goal-line span{display:-webkit-box;white-space:normal;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .with-bot .progressbox{clear:both}
+  .progressbox{margin-top:12px;padding:14px}
+  .progressval{font-size:28px}
+  .progressval small{font-size:16px}
+  .progress-number{gap:12px}
+  .estimate b{font-size:16px}
+  .stages{display:none}
+  .progressbox .bar{margin:12px 0 0}
+  .mobile-nav button{gap:3px}
+  .work-inner:has(.gate) .working{display:none}
+  .task .taskbody{display:none}
+  .task,.member-row,.overview-row{padding:14px}
+  .roster+.act{margin-left:0}
+  .sheet>header h2{font-size:16px}
+  .barhead .act{min-height:38px;gap:5px}
+  .footnav button{min-height:40px}
+  .sidebar .section-label{margin-top:14px}
+  .bot-home .barhead .host-label{max-width:35vw}
+}
+@media(max-width:380px){
+  .with-bot .barhead .roster{display:none}
+  .with-bot .barhead .act{min-height:36px;padding:6px}
+  .work-inner{padding:13px}
+  .progressbox{padding:12px}
+  .prog-top{gap:4px}
+  .estimate b{font-size:14px}
+  .progress-number{gap:8px}
+  .proghint strong{font-size:13px}
+  .proghint span{font-size:12px}
+  .sidebar .footnav{padding:4px 0}
+}
+@media(max-height:550px){
+  .sidebar{overflow-y:auto;scrollbar-gutter:stable}
+  .sidebar .room-list{min-height:90px}
+  .sidebar .footnav button{min-height:34px}
+  .sidebar .assistant-link{margin-top:6px}
+}

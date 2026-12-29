@@ -1,3 +1,5 @@
+import {money,moneyColumn} from './format.ts'
+import {Square,SquareCheck} from 'lucide-react'
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { marked } from 'marked'
@@ -23,7 +25,7 @@ function render(tokens:Token[],depth=0):ReactNode {
         return <List key={i} start={v.ordered?Number(v.start):undefined}>{v.items.map((item:{tokens:Token[];task:boolean;checked?:boolean},index:number)=>
           <li key={index}>{child(item.tokens)}</li>)}</List>
       }
-      case 'checkbox':return <span key={i}>{v.checked?'☑ ':'☐ '}</span>
+      case 'checkbox':return <span className="doc-checkbox" key={i}>{v.checked?<SquareCheck aria-label="已选" size={16}/>:<Square aria-label="未选" size={16}/>}</span>
       case 'strong':return <strong key={i}>{child(v.tokens)}</strong>
       case 'em':return <em key={i}>{child(v.tokens)}</em>
       case 'del':return <del key={i}>{child(v.tokens)}</del>
@@ -33,7 +35,12 @@ function render(tokens:Token[],depth=0):ReactNode {
       case 'link':return <span key={i} className="doc-link">{child(v.tokens)} <small>({v.href})</small></span>
       case 'image':return <span className="doc-link" key={i}>[图片 · {v.text||'未命名'}] <small>{v.href}</small></span>
       case 'table':{
-        const cells=(row:{tokens:Token[]}[],head=false)=>row.map((cell,index)=>head?<th key={index}>{child(cell.tokens)}</th>:<td key={index}>{child(cell.tokens)}</td>)
+        const amounts=v.header.map((h:{text:string})=>moneyColumn(h.text))
+        const cells=(row:{tokens:Token[];text?:string}[],head=false)=>row.map((cell,index)=>{
+          const Item=head?'th':'td'
+          const plain=amounts[index]&&!head&&cell.tokens.length===1&&cell.tokens[0].type==='text'&&typeof cell.text==='string'
+          return <Item key={index} className={amounts[index]?'amount':undefined}>{plain?money(cell.text!):child(cell.tokens)}</Item>
+        })
         return <div key={i} className="doc-table"><table><thead><tr>{cells(v.header,true)}</tr></thead>
           <tbody>{v.rows.map((row:{tokens:Token[]}[],idx:number)=><tr key={idx}>{cells(row)}</tr>)}</tbody></table></div>
       }

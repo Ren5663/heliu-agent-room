@@ -10,6 +10,7 @@ export function following(tx:Tx,body:unknown) {
   insist(r.cycle<100,'协作室已达到 100 期，请从交付物另开一群')
   r.goal=str(body,'任务目标',12000)
   r.cycle++
+  if(r.assistant){delete r.assistant.audit;delete r.assistant.report}
   r.cycleStartedAt=Date.now()
   delete r.finishedAt
   r.original={...r.files}

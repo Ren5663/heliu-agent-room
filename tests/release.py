@@ -24,7 +24,7 @@ assert json.loads((dist/'desktop/package.json').read_text())['version']==version
 assert 'VIProductVersion ${VERSION}.0' in Path('clients/windows/installer.nsi').read_text()
 assert f'Heliu-{version}.zip' in Path('scripts/distribute.py').read_text()
 assert version in Path('scripts/start.html').read_text()
-assert len({p.name for p in (base/'docs').glob('*.md')})==10
+assert len({p.name for p in (base/'docs').glob('*.md')})==11
 assert set(p.name for p in out.glob('Heliu-*') if not p.name.endswith('.idsig')) == {
    'Heliu-Android.apk','Heliu-iOS-Xcode.zip',
    *('Heliu-'+target+'-'+arch+'.zip' for target in ('macOS','Windows') for arch in ('arm64','x64')),
@@ -201,7 +201,7 @@ assert b'window.HELIU_SAMPLES=' in preview and b'window.HELIU_EXAMPLE_SETUP=' in
 check_content('preview',preview)
 manual=(dist/'Heliu-Guide.html').read_bytes()
 assert b"default-src 'none'" in manual and b'<script' not in manual.lower()
-assert manual.count(b'<article id=')==11 and manual.count(b'data:image/png;base64,')>=13
+assert manual.count(b'<article id=')==12 and manual.count(b'data:image/png;base64,')>=20
 assert version.encode() in manual
 check_content('manual',manual)
 for path in ('desktop','desktop-home','desktop-login','desktop-settings','mobile-install','pair-phone','w390'):

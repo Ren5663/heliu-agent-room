@@ -87,7 +87,7 @@ try{
   await button('扫一扫').click()
   await p.locator('.peer strong').waitFor()
   await button('配对并连接').click()
-  await p.locator('.welcome').waitFor()
+  await p.locator('.bot-hello').waitFor()
   assert.equal(events.filter(v=>v==='session').length,1)
   assert.equal(await p.getByText('在这台电脑上运行').count(),0)
   stage='begin demo'

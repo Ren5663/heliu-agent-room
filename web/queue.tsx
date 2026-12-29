@@ -61,7 +61,7 @@ export function Queue({r,readonly,locked,action,close}:{r:Room;readonly:boolean;
         if(await send(id?'edit':'add',id,{body,auto:idle&&!list.length?false:auto}))reset()
       }}>
         <label>{id?'编辑排队任务':'安排下一项任务'}<textarea rows={3} ref={field} placeholder="填写下一项任务的目标和验收条件…" value={body} onChange={e=>draft(e.target.value)} maxLength={12000}/></label>
-        {(!idle||list.length>0)&&<label className="check"><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/>前一项交付后自动接续</label>}
+        {(!idle||list.length>0)&&<label className="check"><input type="checkbox" role="switch" checked={auto} onChange={e=>setAuto(e.target.checked)}/>前一项交付后自动接续</label>}
         <p className="hint">每项开始时重新分配 {r.initialLimits?.maxTurns??r.options.maxTurns} 个模型回合的预算，会消耗对应账号额度。暂停或验收未通过时不会接续。</p>
         <div className="flex end">
           {id&&<button type="button" className="outline" onClick={reset}>放弃编辑</button>}

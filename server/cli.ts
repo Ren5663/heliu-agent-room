@@ -17,9 +17,11 @@ function form(properties:Record<string,object>){
 const choice=(...values:string[])=>({type:'string',enum:values})
 const card=form({id:string,title:string,brief:string,owner:string,category:choice(...Object.keys(skillNames)),reason:string,acceptance:string,paths:strings,deps:strings})
 const edit=form({path:string,op:choice('write','replace','delete'),find:string,content:string})
-export function schema(role:Role):object {
+export function schema(role:Role|'intake'):object {
   const base={message:string}
   switch(role) {
+    case 'intake':return form({...base,action:choice('reply','clarify','dispatch','progress'),seats:choice('2','3','4','fixed'),title:string,space:string,
+      category:choice(...Object.keys(skillNames)),leader:string})
     case 'draft':return form({...base,route:choice('single','team','inspect'),read:strings,tasks:{type:'array',items:card}})
     case 'triage':return form({...base,action:choice('respond','apply','replan','block')})
     case 'mediate':return form({...base,action:choice('continue','assign','block'),to:string})
@@ -37,8 +39,9 @@ export interface Output {
 export interface Invocation extends Execution {
   agent:Member
   prompt:string
-  kind:Role
+  kind:Role|'intake'
   session?:{dir:string;thread?:string}
+  workspace?:string
 }
 function diagnosis(reason:string, code:number|null) {
   const txt=redact(reason)
@@ -113,7 +116,7 @@ export function selectionFlags(agent:Pick<Member,'model'|'effort'>){
 export async function invoke(input:Invocation):Promise<Output> {
   const {agent,prompt,kind}=input
   const sticky=input.session
-  const dir=sticky?{dir:sticky.dir,clean:()=>{}}:tempDir()
+  const dir=sticky?{dir:sticky.dir,clean:()=>{}}:tempDir(input.workspace)
   if(sticky)mkdirSync(dir.dir,{recursive:true,mode:0o700})
   const schemaPath=join(dir.dir,'response.json')
   try{

@@ -1,3 +1,4 @@
+import {attachText} from './attachments.ts'
 import type {Drafts,DraftMode as Draft} from './drafts.ts'
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, AtSign, Paperclip, Target, Crown, BadgeCheck, CircleCheck, CircleHelp, Filter, History, MessageCircle, MessagesSquare, Search, Users, X } from 'lucide-react'
@@ -79,15 +80,7 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
     if(!chosen?.length)return
     issue('');load(true)
     try{
-      const all=[...files]
-      let bytes=all.reduce((n,f)=>n+new Blob([f.content]).size,0)
-      for(const file of chosen){
-        if(file.size>384*1024||bytes+file.size>1024*1024||all.length>=12)throw new Error('最多补充 12 份文本，单份 ≤ 384 KiB，总计 ≤ 1 MiB。')
-        if(all.some(f=>f.path===file.name))throw new Error('请勿重复添加 '+file.name)
-        const content=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
-        if(content.includes('\0'))throw new Error('附件仅支持 UTF-8 文本')
-        all.push({path:file.name,content});bytes+=file.size
-      }
+      const all=await attachText(files,chosen)
       const current=drafts.current(r.id)
       if(current.files!==files)throw new Error('附件已变化，请重新选择。')
       edit({files:all,origin:current.origin??{...here,next:false}})

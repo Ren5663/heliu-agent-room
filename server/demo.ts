@@ -50,6 +50,7 @@ export const toCelsius = value => (number(value) - 32) * 5 / 9
       return {data:{decision:'pass',message:c?.id==='T1'?'公式与异常类型都符合约定，可以进入集成。':c?.id==='T2'?'四组边界用例齐全，覆盖了双方约定的异常类型。':'文档中的导出名、数值和命令与实际文件一致。'}}
     }
     case 'audit':return {data:{decision:'pass',message:`模块、测试与使用说明已交付。${r.checks.at(-1)?.tests?'隔离环境的四个用例全部通过。':'本次只完成了静态和人工规则检查。'}下载文件后可用 node --test 复现。`}}
+    case 'report':return message('演示已完成。转换模块、测试和使用说明已放在交付物中。下载后可运行 node --test 复现。')
     default: throw new Error('未知的演示回合')
   }
 }

@@ -34,7 +34,7 @@ export function remainingTurns(r:Room){
   if(r.phase==='done'||r.status==='finished'||r.status==='cancelled')return 0
   const inFlight=r.active.filter(j=>j.kind!=='check').length
   const replies=r.questions.filter(q=>!q.answer).length+(r.inbox?.filter(i=>i.state==='queued').length??0)
-  let turns=1 // final audit
+  let turns=r.assistant?(r.assistant.audit?1:2):1 // final audit, then the assigned leader reports
   if(r.phase==='draft'||r.phase==='discuss'||r.phase==='plan'){
     const spent=(r.previousProposals?.length??0)*r.team.length
     if(r.phase==='plan')turns+=3

@@ -1,3 +1,4 @@
+import {stamp} from './format.ts'
 import {createContext,useContext,useEffect,useRef,useState} from 'react'
 import type {ReactNode} from 'react'
 import {ArrowDownToLine,ArrowUpRight,Check,ChevronRight,Clock3,FolderOpen,LoaderCircle,RefreshCw,ShieldCheck,X} from 'lucide-react'
@@ -258,7 +259,7 @@ function UpdateCenter({directory:d,children}:{directory:HostDirectory;children:R
             else announce(false)
           }}/></label>
           <p>每 12 小时检查一次 GitHub 公开清单。下载和安装都由你确认。</p>
-          {!!settings?.last&&<small>上次成功检查　{new Date(settings.last).toLocaleString('zh-CN')}</small>}
+          {!!settings?.last&&<small>上次成功检查　{stamp(settings.last)}</small>}
         </div>
         {remote&&<div className="release-prefs"><b>所连主机 · v{server}</b><p>{offer&&newer(offer.version,server)?'主机可升级至 v'+offer.version+'。':''}本次更新只影响这台设备，主机可由管理员单独升级。</p></div>}
       </div>

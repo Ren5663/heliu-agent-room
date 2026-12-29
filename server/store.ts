@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { EventEmitter } from 'node:events'
+import {observe} from './conversation.ts'
 import { summarize } from '../shared/types.ts'
 import type { Note, Message, Room, Summary } from '../shared/types.ts'
 import { hash, insist, ClientError } from './validate.ts'
@@ -40,6 +41,12 @@ export class Store {
       CREATE TABLE IF NOT EXISTS requests(key TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, response TEXT NOT NULL, at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS past(room TEXT NOT NULL REFERENCES rooms(id), cycle INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(room,cycle));
       CREATE TABLE IF NOT EXISTS teams(id TEXT PRIMARY KEY, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS assistant_profile(id INTEGER PRIMARY KEY CHECK(id=1), rev INTEGER NOT NULL, model TEXT);
+      CREATE TABLE IF NOT EXISTS conversation(seq INTEGER PRIMARY KEY, body TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS intake(id TEXT PRIMARY KEY, state TEXT NOT NULL,
+        summary TEXT GENERATED ALWAYS AS (json_object('seq',data->'$.seq','at',data->'$.at',
+          'title',data->'$.title','planner',data->'$.planner','reason',data->'$.reason')) STORED,
+        data TEXT NOT NULL);
       PRAGMA user_version=1;
     `)
     this.events.setMaxListeners(0)
@@ -96,10 +103,16 @@ export class Store {
   }
   // User requests and room transitions share one transaction and a post-commit notification.
   #changed?:Set<string>
+  #cleanups?:Set<()=>void>
+  undoOnFailure(fn:()=>void){
+    if(!this.#cleanups)throw new Error('请在写入事务中登记临时目录')
+    this.#cleanups.add(fn)
+  }
   atomic<T>(fn:()=>T):T {
     if(this.#changed) return fn()
     this.db.exec('BEGIN IMMEDIATE')
     const changed=this.#changed=new Set<string>()
+    const cleanups=this.#cleanups=new Set<()=>void>()
     let result:T
     try {
       result=fn()
@@ -107,10 +120,15 @@ export class Store {
       this.db.exec('COMMIT')
     } catch(e) {
       this.db.exec('ROLLBACK')
+      for(const undo of cleanups)try{undo()}catch{/* Preserve the original error. */}
       throw e
-    } finally { this.#changed=undefined }
+    } finally { this.#changed=undefined;this.#cleanups=undefined }
     for(const id of changed) this.events.emit('change',id)
     return result
+  }
+  notifyAssistant(){
+    if(!this.#changed)throw new Error('请在写入事务中通知主 Bot')
+    this.#changed.add('')
   }
   once<T>(key:string,digest:string,fn:()=>T):T {
     return this.atomic(()=>{
@@ -133,6 +151,7 @@ export class Store {
         if(e.kind!=='start'&&(e.actor!=='system'||['finish','check','decision','error'].includes(e.kind)))room.posts=(room.posts??0)+1
         const event:Omit<Message,'seq'>={...e,at:Date.now(),room:room.id,cycle:room.cycle}
         this.db.prepare('INSERT INTO events(room,data) VALUES(?,?)').run(id,JSON.stringify(event))
+        observe(this,room,e)
       }
       fn({room,note,system:(body,task)=>note({kind:'system',actor:'system',body,task})})
       room.rev++

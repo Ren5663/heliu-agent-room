@@ -14,8 +14,8 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto(url.href)
- assert.equal(await page.locator('article').count(),11)
- assert.equal(await page.locator('article h1').count(),11)
+ assert.equal(await page.locator('article').count(),12)
+ assert.equal(await page.locator('article h1').count(),12)
  assert.equal(await page.locator('script,iframe,object,form,embed').count(),0)
  const report=await page.evaluate(()=>{
    const targets=Array.from(document.querySelectorAll('[id]'),n=>n.id)
@@ -25,7 +25,7 @@ try{
  })
  assert.equal(report.duplicate,0)
  assert.deepEqual(report.badLinks,[])
- assert(report.images>=13)
+ assert(report.images>=20)
  assert.equal(report.badImages,0)
  mkdirSync('.tmp/screens',{recursive:true})
  for(const width of [1440,1024,768,390,320]){

@@ -106,11 +106,17 @@ public final class AndroidCheck implements Network.Callback {
         String second=book.selected().id;
         send("local/select",new JSONObject().put("id",first),200);
         send("rooms",new JSONObject(),409);
+        send("assistant",new JSONObject().put("text","过期主机"),409);
         check(directory().getString("active").equals(first));
         send("local/rename",new JSONObject().put("id",first).put("name","工作 Mac"),200);
         send("local/forget",new JSONObject().put("id",second),200);
         check(new HostBook(m).selected().name.equals("工作 Mac"));
         for(String p:Arrays.asList("devices","link","local/share","local/cli","stop","../info","https://invalid","local/stop"))send(p,new JSONObject(),400);
+        for(String path:Arrays.asList("assistant?after=-1","assistant?before=2&after=1","assistant?after=1234567890123456","assistant/other")){
+            send(path,null,400);
+            send(path,new JSONObject(),400);
+        }
+        send("assistant?before=15",new JSONObject(),400);
         network.stop();
         System.out.println("Android JVM · QR, negative vectors, old credential migration, switching, stale writes, storage failure, revoke policy passed");
         if(argv.length>1){
@@ -134,6 +140,8 @@ public final class AndroidCheck implements Network.Callback {
             send("info",null,200);check(new JSONObject(text).getBoolean("viewer"));
             send("rooms",new JSONObject(),403);
             send("rooms",null,200);
+            for(String path:Arrays.asList("assistant","assistant?before=15","assistant?after=3"))send(path,null,403);
+            send("assistant",new JSONObject().put("text","只读"),403);
             send("local/forget",new JSONObject().put("id",host).put("revoke",true),200);
             check(directory().getJSONArray("hosts").length()==0);
             n.stop();

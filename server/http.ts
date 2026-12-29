@@ -23,6 +23,8 @@ import type {installTool} from './installer.ts'
 import { Devices, tailAddress, tailRange } from './devices.ts'
 import { pairCode } from './pair.ts'
 import { privateDir } from './maintenance.ts'
+import {feed} from './conversation.ts'
+import {readProfile} from './dispatch.ts'
 import { listTeams,changeTeam } from './teams.ts'
 
 const random=()=>randomBytes(32).toString('base64url')
@@ -172,10 +174,11 @@ export async function startServer(cfg:ServiceConfig) {
       if(method==='POST')return json(res,{revoked:devices.drop(str((await body(req)).id,'设备 ID',60))})
     }
     if(method!=='GET')insist(!device?.viewer,'此设备仅可查看',403)
-    const currentInfo=()=>({...info,now:Date.now(),tailscale:!!sharing,viewer:!!device?.viewer,
+    const currentInfo=()=>({...info,assistant:!device?.viewer&&info?.assistant!==false,now:Date.now(),tailscale:!!sharing,viewer:!!device?.viewer,
       hostKind:process.platform==='win32'?'Windows':process.platform==='darwin'?'macOS':'Linux',
       setup:device&&!device.viewer?assisted?.view(String(device.id)):undefined,
       deviceExpires:device?.expires,endpoint:remote?host:undefined,certificate:binding?.tls.fingerprint,
+      assistantProfile:device?.viewer||info?.assistant===false?undefined:readProfile(store),
       presets:device?.viewer?undefined:listTeams(store)})
     if(method==='GET') {
       if(path==='/api/sync'){
@@ -198,6 +201,13 @@ export async function startServer(cfg:ServiceConfig) {
       }
       if(path==='/api/info')return json(res,currentInfo())
       if(path==='/api/rooms')return json(res,store.list())
+      if(path==='/api/assistant'){
+        insist(!device?.viewer,'只读设备无法访问个人助理',403)
+        const key=url.searchParams.has('before')?'before':'after'
+        const cursor=url.searchParams.get(key)??'0'
+        insist(/^[0-9]{1,15}$/.test(cursor)&&[...url.searchParams.keys()].every(k=>k===key),'对话游标无效')
+        return json(res,feed(store,Number(cursor)*(key==='before'?-1:1)))
+      }
       if(path==='/api/events'){
         insist(clients.size<40,'打开的页面太多',429)
         res.writeHead(200,{'Content-Type':'text/event-stream','Connection':'keep-alive','X-Accel-Buffering':'no'})
@@ -258,6 +268,7 @@ export async function startServer(cfg:ServiceConfig) {
     const key=String(req.headers['idempotency-key']??'')
     let preferencesChanged=false
     const result=store.once(key,hash(path+'\n'+JSON.stringify(data)),()=>{
+      if(path==='/api/assistant')return engine.assistant(data)
       if(path==='/api/teams'){
         preferencesChanged=true
         return changeTeam(store,data,info!.cli)

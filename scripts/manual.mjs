@@ -6,13 +6,17 @@ import {basename} from 'node:path'
 import assert from 'node:assert/strict'
 
 const chapters=[
-  ['README','先选一种用法'],
+  ['README','先选一种用法'],['Assistant','把需求交给主 Bot'],
   ['Install','安装与配对'],['Agents','安装 CLI 和登录'],['Models','模型与分工'],
   ['Operations','升级、迁移与维护'],['Security','连接安全与授权'],
   ['Verification','测试和适用范围'],['Build','从源码构建'],
   ['PLAN','协作流程与计划'],['DesignNotes','产品设计依据'],['Orca','Orca 群聊入口']
 ]
 const screenshots={
+  'assistant-0':[['bot-mobile-empty','只需描述目标。点击下方的团队名称可调整分工偏好。'],['bot-settings','同一引擎可创建多个独立会话。此处为三个 Codex 会话的模拟案例。']],
+  'assistant-1':[['tour-desktop','离线示例中，三个 Codex 会话完成两项工作。主 Bot 收回报告，给出看板、文件和群聊入口。']],
+  'assistant-2':[['bot-approval','如选择先确认计划，在主 Bot 的消息下点「查看分工」。'],['bot-review','核对每项工作的责任人、复核者和验收标准。']],
+  'assistant-3':[['bot-board-live','进行中的任务会显示成员活动和估算。此处使用模拟回复。'],['bot-mobile-delivery','在交付消息下查看文件，或点「跟进」发起下一期。']],
   'readme-0':[['desktop','工作台把看板、群聊和文件放在同一间协作室，图中为离线回放。']],
   'install-1':[['desktop-home','打开桌面端，选择在本机运行、从备份恢复或连接另一台主机。']],
   'install-5':[['pair-phone','手机配对后，可在多台主机间切换。'],['w390','点任务卡查看负责人、进度和验收结果。']],
@@ -26,10 +30,10 @@ const screenshots={
 }
 if(process.env.HELIU_WINE_SHOTS==='1'){
   screenshots['agents-2'][0]=['windows-settings','Windows x64 安装版在 Wine 中运行。未检测到 CLI 时，按需选择要安装的程序。']
-  screenshots['verification-5']=[['windows-liveboard','在 Wine 中运行的 Windows x64 安装版。演示任务的看板、剩余时间估计和群聊随分工一起更新。']]
+  screenshots['verification-1']=[['windows-liveboard','在 Wine 中运行的 Windows x64 安装版。演示任务的看板、剩余时间估计和群聊随分工一起更新。']]
 }
 if(process.env.HELIU_WEBKIT_SHOTS==='1'){
-  screenshots['verification-3']=[['ios-board','WebKit 手机界面测试。每个任务只有一名负责人。'],['ios-chat','同一演示的协作群聊。原生通信接口使用测试程序模拟。']]
+  screenshots['verification-1']=[...(screenshots['verification-1']??[]),['ios-board','WebKit 手机界面测试。每个任务只有一名负责人。'],['ios-chat','同一演示的协作群聊。原生通信接口使用测试程序模拟。']]
 }
 const html=(s)=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const anchor=file=>file.toLowerCase()
@@ -44,7 +48,7 @@ function plates(id){
   if(!screenshots[id])return ''
   const dir=id==='verification-3'?'.tmp/webkit-screens/':'.tmp/screens/'
   const items=screenshots[id].map(([name,desc])=>'<figure>'+image(dir+name+'.png',desc)+'<figcaption>'+html(desc)+'</figcaption></figure>')
-  return '<div class="'+(/install-[56]|agents-3|models-3|verification-3/.test(id)?'phones':'wide')+'">'+items.join('')+'</div>'
+  return '<div class="'+(/install-[56]|assistant-[023]|agents-3|models-3|verification-3/.test(id)?'phones':'wide')+'">'+items.join('')+'</div>'
 }
 function render(name,index){
   const md=readFileSync(name==='README'?'README.md':'docs/'+name+'.md','utf8')

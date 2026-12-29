@@ -13,12 +13,20 @@ export function publicRoom(room:Room):Room {
   return copy
 }
 
+// A shared report should show the same instant on different devices. Keep
+// machine-readable event timestamps intact in the JSON export.
+export const reportTime=(at:number)=>new Date(at).toISOString().slice(0,19).replace('T',' ')
 export function report(store:Store,r:Room) {
   const who=(id:string)=>nameOf(r,id)
   // An exported report must not turn chat text into externally loaded images or raw HTML.
   const md=(s:string)=>s.replace(/[\x00-\x08\x0B-\x1F]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('[','&#91;').replaceAll(']','&#93;')
-  const out=['# '+md(r.title),'',states[r.status]+' · '+(r.engine==='demo'?'固定演示':'真实 CLI')+' · '+new Date(r.updatedAt).toISOString(),'','## 目标','',md(r.goal),'']
+  const out=['# '+md(r.title),'',states[r.status]+' · '+(r.engine==='demo'?'固定演示':'真实 CLI')+' · '+reportTime(r.updatedAt)+' UTC','','## 目标','',md(r.goal),'']
   for(const text of r.notices)out.push('> '+md(text),'')
+  if(r.assistant){
+    const a=r.assistant
+    out.push('## 主 Bot 派工','', '工作空间 · '+md(a.space.name),'',md(a.reason),'')
+    if(a.report)out.push(md(who(a.report.actor))+' 向主 Bot 汇报 · '+reportTime(a.report.at)+' UTC','')
+  }
   out.push('## 结果','',md(r.conclusion||r.gate?.reason||'尚未完成验收。'),'','## 成员','')
   out.push('第 '+r.cycle+' 期 · Leader '+md(leaderOf(r).name)+' · '+(r.routing==='single'?'一人实施，独立复核':r.cards.length?'团队分工':'规划中'),'')
   for(const m of r.team) {
@@ -53,9 +61,9 @@ export function report(store:Store,r:Room) {
   for(const c of changedFiles(r.original,r.files))out.push('- '+(!c.before?'新增':!c.after?'删除':'修改')+' '+md(c.path))
   out.push('','## 讨论与事件（UTC）','')
   for(const m of store.history(r.id)){
-    if(m.kind==='start'&&m.request&&m.cycle<=r.cycle)out.push('- '+new Date(m.at).toISOString().slice(0,19)+' '+md(who(m.actor))+' · '+md(m.body)+' · 请求 '+md(m.request.provider+' / '+requestLabel(m.request)),'')
+    if(m.kind==='start'&&m.request&&m.cycle<=r.cycle)out.push('- '+reportTime(m.at)+' '+md(who(m.actor))+' · '+md(m.body)+' · 请求 '+md(m.request.provider+' / '+requestLabel(m.request)),'')
     if(m.kind==='start'||m.cycle>r.cycle)continue
-    out.push(`**${new Date(m.at).toISOString().replace('T',' ').slice(0,19)} · ${who(m.actor)}${m.to?' → '+who(m.to):''}${m.task?' / '+m.task:''}**`,'',md(plainMessage(m.body)),'')
+    out.push(`**${reportTime(m.at)} · ${md(who(m.actor))}${m.to?' → '+md(who(m.to)):''}${m.task?' / '+m.task:''}**`,'',md(plainMessage(m.body)),'')
   }
   return out.join('\n')
 }

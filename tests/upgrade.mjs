@@ -1,4 +1,4 @@
-// Pair a 1.3 desktop with archived 1.1 or 1.2 servers, then migrate that
+// Pair a 1.4 desktop with archived 1.1 to 1.3 servers, then migrate that
 // disposable instance in place. Only the published archive hash is accepted.
 // The operator's installed server and data paths are never used.
 import {_electron as electron} from 'playwright-core'
@@ -18,7 +18,8 @@ const previous=process.env.HELIU_PREVIOUS_SERVER
 assert(previous&&process.platform==='linux'&&process.arch==='x64','Linux x64 and HELIU_PREVIOUS_SERVER are required')
 const previousVersion={
   '98d2a9f0f279d93e7871815cfaccdcb2879f961a70232debfba4a4ad8ec433fe':'1.1.0',
-  '1202ef88d479ee3dc51296466ab5bd7ccb9b5513308f092732630fb565cfb280':'1.2.0'
+  '1202ef88d479ee3dc51296466ab5bd7ccb9b5513308f092732630fb565cfb280':'1.2.0',
+  '176c8967c1fd640ed260f5a9cbef45926bb12b4d689ecc11780ad78a793926cd':'1.3.0'
 }[createHash('sha256').update(readFileSync(previous)).digest('hex')]
 assert(previousVersion,'Unexpected reference server archive')
 const legacy=previousVersion==='1.1.0'
@@ -106,19 +107,22 @@ try{
   await p.locator('.room-item').filter({hasText:'已完成'}).first().waitFor({timeout:50000})
   assert.equal(await p.locator('.task').count(),3)
   assertDemo()
-  console.log('Desktop 1.3 → disposable',previousVersion,'over private TLS · paired, CLI panels, demo delivered, no setup rights')
+  console.log('Desktop 1.4 → disposable',previousVersion,'over private TLS · paired, CLI panels, demo delivered, no setup rights')
   step='migrating the temporary host'
   first('stop')
   active=second
   second('start','--tailscale')
   const now=status()
-  assert.equal(now.version,'1.3.0')
+  assert.equal(now.version,'1.4.0')
   assert(now.cliSetup&&now.cli.claude)
   assert(JSON.parse(readFileSync(key)).fingerprint===profile.pin)
   assertDemo()
-  step='reusing earlier device token on 1.3'
+  step='reusing earlier device token on 1.4'
   await p.reload({waitUntil:'domcontentloaded'})
   await p.locator('.room-item').filter({hasText:'已完成'}).first().waitFor({timeout:18000})
+  await p.locator('.bot-hello').waitFor()
+  await p.locator('.room-item').first().click()
+  await p.locator('.task').first().waitFor()
   assert.equal(await p.locator('.task').count(),3)
   await p.locator('.host-label').click()
   await btn('运行环境').click()
@@ -126,7 +130,7 @@ try{
   assert.equal(await btn('一键安装').count(),0)
   assert.equal(await p.locator('dialog code').filter({hasText:'./room setup claude'}).count(),1)
   assert.deepEqual(errors,[])
-  console.log('Disposable',previousVersion,'→ 1.3 · host identity, paired desktop and history preserved. Setup permission not escalated.')
+  console.log('Disposable',previousVersion,'→ 1.4 · host identity, paired desktop and history preserved. Setup permission not escalated.')
 }catch(e){
   // No traces, tickets, host addresses or screenshots from private TLS tests.
   const diag=await app?.windows()[0]?.evaluate(()=>[document.body.firstElementChild?.firstElementChild?.className,document.querySelector('h1')?.innerText?.replace(/[^\u4e00-\u9fa5]/g,'')]).catch(()=>[])

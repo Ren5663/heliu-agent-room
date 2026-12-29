@@ -1,5 +1,7 @@
 import { next, start, applyTurn, create, gate, control } from './flow.ts'
-import { join } from 'node:path'
+import {roomDirectory,sessionDirectory} from './workspace.ts'
+import {plan,receive,ready,recover,outstanding} from './intake.ts'
+import type {Host} from './dispatch.ts'
 import { Store } from './store.ts'
 import { invoke } from './cli.ts'
 import type { Output, Invocation } from './cli.ts'
@@ -14,6 +16,8 @@ import { chooseRequest } from '../shared/models.ts'
 
 export interface EngineConfig {
   capabilities?:()=>Info['cli']
+  desktop?:boolean
+  intake?:(call:Invocation)=>Promise<Output>
   concurrency?:number
   demoMs?:number
   sandbox?:boolean
@@ -45,17 +49,33 @@ export class Engine {
         })
       } else if(s.status==='running')this.#queue.push(s.id)
     }
+    recover(store)
+    if(ready(store))this.#queue.push('')
     store.events.on('change',this.#change)
     this.pump()
   }
   #change=(id:string)=>{
-    if(!id)return // Configuration notification, no room to schedule.
+    if(!id){
+      for(const [key,ticket] of this.running)if(!ticket.roomId&&!outstanding(this.store,key))ticket.ctrl.abort()
+      if(ready(this.store)&&!this.#queue.includes(''))this.#queue.push('')
+      this.pump()
+      return
+    }
     const r=this.store.get(id)
     for(const [key,ticket] of this.running) {
       if(ticket.roomId===id&&!r.active.some(j=>j.id===key))ticket.ctrl.abort()
     }
     if(r.status==='running'&&!this.#queue.includes(id))this.#queue.push(id)
     this.pump()
+  }
+  #host=():Host=>{
+    const cli=this.config.capabilities?.()
+    insist(cli,'主 Bot 需要主机提供 CLI 目录',409)
+    return {cli,desktop:this.config.desktop,sandbox:!!this.config.sandbox}
+  }
+  assistant(data:Record<string,unknown>){
+    insist(!this.closed,'服务正在停止',503)
+    return receive(this.store,this.#host(),data,(id,cmd)=>this.control(id,cmd))
   }
   create(data:unknown) {
     insist(!this.closed,'服务正在停止',503)
@@ -86,6 +106,21 @@ export class Engine {
     while(left>0&&this.#queue.length&&this.running.size<this.concurrency){
       left--
       const id=this.#queue.shift()!
+      if(!id){
+        const key=ready(this.store)
+        if(!key)continue
+        // One coordinator at a time, sharing the host's worker limit with rooms.
+        if([...this.running.values()].some(t=>!t.roomId)){this.#queue.push('');continue}
+        const ctrl=new AbortController()
+        const ticket:Ticket={roomId:'',ctrl,promise:Promise.resolve()}
+        this.running.set(key,ticket)
+        const call=this.config.intake??(this.config.invoke?async()=>{throw new Error('没有提供主 Bot 模拟响应')}:invoke)
+        ticket.promise=plan(this.store,key,this.#host,call,ctrl.signal)
+          .catch(e=>console.error('无法处理主 Bot 请求',redact(String(e)).slice(0,100)))
+          .finally(()=>{this.running.delete(key);this.pump()})
+        left=this.#queue.length
+        continue
+      }
       // Pausing or replanning invalidates a turn before its process group has exited.
       // Wait for cleanup before reusing any of the room's CLI session directories.
       if([...this.running.values()].some(t=>t.roomId===id&&t.ctrl.signal.aborted)){
@@ -150,6 +185,7 @@ export class Engine {
     }
     const current=()=>!signal.aborted&&!this.closed&&s.get(id).active.some(a=>a.id===run.id)
     try {
+      const workspace=snapshot.assistant?roomDirectory(s.dir,snapshot):undefined
       if(run.kind==='check'){
         const checkRoom=snapshot.engine==='demo'&&this.config.sandbox===false?{...snapshot,options:{...snapshot.options,check:'static' as const}}:snapshot
         output={data:await (this.config.verify??verify)(s,checkRoom,exec)}
@@ -159,17 +195,24 @@ export class Engine {
         const agent=run.request?{...actor,model:run.request.model,effort:run.request.effort}:actor
         const prompt=promptFor(s,snapshot,run,agent)
         const record=snapshot.sessions[agent.id]
-        const session=snapshot.options.sessions==='thread'?{dir:join(s.dir,'sessions',record.id),thread:record.external}:undefined
-        output=await (this.config.invoke??invoke)({...exec,prompt,kind:run.kind,agent,session},snapshot,run)
+        const session=snapshot.options.sessions==='thread'?{dir:sessionDirectory(s.dir,snapshot,record.id),thread:record.external}:undefined
+        output=await (this.config.invoke??invoke)({...exec,prompt,kind:run.kind,agent,session,workspace},snapshot,run)
       }
       if(!current())return
       s.update(id,tx=>{
+        if(output?.thread&&tx.room.options.sessions==='thread'){
+          const actor=tx.room.sessions[run.actor]
+          insist(actor&&(!actor.external||actor.external===output.thread)&&
+            !Object.entries(tx.room.sessions).some(([k,v])=>k!==run.actor&&v.provider===actor.provider&&v.external===output!.thread),
+            '收到重复或不匹配的 CLI 会话标识，已拒绝合并。')
+        }
         settle(tx.room)
         delete tx.room.failures[run.key]
         applyTurn(s,tx,run,snapshot.files,output!.data)
       })
     } catch(error) {
       if(!current())return
+      if(output?.thread)output={...output,thread:undefined}
       s.update(id,tx=>{
         const r=tx.room
         settle(r)
@@ -191,7 +234,8 @@ export class Engine {
     for(const t of tickets)t.ctrl.abort()
     await Promise.allSettled(tickets.map(t=>t.promise))
     // Graceful stop: retry only uncommitted work on the next startup, after confirmed process exit.
-    for(const id of new Set(tickets.map(t=>t.roomId))){
+    if(tickets.some(t=>!t.roomId))recover(this.store)
+    for(const id of new Set(tickets.map(t=>t.roomId).filter(Boolean))){
       const r=this.store.get(id)
       if(r.active.length&&!r.active.some(j=>j.pid&&alive(j.pid)))this.store.update(id,tx=>{
         tx.room.active=[]

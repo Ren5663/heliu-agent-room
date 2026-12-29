@@ -1,11 +1,11 @@
 import {forecast} from './progress.ts'
 
-export const roomVersion='1.3.0'
+export const roomVersion='1.4.0'
 export type Provider = 'codex' | 'antigravity' | 'claude'
 export const providerIds=['codex','antigravity','claude'] as const
 export const binaries={codex:'codex',antigravity:'agy',claude:'claude'} as const
 export type Engine = 'live' | 'demo'
-export type Role = 'draft' | 'discuss' | 'plan' | 'work' | 'review' | 'check' | 'audit' | 'answer' | 'triage' | 'mediate'
+export type Role = 'draft' | 'discuss' | 'plan' | 'work' | 'review' | 'check' | 'audit' | 'answer' | 'triage' | 'mediate' | 'report'
 export type Phase = 'draft' | 'discuss' | 'plan' | 'work' | 'check' | 'audit' | 'done'
 export type Status = 'running' | 'paused' | 'waiting' | 'cancelled' | 'finished'
 export type CheckMode = 'auto' | 'node' | 'python' | 'static'
@@ -172,6 +172,7 @@ export interface CheckResult {
   revision: number
 }
 export interface Room extends Setup {
+  assistant?:import('./assistant.ts').Assignment
   id: string
   createdAt: number
   cycleStartedAt?: number
@@ -227,6 +228,9 @@ export interface Message {
 export type Note = Pick<Message,'kind'|'actor'|'body'> & Partial<Pick<Message,'task'|'to'|'link'|'run'|'request'>>
 export interface Summary extends Pick<Room,'id'|'title'|'rev'|'cycle'|'status'|'phase'|'engine'|'updatedAt'|'archived'> {
   posts?: number
+  reporting?:boolean
+  space?:import('./assistant.ts').Space
+  leader?:string
   count: number
   done: number
   busy: number
@@ -249,6 +253,8 @@ export interface Capability {
   catalogNote?:string
 }
 export interface Info {
+  assistant?:boolean
+  assistantProfile?:import('./assistant.ts').AssistantProfile
   cliSetup?:boolean
   setup?:import('./hosts.ts').SetupAccess
   hostKind?:'Windows'|'macOS'|'Linux'
@@ -270,7 +276,7 @@ export const teamDefault: Member[] = [
   { id: 'a2', name: 'Antigravity', provider: 'antigravity', role: '界面实现、边界测试与独立复核', model: '', strengths:['ui','test','docs'] }
 ]
 export const agentChoices:Member[]=[...teamDefault,
-  {id:'a3', name:'Claude Code',provider:'claude',role:'审查边界、梳理方案与补齐文档',model:'',strengths:['test','analysis','docs']}]
+  {id:'a3', name:'Claude',provider:'claude',role:'审查边界、梳理方案与补齐文档',model:'',strengths:['test','analysis','docs']}]
 export function leaderOf(r:Pick<Setup,'team'|'leader'>) {return r.team.find(a=>a.id===r.leader)??r.team[0]}
 export function availableTeam(cli:Info['cli']):Member[]{
   const signed=agentChoices.filter(a=>cli[a.provider]?.signedIn)
@@ -285,16 +291,21 @@ export function membersByRole(r:Pick<Setup,'team'|'leader'>) {
   return [lead,...r.team.filter(m=>m.id!==lead.id)]
 }
 export const defaults: Options = {dispatch:'auto',discussionRounds:1,sessions:'thread',check: 'auto', askPlan: false, maxTurns: 48, maxRepairs: 4, parallel: 2, timeoutSec: 300}
-export const roles: Record<Role,string> = {draft:'判断任务范围', discuss:'讨论分工', plan:'整理计划', work:'执行任务', review:'独立复核', check:'运行验收', audit:'最终复核', answer:'回复问题',triage:'处理新要求',mediate:'Leader 协调分歧'}
+export const roles: Record<Role,string> = {draft:'判断任务范围', discuss:'讨论分工', plan:'整理计划', work:'执行任务', review:'独立复核', check:'运行验收', audit:'最终复核', answer:'回复问题',triage:'处理新要求',mediate:'Leader 协调分歧',report:'Leader 汇报交付'}
 export const phases: Record<Phase,string> = {draft:'提出方案', discuss:'讨论分工', plan:'形成计划', work:'协作实施', check:'自动验收', audit:'最终复核', done:'已交付'}
 export const states: Record<Status,string> = {running:'进行中', waiting:'等你处理', paused:'已暂停', finished:'已完成', cancelled:'已取消'}
 export const checkNames: Record<CheckMode,string> = {auto:'自动识别', static:'静态检查与互审', node:'Node.js 测试', python:'Python 单元测试'}
 export const providers: Record<Provider,string> = {codex:'Codex CLI', antigravity:'Antigravity CLI',claude:'Claude Code CLI'}
 export const demoGoal = '开发一个温度换算模块，支持摄氏、华氏双向转换。拒绝无效输入，交付边界测试和使用文档。'
 export function nameOf(r: Pick<Room,'team'>, id: string) {
-  return id === 'user' ? '我' : id === 'system' ? '合流' : r.team.find(a=>a.id===id)?.name ?? id
+  return id === 'user' ? '我' : id === 'system' ? '合流' : id === 'assistant' ? '主 Bot' : r.team.find(a=>a.id===id)?.name ?? id
 }
 export function isTerminal(r: Pick<Room,'status'>) { return ['finished','cancelled'].includes(r.status) }
+export function summaryState(r:Summary){
+  if(r.status!=='running')return states[r.status]
+  if(r.phase==='done')return '回复追问'
+  return r.reporting?'Leader 汇报':phases[r.phase]
+}
 export function summarize(r: Room): Summary {
   const {id,title,rev,cycle,status,phase,engine,updatedAt,archived} = r
   const {percent,left,done}=forecast(r,updatedAt)
@@ -303,7 +314,7 @@ export function summarize(r: Room): Summary {
   const g=r.gate
   const attention=status==='waiting'&&g?{type:g.type,at:g.at??updatedAt,reason:g.reason.length>160?g.reason.slice(0,159)+'…':g.reason,
     task:g.task,actor:g.actor?nameOf(r,g.actor):undefined}:undefined
-  return {id,title,rev,cycle,status,phase,engine,updatedAt,archived,posts:r.posts??0,count:r.cards.length,done,busy:r.active.length,progress,attention}
+  return {id,title,rev,cycle,status,phase,engine,updatedAt,archived,...(r.assistant?{space:r.assistant.space,leader:leaderOf(r).name,reporting:!!r.assistant.audit&&r.phase==='audit'}:{}),posts:r.posts??0,count:r.cards.length,done,busy:r.active.length,progress,attention}
 }
 export function unresolved(r: Room, c: Card) {
   return c.deps.filter(k => !r.cards.some(d=>d.id===k && d.state==='done'))

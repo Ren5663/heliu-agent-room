@@ -16,7 +16,7 @@ import './hosts.css'
 import {Updates,UpdateButton,UpdateDot} from './updates.tsx'
 
 type Tab='list'|'environment'|'share'|'pair'
-const stamp=(ms:number)=>new Date(ms).toLocaleDateString('zh-CN',{month:'short',day:'numeric'})
+import {date as stamp} from './format.ts'
 const explain=(error:unknown)=>error instanceof Error?error.message:'连接失败，请重试。'
 const say=(text:string)=>text&&<div className="warning" role="alert"><AlertCircle size={16}/>{text}</div>
 const reopen=()=>location.reload()
@@ -40,10 +40,8 @@ export function HostLabel({d,open}:{d:HostDirectory;open:()=>void}){
 
 function Illustration(){
   return <div className="host-art" aria-hidden>
-    <div className="orbits"><span/><span/><span/></div>
     <svg viewBox="0 0 320 210" fill="none">
       <path d="M82 50 H145 Q161 50 161 66 V116 M238 62 H177 Q161 62 161 78 M162 145 V166 Q162 182 178 182 H254" stroke="#7fdab5" strokeWidth="1.7" strokeDasharray="4 5" strokeLinecap="round"/>
-      <circle cx="161" cy="88" r="3.4" fill="#aff6d3"/><circle cx="209" cy="182" r="3.4" fill="#aff6d3"/>
     </svg>
     <span className="host-node n-cloud"><Server size={24}/></span>
     <span className="host-node n-screen"><Laptop size={28}/></span>
@@ -75,7 +73,7 @@ function HostList({d,busy,act,guard,pair,canReturn}:{d:HostDirectory;busy:boolea
       if(await act('local/rename',{id:settings.id,name:name.trim()}))configure(undefined)
     }}>保存</button></div></label>
     <div className="peer"><strong><Fingerprint size={16}/>{settings.address}</strong><code>{settings.pin}</code>
-      <small>{settings.viewer?'只读观察':'查看与控制'}{settings.expires?' · 授权到 '+new Date(settings.expires).toLocaleDateString('zh-CN'):''}</small></div>
+      <small>{settings.viewer?'只读观察':'查看与控制'}{settings.expires?' · 授权到 '+stamp(settings.expires):''}</small></div>
     {!remove?<button className="textbtn danger" onClick={()=>confirm(true)}><Trash2 size={15}/>移除这台主机</button>:<>
       <p className="hint">注销会一并撤销这台设备的授权，主机上的群聊与任务会保留。若主机离线，可仅移除本地凭据，之后在主机手动撤销。</p>
       <div className="flex wrap">{[true,false].map(revoke=><button key={String(revoke)} disabled={busy} className="outline danger" onClick={()=>{
@@ -182,7 +180,7 @@ function Share({local,busy,act,enabled}:{local:LocalState;busy:boolean;act:Run;e
           {local.ticket?<button className="outline" disabled={busy} onClick={()=>void act('local/cancel',{})}>作废现有码</button>:<small>10 分钟内有效 · 仅可使用一次</small>}
         </div>
       </div>}
-      <details className="cert-info"><summary>核对本机证书指纹</summary><code>{active.fingerprint}</code><small>有效期至 {new Date(active.until).toLocaleDateString('zh-CN')}</small></details>
+      <details className="cert-info"><summary>核对本机证书指纹</summary><code>{active.fingerprint}</code><small>有效期至 {stamp(Date.parse(active.until))}</small></details>
     </>}
     <div className="paired"><h3><Smartphone size={16}/>已授权的设备 <small>{local.devices.length}</small></h3>
       {!local.devices.length&&<p className="hint">还没有设备获得访问权限。</p>}
@@ -208,8 +206,8 @@ function LocalTools({d,busy,act,stop}:{d:HostDirectory;busy:boolean;act:Run;stop
     }}>备份本机协作室</button>
     {count!==undefined&&<p role="status" className="green">已导出 {count} 个协作室。未包含配对授权和 CLI 会话。</p>}
     <h3><Power size={16}/>后台运行</h3>
-    <label className="check"><input type="checkbox" disabled={busy} checked={!!d.resumeLocal} onChange={e=>void act('local/preferences',{resumeLocal:e.target.checked})}/>打开合流时，即使上次在看远程主机也启动本机服务</label>
-    <label className="check"><input type="checkbox" disabled={busy} checked={!!d.keepAwake} onChange={e=>void act('local/preferences',{keepAwake:e.target.checked})}/>本机运行任务或共享时，防止系统因闲置自动休眠</label>
+    <label className="check"><input type="checkbox" role="switch" disabled={busy} checked={!!d.resumeLocal} onChange={e=>void act('local/preferences',{resumeLocal:e.target.checked})}/>打开合流时，即使上次在看远程主机也启动本机服务</label>
+    <label className="check"><input type="checkbox" role="switch" disabled={busy} checked={!!d.keepAwake} onChange={e=>void act('local/preferences',{keepAwake:e.target.checked})}/>本机运行任务或共享时，防止系统因闲置自动休眠</label>
     <p className="hint">关闭窗口会保留本机服务。退出应用会停止服务，重新打开后需要手动开启共享。主动休眠、合盖或断网仍可能中断连接。</p>
     {!ask?<button className="outline danger" onClick={()=>confirm(true)}>停止本机服务</button>:
       <div className="host-confirm"><p>将断开远程设备并保留本机记录。正在执行的任务请先暂停。</p>
@@ -298,7 +296,7 @@ export function HostView({directory,info,refresh,close,update,unsent,offline,set
   if(close)return <Modal close={()=>{if(!busy)close()}} title="主机与设备">
     {tab!=='pair'&&<div className="host-tabs">
       <button aria-pressed={tab==='list'} onClick={()=>select('list')}><Server size={16}/>主机列表</button>
-      {owner&&<button aria-pressed={tab==='share'} onClick={()=>select('share')}><Smartphone size={16}/>手机共享{d.local?.share&&<i className="dot finished"/>}</button>}
+      {owner&&<button aria-pressed={tab==='share'} onClick={()=>select('share')}><Smartphone size={16}/>手机共享{d.local?.share&&<i className="dot online"/>}</button>}
       {info&&<button aria-pressed={tab==='environment'} onClick={()=>select('environment')}><Laptop size={16}/>运行环境</button>}
     </div>}
     <div className={tab==='pair'?'in-modal':'padded host-settings'}>
@@ -311,8 +309,8 @@ export function HostView({directory,info,refresh,close,update,unsent,offline,set
   return <main className="host-home">
     <section className="host-window">
       <div className="host-story"><Brand/><Illustration/><div className="host-line">
-        <h2>一支团队，随处协作。</h2>
-        <p>分派任务、跟进讨论、复核交付。<br/>让每台设备都能接上同一场协作。</p>
+        <h2>把任务交给主 Bot</h2>
+        <p>组建团队、跟进分工、收取成果。<br/>电脑和手机同步查看同一次协作。</p>
       </div></div>
       <div className="host-select">
         <div className="host-mobile-brand"><Brand/></div>

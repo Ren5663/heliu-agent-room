@@ -85,7 +85,7 @@ export function inputs(x:unknown):InputFile[] {
 export function member(x:unknown, i:number):Member {
   const a=obj(x)
   const name=str(a.name,'成员名称',26)
-  insist(/^[\p{L}\p{N}_-]+$/u.test(name) && !/^(?:all|everyone|system|我|全员|user|合流)$/i.test(name),'成员名请使用中英文、数字、下划线或短横线，并避开系统保留名')
+  insist(/^[\p{L}\p{N}_-]+$/u.test(name) && !/^(?:all|everyone|system|我|全员|user|assistant|主bot|合流)$/i.test(name),'成员名请使用中英文、数字、下划线或短横线，并避开系统保留名')
   const model=str(a.model??'','模型',96,0)
   insist(!model || allowedModel.test(model),'模型标识格式无效')
   const effort=oneOf(a.effort??'',['','auto',...levels] as const,'思考强度')

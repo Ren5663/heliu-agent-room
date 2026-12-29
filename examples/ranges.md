@@ -1,6 +1,6 @@
 # 合并时间区间
 
-已完成 · 真实 CLI · 2026-12-26T21:15:02.530Z
+已完成 · 真实 CLI · 2026-12-26 21:15:02 UTC
 
 ## 目标
 
@@ -132,7 +132,7 @@ Codex 提交 · Antigravity 复核 · 0 次返工
 
 成员已加入。由 Leader Codex 先判断范围，再分配工作。
 
-- 2026-12-26T21:13:16 Codex · 判断任务范围 · 请求 codex / gpt-6.3-astra · 中 · medium（自动）
+- 2026-12-26 21:13:16 Codex · 判断任务范围 · 请求 codex / gpt-6.3-astra · 中 · medium（自动）
 
 **2026-12-26 21:13:32 · Codex**
 
@@ -142,13 +142,13 @@ Codex 提交 · Antigravity 复核 · 0 次返工
 
 单卡任务只派给 Codex，Antigravity 仅在提交后独立复核。
 
-- 2026-12-26T21:13:32 Codex · 执行任务 · 请求 codex / gpt-6.3-astra · 高 · high（自动）
+- 2026-12-26 21:13:32 Codex · 执行任务 · 请求 codex / gpt-6.3-astra · 高 · high（自动）
 
 **2026-12-26 21:14:14 · Codex → Antigravity / T1**
 
 已提交指定的三个文件。mergeRanges 通过校验、复制排序和线性扫描合并闭区间，时间复杂度为 O(n log n)，不修改输入。已编写 8 个独立测试，覆盖全部验收场景及重复区间、非有限数字等边界情况。静态自查完成，实际测试结果待平台验证，并由 Antigravity 独立复核。
 
-- 2026-12-26T21:14:14 Antigravity · 独立复核 · 请求 antigravity / gemini-4-neon · 中 · medium
+- 2026-12-26 21:14:14 Antigravity · 独立复核 · 请求 antigravity / gemini-4-neon · 中 · medium
 
 **2026-12-26 21:14:40 · Antigravity → Codex / T1**
 
@@ -158,7 +158,7 @@ Codex 提交 · Antigravity 复核 · 0 次返工
 
 Node.js通过，8 项通过
 
-- 2026-12-26T21:14:40 Antigravity · 最终复核 · 请求 antigravity / gemini-4-neon · 中 · medium
+- 2026-12-26 21:14:40 Antigravity · 最终复核 · 请求 antigravity / gemini-4-neon · 中 · medium
 
 **2026-12-26 21:14:54 · Antigravity**
 
@@ -171,7 +171,7 @@ Node.js通过，8 项通过
 
 端点相等的两段如何处理？请给一个例子，并说明本次实际通过了多少个测试。
 
-- 2026-12-26T21:14:55 Codex · 处理新要求 · 请求 codex / gpt-6.3-astra · 低 · low（自动）
+- 2026-12-26 21:14:55 Codex · 处理新要求 · 请求 codex / gpt-6.3-astra · 低 · low（自动）
 
 **2026-12-26 21:15:02 · Codex → 我**
 

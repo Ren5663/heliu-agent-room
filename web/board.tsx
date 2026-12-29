@@ -1,3 +1,5 @@
+import {workPath} from '../shared/assistant.ts'
+import {stamp} from './format.ts'
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronRight, Circle, CircleCheck, CircleDashed, Clock3, Columns3, Eye, GitBranch, Info as InfoIcon, List, LoaderCircle, MessageSquareText, Paperclip, RefreshCcw, ShieldCheck, Timer, TriangleAlert } from 'lucide-react'
 import { gateTitles, checkNames, leaderOf, membersByRole, skillNames, isTerminal, nameOf, phases, roles, unresolved, waitingForPeer } from '../shared/types.ts'
@@ -31,7 +33,7 @@ export function Overview({r,goal,clockSkew=0}:{r:Room;goal:()=>void;clockSkew?:n
     <section className="progressbox">
       <div className="prog-top">
         <div className="progress-number"><span className="progressval">{est.percent}<small>%</small></span>
-        <div className="proghint"><strong>{phases[r.phase]}</strong><span>{est.done} / {est.total||'—'} 项完成</span></div></div>
+        <div className="proghint"><strong>{r.assistant?.audit&&r.phase==='audit'?'Leader 汇报':phases[r.phase]}</strong><span>{est.done} / {est.total||'—'} 项完成</span></div></div>
         <button type="button" className="estimate" title={est.basis} onClick={goal}>
           <span>{delivered?<Clock3 size={14}/>:<Timer size={14}/>}{delivered?'总耗时':'预计剩余'}<InfoIcon size={12}/></span>
           <b>{delivered?elapsed:est.left}</b>
@@ -75,7 +77,7 @@ function Task({r,c,open,compact=false}:{r:Room;c:Card;open:()=>void;compact?:boo
   return <button onClick={open} className={'task '+(compact?'compact':'')} title={'打开 '+c.id+' '+c.title}>
     <div className="row-top"><span className="card-id">{c.id}</span><strong>{c.title}</strong><div className="grow"/><CardStatus r={r} c={c}/>{!compact&&<ChevronRight size={15} className="arrow"/>}</div>
     {!compact&&<div className="taskbody">{short(c.brief,85)}</div>}
-    <div className="task-meta"><Person r={r} id={c.owner}/><ArrowRight size={13}/><Person r={r} id={c.reviewer}/><span className="review-label">复核</span>
+    <div className="task-meta"><Person r={r} id={c.owner}/><ArrowRight size={13}/><Person r={r} id={c.reviewer}/>{!nameOf(r,c.reviewer).endsWith('复核')&&<span className="review-label">复核</span>}
       <div className="grow"/>
       {!!c.rounds&&<span className="with-icon amber"><RefreshCcw size={13}/>{c.rounds}</span>}
       {!compact&&c.deps.length>0&&<span className="with-icon"><GitBranch size={13}/>{c.deps.join(' · ')}</span>}
@@ -155,6 +157,14 @@ export function GoalDetail({r,close}:{r:Room;close:()=>void}){
   const est=forecast(r,Date.now())
   return <Modal close={close} title="目标与计划" wide><div className="padded details">
     <h3>任务目标</h3><Content text={r.goal}/>
+    {r.assistant&&<>
+      <div className="detail-grid"><b>工作空间</b><span>{r.assistant.space.name}</span>
+        <b>工作目录</b><span><code>{workPath(r.assistant.space,r.id)}</code><small>相对于主机的合流数据目录</small></span>
+        {r.assistant.report?.directory&&<><b>交付子目录</b><span><code>{r.assistant.report.directory}</code>
+          <small>此副本可在主机上查看。修改副本不会改变群里的文件。</small></span></>}</div>
+      {r.assistant.reason&&<Content text={r.assistant.reason} small/>}
+      {r.assistant.report&&<><h3>Leader 汇报</h3><Content text={r.assistant.report.message}/></>}
+    </>}
     {r.notices.map((t,i)=><Content key={i} text={'补充 · '+t}/>)}
     {r.plan&&<><h3>分工与取舍</h3><Content text={r.plan}/></>}
     {r.previousProposals?.map((p,i)=><details key={i}><summary>第 {i+1} 轮协商</summary><Content text={p.draft} small/>
@@ -164,7 +174,7 @@ export function GoalDetail({r,close}:{r:Room;close:()=>void}){
     <div className="detail-grid"><b>验收方式</b><span>{checkNames[r.options.check]}</span><b>回合预算</b><span>{r.turns} / {r.options.maxTurns}</span>
     <b>返工限制</b><span>每卡及总体验收各 {r.options.maxRepairs} 次</span><b>单轮超时</b><span>{r.options.timeoutSec} 秒</span>
     <b>并发上限</b><span>{r.options.parallel}</span><b>输入资料</b><span>{r.source}</span>
-    <b>创建时间</b><span>{new Date(r.createdAt).toLocaleString('zh-CN')}</span>
+    <b>创建时间</b><span>{stamp(r.createdAt)}</span>
     <b>当前回合</b><span>{r.active.map(a=>roles[a.kind]+' · '+nameOf(r,a.actor)).join(' / ')||'—'}</span></div>
   </div></Modal>
 }

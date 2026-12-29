@@ -25,7 +25,7 @@ export function forecast(r:Room,now:number):Forecast {
   const started=new Set(r.active.map(j=>j.task))
   const units=r.cards.reduce((n,c)=>n+(c.state==='done'?1:c.state==='review'?0.65:started.has(c.id)?0.15:0),0)
   const round=(value:number)=>2+((r.previousProposals?.length??0)*10+value-2)/(r.options.discussionRounds??1)
-  const progress={draft:round(2),discuss:round(6+6*discussing),plan:13,work:15+70*units/Math.max(1,total),check:85,audit:95,done:100}[r.phase]
+  const progress={draft:round(2),discuss:round(6+6*discussing),plan:13,work:15+70*units/Math.max(1,total),check:85,audit:r.assistant?.audit?98:95,done:100}[r.phase]
   const percent=r.phase==='done'||r.status==='finished'?100:Math.min(99,Math.round(progress))
   const result={percent,done,total}
   if(r.phase==='done'||r.status==='finished')return {...result,left:'已完成',seconds:0,basis:'分工、实施、复核与本轮验收均完成。追问不会改变交付进度。'}
@@ -73,8 +73,9 @@ export function forecast(r:Room,now:number):Forecast {
   const byAgent=[...perActor.values()]
   const busy=Math.max(0,...byAgent,byAgent.reduce((a,b)=>a+b,0)/r.options.parallel,...r.cards.map(c=>path(c.id)))
   const last=r.active.find(x=>x.kind==='audit')?.actor
-  const tail=last?eta(last):seconds(r.cards.at(-1)?.reviewer||r.team[0].id)
-  const raw=exclusive+busy+tail+(r.phase==='audit'?0:Math.max(1,(r.checks.at(-1)?.duration??3000)/1000))
+  const report=r.assistant?eta(lead):0
+  const tail=r.assistant?.audit?0:last?eta(last):seconds(r.cards.at(-1)?.reviewer||r.team[0].id)
+  const raw=exclusive+busy+tail+report+(r.phase==='audit'?0:Math.max(1,(r.checks.at(-1)?.duration??3000)/1000))
   const low=Math.max(5,raw*(count<5?.55:.72))
   const high=Math.max(low+5,raw*(count<5?1.85:1.45))
   const basis=r.engine==='demo'?'演示按固定脚本估计。':`参考 ${count} 次已上报的回合、依赖与并行度。计划占 15%，任务和互审占 70%，验收与终审占 15%。返工会改变估计。`

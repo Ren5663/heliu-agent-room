@@ -84,7 +84,8 @@ func digest(_ data: Data) -> Data {
                                      "body":try body.map(jsonText) ?? "", "scope":scope])
             return try Packet.decode(text)
         }
-        for p in ["stop","link","devices","local/share","local/cli","local/stop","https://invalid","info\n","rooms/../../link"] {
+        for p in ["stop","link","devices","local/share","local/cli","local/stop","https://invalid","info\n","rooms/../../link",
+                  "assistant?after=-1","assistant?after=0&before=1","assistant?before=1234567890123456","assistant/other"] {
             precondition((try? packet(p)) == nil)
             precondition((try? packet(p,[:])) == nil)
         }
@@ -116,8 +117,17 @@ func digest(_ data: Data) -> Data {
         precondition(store.current?.viewer == true && store.hosts.count == 1)
         _ = try await request("session",["ticket":v["second"]!,"alias":"VPS"])
         _ = try await request("rooms",[:],expected:409)
+        _ = try await request("assistant",["text":"过期主机"],expected:409)
         _ = try await directory()
         precondition(store.current?.viewer == false && store.hosts.count == 2)
+        let routes = ["assistant","assistant?before=15","assistant?after=3"]
+        for route in routes {
+            _ = try await request(route)
+            precondition(api.last == route)
+        }
+        precondition((try? packet("assistant?before=15",[:])) == nil)
+        _ = try await request("assistant",["text":"我想用三个 Codex 会话"])
+        precondition(api.last == "assistant")
         _ = try await request("local/select",["id":id])
         _ = try await directory()
         _ = try await request("local/rename",["id":id,"name":"家里的 Mac"])

@@ -49,7 +49,7 @@ export function TeamShelf({info,draft,use:apply,save,source}:Props){
       <p className="hint">保存成员、模型、思考强度、分工和运行设置。新群使用独立会话，不带入任务内容、文件或聊天。</p>
       {!!list.length&&<label>选择常用团队<select aria-label="选择常用团队" value={selected?.id??''} disabled={busy} onChange={e=>select(e.target.value)}>
         {!selected&&<option value="">请选择团队</option>}
-        {list.map(p=><option key={p.id} value={p.id}>{p.preferred?'★ ':''}{p.name}　·　{p.team.length} 人</option>)}
+        {list.map(p=><option key={p.id} value={p.id}>{p.preferred?'默认 · ':''}{p.name}　·　{p.team.length} 人</option>)}
       </select></label>}
       {selected&&<>
         <div className="saved-members">{selected.team.map(m=><p key={m.id}>

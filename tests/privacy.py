@@ -18,7 +18,7 @@ import zlib
 from pathlib import Path, PurePosixPath
 
 LIMIT = 16 * 1024 * 1024
-EXAMPLES = ('meeting', 'duration', 'context', 'ranges')
+EXAMPLES = ('meeting', 'duration', 'context', 'travel', 'ranges')
 FORBIDDEN = set("""
 .git .ssh .aws .config .npmrc .gitconfig .netrc .docker .kube .env .tmp .local
 .codex .claude .gemini .antigravity .gnupg .ds_store node_modules __macosx
@@ -215,7 +215,7 @@ def server(path):
                 'heliu/runtime/LICENSE', 'heliu/runtime/bin/node'}
     expected.update('heliu/dist/web/' + name for name in ('index.html', 'app.js', 'app.css', 'icon.svg'))
     expected.update('heliu/docs/' + x + '.md' for x in
-                    'Agents Build DesignNotes Install Models Operations Orca PLAN Security Verification'.split())
+                    'Agents Assistant Build DesignNotes Install Models Operations Orca PLAN Security Verification'.split())
     with tarfile.open(path, 'r|gz') as tar:
         for member in tar:
             path_check(member.name)
@@ -314,7 +314,8 @@ def check(root, kit=None, site=None):
             expected.add(name)
     require(small(local['example-output.zip']) == source['heliu/examples/ranges.zip'] and
             small(local['example-report.md']) == source['heliu/examples/ranges.md'], 'loose demo mismatch')
-    photos = set('''adaptive attention desktop-home desktop-login desktop-settings desktop diff discussion
+    photos = set('''bot-mobile-empty bot-settings bot-approval bot-review bot-board-live bot-chat
+        bot-mobile-delivery tour-desktop tour-phone adaptive attention desktop-home desktop-login desktop-settings desktop diff discussion
         handoff ios-board ios-chat ios-files ios-history ios-readme leader member-add member-settings
         mobile-install model-setup night pair-phone phone-attention phone-model phone-team team-trial
         trial-phone w390 phone-sheet update-Android windows-files windows-finished windows-liveboard windows-new windows-settings'''.split())

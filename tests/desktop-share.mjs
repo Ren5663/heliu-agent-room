@@ -116,7 +116,7 @@ printf '%s' '{"BackendState":"Running","TailscaleIPs":["${host}"]}'
   await p.getByText('仅限本机使用',{exact:true}).waitFor({timeout:40000})
   await assert.rejects(request())
   await btn('关闭').click()
-  await p.locator('.welcome').waitFor()
+  await p.locator('.bot-hello').waitFor()
   assert.deepEqual(errors,[])
   console.log('Electron host · control grant, revoke, automatic shutoff after private-network loss, intact local UI passed')
 }catch(e){

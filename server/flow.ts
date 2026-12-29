@@ -1,5 +1,8 @@
 import { plainMessage, unresolved, waitingForPeer, nameOf, isTerminal, roles, leaderOf, membersByRole } from '../shared/types.ts'
 import type { Card, Room, Job, Gate, Question, PlanItem, Run, Manifest, CheckResult } from '../shared/types.ts'
+import type {Assignment} from '../shared/assistant.ts'
+import {materialize,prepareDirectory} from './workspace.ts'
+import {roomPost} from './conversation.ts'
 import type { Store, Tx } from './store.ts'
 import { uid, validatePlan, obj, str, oneOf, insist, manifestGuard, safeContent, safePath, limits, setup, member, num, inputs } from './validate.ts'
 import { redact } from './process.ts'
@@ -8,10 +11,10 @@ import { rememberReads } from './material.ts'
 import { effortLabel } from '../shared/models.ts'
 import { reviewer } from '../shared/routing.ts'
 
-export function create(store:Store,raw:unknown):Room {
+export function create(store:Store,raw:unknown,assistant?:Assignment):Room {
   const {files,fork,...data}=setup(raw)
   const now=Date.now()
-  const room:Room={...data,id:uid(),source:'空白项目',createdAt:now,cycleStartedAt:now,updatedAt:now,rev:0,cycle:1,
+  const room:Room={...data,...(assistant?{assistant}:{}),id:uid(),source:'空白项目',createdAt:now,cycleStartedAt:now,updatedAt:now,rev:0,cycle:1,
     status:'running',phase:'draft',archived:false,draft:'',advice:{},plan:'',cards:[],questions:[],
     notices:[],active:[],failures:{},checks:[],repairs:0,turns:0,usage:{},
     sessions:{},original:{},files:{},inbox:[],fileRevision:0,conclusion:'',queue:[],
@@ -28,7 +31,9 @@ export function create(store:Store,raw:unknown):Room {
     }
     manifestGuard(room.files,h=>store.size(h))
     room.original={...room.files}
+    if(assistant)prepareDirectory(store,room)
     tx.note({actor:'user',kind:'goal',body:room.goal})
+    if(assistant)tx.note({actor:'assistant',kind:'handoff',to:leaderOf(room).id,body:'工作空间「'+assistant.space.name+'」已就绪，请先评估任务并负责分工，验收后向我汇报。'})
     tx.system(room.engine==='demo'?'此房间采用固定演示脚本，未调用模型。':'成员已加入。由 Leader '+leaderOf(room).name+' 先判断范围，再分配工作。')
   },room)
 }
@@ -72,6 +77,10 @@ function jobs(r:Room):Job[] {
     case 'check':list.push({key:'check',kind:'check',actor:'system'});break
     case 'audit':
       if(!list.length&&!r.active.some(j=>j.kind==='answer')){
+        if(r.assistant?.audit){
+          list.push({key:'report',kind:'report',actor:lead})
+          break
+        }
         const last=r.cards.toSorted((a,b)=>(b.completedAt||0)-(a.completedAt||0))[0]
         list.push({key:'audit',kind:'audit',actor:chooseReviewer(r,last?.owner??lead,last?.category)})
       }
@@ -401,6 +410,27 @@ export function applyTurn(store:Store,tx:Tx,run:Run,base:Manifest,input:unknown)
       if(conflict)rework(tx,card,'文件 '+conflict.path+' 已被其他成员更新，请基于最新版本整合后重新提交。',true)
       break
     }
+    case 'report': {
+      const last=r.checks.at(-1)
+      const a=r.assistant
+      insist(a?.audit&&actor===leaderOf(r).id&&r.phase==='audit','须由本期 Leader 向主 Bot 汇报')
+      insist(a.audit.revision===r.fileRevision&&last?.passed&&last.revision===r.fileRevision&&r.cards.length&&r.cards.every(t=>t.state==='done'),'交付缺少对应版本的验收记录')
+      if(r.questions.some(q=>!q.answer)||r.inbox?.some(m=>m.state==='queued')){
+        delete a.audit
+        tx.system('收到新的消息。处理后再复核和汇报。')
+        break
+      }
+      a.report={message,actor,at:Date.now()}
+      try{a.report.directory=materialize(store,r)}
+      catch{tx.system('本机未生成文件副本。已验收的文件仍可在「交付物」中查看和下载。')}
+      r.status='finished'
+      r.phase='done'
+      r.finishedAt=a.report.at
+      r.conclusion=message
+      note('finish','assistant')
+      afterDelivery(tx,store)
+      break
+    }
     case 'review':
     case 'audit': {
       const decision=oneOf(out.decision,['pass','revise','block'],'复核结果')
@@ -434,6 +464,11 @@ export function applyTurn(store:Store,tx:Tx,run:Run,base:Manifest,input:unknown)
         insist(last?.passed&&last.revision===r.fileRevision&&r.cards.every(t=>t.state==='done'),'验收证据不完整')
         if(r.questions.some(q=>!q.answer)||r.inbox?.some(m=>m.state==='queued')){
           tx.system('有新问题尚未答复，等回复后重新完成总验收。')
+          break
+        }
+        if(r.assistant){
+          r.assistant.audit={message,actor,revision:r.fileRevision}
+          note('approve',actor===leaderOf(r).id?undefined:leaderOf(r).id)
           break
         }
         r.status='finished'
@@ -489,6 +524,7 @@ export function control(tx:Tx,data:unknown,store?:Store) {
       r.finishedAt=Date.now()
       delete r.gate
       tx.system('已取消协作，保留历史与已接纳的成果。')
+      if(r.assistant&&store)roomPost(store,r,{actor:'assistant',kind:'cancel',body:'已取消本期协作，保留历史和已接纳的文件。'})
       break
     case 'resolve': {
       requireStatus('waiting')
@@ -526,6 +562,7 @@ export function control(tx:Tx,data:unknown,store?:Store) {
         m.clarification=body
       }
       r.cycle++
+      if(r.assistant){delete r.assistant.audit;delete r.assistant.report}
       r.phase='draft'
       r.status='running'
       delete r.gate
@@ -618,6 +655,7 @@ export function control(tx:Tx,data:unknown,store?:Store) {
         for(const f of material){insist(store,'当前接口不支持附件');files[f.path]=store.put(r.id,f.content)}
         const id=uid()
         r.inbox??=[]
+        if(r.assistant&&r.phase==='audit'&&!r.active.some(v=>v.kind==='report'))delete r.assistant.audit
         r.inbox.push({id,cycle:r.cycle,at:Date.now(),body,kind,target,to,files,state:'queued'})
         tx.note({kind:kind==='question'?'question':'note',actor:'user',to:to||leaderOf(r).id,body,task:target,link:id})
         break
