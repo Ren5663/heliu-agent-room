@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="合流是自托管的 AI Agent 协作工具。把需求交给主 Bot，它会组织 Codex、Antigravity 或 Claude Code 的多个会话分工、复核，向你汇报结果。">
   <meta property="og:title" content="合流 Agent Room · 把任务交给你的主 Bot">
-  <meta property="og:description" content="自托管的 Agent 群聊和任务看板。可在 Windows、Mac 或 Linux 主机运行，手机随时查看。">
+  <meta property="og:description" content="让多个 Agent 会话分工、复核。在自己的电脑或 VPS 上运行，从手机查看进度、比较方案、验收成果。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://ren5663.github.io/heliu-agent-room/">
   <meta property="og:image" content="https://ren5663.github.io/heliu-agent-room/assets/cover.png">
@@ -21,8 +21,8 @@
   <link rel="canonical" href="https://ren5663.github.io/heliu-agent-room/">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon.png">
-  <link rel="stylesheet" href="site.css">
-  <script defer src="site.js"></script>
+  <link rel="stylesheet" href="site.css?v=2.0.0">
+  <script defer src="site.js?v=2.0.0"></script>
 </head>
 <body id="top">
   <a href="#main" class="skip">跳到主要内容</a>
@@ -63,9 +63,9 @@
   <main id="main">
     <section class="hero wrap" aria-labelledby="title">
       <div class="pitch">
-        <a class="release" href="https://github.com/Ren5663/heliu-agent-room/releases/tag/v1.4.0"><span>v1.4.0</span> 主 Bot 与多会话协作 <svg><use href="#arrow"/></svg></a>
+        <a class="release" href="https://github.com/Ren5663/heliu-agent-room/releases/tag/v2.0.0"><span>v2.0.0</span> 协作工作台 · 测试版 <svg><use href="#arrow"/></svg></a>
         <h1 id="title">把任务交给<br><em>你的主 Bot<span class="punct">。</span></em></h1>
-        <p>告诉它你的目标。主 Bot 建立工作空间和协作室，指定 Leader 组织分工。随时回到对话里补充要求、看进度、收成果。</p>
+        <p>主 Bot 帮你组队，Leader 负责分工。随时补充要求，在工作台查看进展、比较不同方案，逐项核对交付结果。</p>
         <div class="actions">
           <a class="button solid" href="#downloads"><svg><use href="#down"/></svg>下载合流</a>
           <a class="button outline" href="demo.html#assistant"><svg><use href="#play"/></svg>试用示例</a>
@@ -115,32 +115,35 @@
         <div class="section-top">
           <div>
             <p class="overline"><b>01</b> 协作工作台</p>
-            <h2>每一步，都看得见。</h2>
+            <h2>从分工到验收。</h2>
           </div>
-          <a class="link wide-only" href="demo.html#assistant">打开完整回放 <svg><use href="#arrow"/></svg></a>
+          <a class="link wide-only" href="guide.html#studio">查看 21 项功能 <svg><use href="#arrow"/></svg></a>
         </div>
         <div class="tabs" role="tablist" aria-label="界面示例">
-          <button id="tab-assistant" role="tab" aria-selected="true" aria-controls="gallery" data-view="0">主 Bot</button>
+          <button id="tab-studio" role="tab" aria-selected="true" aria-controls="gallery" data-view="0">工作台</button>
           <button id="tab-board" role="tab" aria-selected="false" aria-controls="gallery" data-view="1" tabindex="-1">任务看板</button>
           <button id="tab-chat" role="tab" aria-selected="false" aria-controls="gallery" data-view="2" tabindex="-1">群聊记录</button>
-          <button id="tab-team" role="tab" aria-selected="false" aria-controls="gallery" data-view="3" tabindex="-1">成员分工</button>
-          <button id="tab-files" role="tab" aria-selected="false" aria-controls="gallery" data-view="4" tabindex="-1">文件对比</button>
-          <button id="tab-updates" role="tab" aria-selected="false" aria-controls="gallery" data-view="5" tabindex="-1">版本更新</button>
+          <button id="tab-assistant" role="tab" aria-selected="false" aria-controls="gallery" data-view="3" tabindex="-1">主 Bot</button>
+          <button id="tab-team" role="tab" aria-selected="false" aria-controls="gallery" data-view="4" tabindex="-1">成员分工</button>
+          <button id="tab-decision" role="tab" aria-selected="false" aria-controls="gallery" data-view="5" tabindex="-1">待决定</button>
+          <button id="tab-files" role="tab" aria-selected="false" aria-controls="gallery" data-view="6" tabindex="-1">交付批注</button>
+          <button id="tab-compare" role="tab" aria-selected="false" aria-controls="gallery" data-view="7" tabindex="-1">方案对比</button>
+          <button id="tab-updates" role="tab" aria-selected="false" aria-controls="gallery" data-view="8" tabindex="-1">版本更新</button>
         </div>
-        <div id="gallery" role="tabpanel" aria-labelledby="tab-assistant">
-          <p id="caption">只发一条需求。主 Bot 安排会话、指定 Leader，完成后把交付说明和文件带回对话。</p>
+        <div id="gallery" role="tabpanel" aria-labelledby="tab-studio">
+          <p id="caption">离开一会儿，先看进展简报。有疑问可以找回群聊原文，或打开验收清单，按要求逐项查看证据。</p>
           <div class="gallery-frame">
             <button class="shot screen" type="button" aria-label="放大电脑端截图">
-              <img id="screen" src="assets/tour-desktop.png" alt="电脑端主 Bot 对话和协作室入口" width="1440" height="900">
+              <img id="screen" src="assets/studio-desktop.png" alt="电脑端工作台与当前协作室的工具" width="1300" height="820">
               <span><svg><use href="#zoom"/></svg></span>
             </button>
             <button class="shot phone" type="button" aria-label="放大手机端截图">
-              <img id="mobile" src="assets/tour-phone.png" alt="手机端主 Bot 汇报和交付文件" width="390" height="844">
+              <img id="mobile" src="assets/studio-mobile.png" alt="手机端工作台" width="390" height="844">
             </button>
           </div>
           <p class="footnote">界面来自演示任务与测试环境。点击截图可放大查看。</p>
         </div>
-        <a href="demo.html#assistant" class="link mobile-only">打开完整回放 <svg><use href="#arrow"/></svg></a>
+        <a href="guide.html#studio" class="link mobile-only">查看 21 项功能 <svg><use href="#arrow"/></svg></a>
       </div>
     </section>
     <section id="deploy" class="deploy">
@@ -192,37 +195,40 @@ cd heliu
           <p class="overline"><b>03</b> 获取合流</p>
           <h2>选择你的设备。</h2>
         </div>
-        <a class="link" href="https://github.com/Ren5663/heliu-agent-room/releases/tag/v1.4.0">v1.4.0 发布说明 <svg><use href="#go"/></svg></a>
+        <a class="link" href="https://github.com/Ren5663/heliu-agent-room/releases/tag/v2.0.0">v2.0.0 发布说明 <svg><use href="#go"/></svg></a>
       </div>
-      <p class="lead">使用主 Bot 需要同时升级主机和客户端至 1.4 或更新版本。1.3 可在「版本与更新」查看提醒，1.2 及更早版本需要手动安装。</p>
+      <p class="lead">使用工作台需要主机和客户端都升级到 2.0。1.3 和 1.4 可在「版本与更新」检查新版，1.2 及更早版本请手动安装。</p>
       <div class="platforms">
         <section class="platform"><div class="os"><i><svg aria-hidden="true"><use href="#desktop"/></svg></i><div><h3>Windows</h3><p>本机运行或连接远程主机</p></div></div>
-          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-Setup-Windows-x64.exe" title="下载 Heliu-Setup-Windows-x64.exe"><svg aria-hidden="true"><use href="#down"/></svg><span>x64 安装版</span> <small>151.6 MiB</small><span class="sr">，下载 Heliu-Setup-Windows-x64.exe</span></a><button class="digest" data-file="Heliu-Setup-Windows-x64.exe" data-sha="f9bc3a4797f9153ccf0efc890136eaf0ebdb642ad9e09d4c166b706fa2f79bf0" aria-label="核对 Heliu-Setup-Windows-x64.exe 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
-            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-Setup-Windows-arm64.exe" title="下载 Heliu-Setup-Windows-arm64.exe"><svg aria-hidden="true"><use href="#down"/></svg><span>ARM64 安装版</span> <small>149.6 MiB</small><span class="sr">，下载 Heliu-Setup-Windows-arm64.exe</span></a><button class="digest" data-file="Heliu-Setup-Windows-arm64.exe" data-sha="c48ea9a101a37a9267767b0a94998ef7007e17b8bbd5ea843f4ef9750cbbb7b9" aria-label="核对 Heliu-Setup-Windows-arm64.exe 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
-            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-Windows-x64.zip" title="下载 Heliu-Windows-x64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>x64 免安装</span> <small>153.3 MiB</small><span class="sr">，下载 Heliu-Windows-x64.zip</span></a><button class="digest" data-file="Heliu-Windows-x64.zip" data-sha="f12cc3fbe9521a584d1649f1d1a077558ea1051e92f6f11b1217c05b364904fb" aria-label="核对 Heliu-Windows-x64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
-            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-Windows-arm64.zip" title="下载 Heliu-Windows-arm64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>ARM64 免安装</span> <small>150.9 MiB</small><span class="sr">，下载 Heliu-Windows-arm64.zip</span></a><button class="digest" data-file="Heliu-Windows-arm64.zip" data-sha="fc6d163469d59a5cbff2a182547cece969bf307c0aa0414c96242121f5097dc5" aria-label="核对 Heliu-Windows-arm64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
+          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Setup-Windows-x64.exe" title="下载 Heliu-Setup-Windows-x64.exe"><svg aria-hidden="true"><use href="#down"/></svg><span>x64 安装版</span> <small>151.6 MiB</small><span class="sr">，下载 Heliu-Setup-Windows-x64.exe</span></a><button class="digest" data-file="Heliu-Setup-Windows-x64.exe" data-sha="e6a9a97a7744d0a07b1565f6acd021214d004f6be7847bf6f2987e699e0374cc" aria-label="核对 Heliu-Setup-Windows-x64.exe 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Setup-Windows-arm64.exe" title="下载 Heliu-Setup-Windows-arm64.exe"><svg aria-hidden="true"><use href="#down"/></svg><span>ARM64 安装版</span> <small>149.6 MiB</small><span class="sr">，下载 Heliu-Setup-Windows-arm64.exe</span></a><button class="digest" data-file="Heliu-Setup-Windows-arm64.exe" data-sha="a2add118ab18d5c85179f1604c707c7f80709da612d20778429a649bcbe64084" aria-label="核对 Heliu-Setup-Windows-arm64.exe 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Windows-x64.zip" title="下载 Heliu-Windows-x64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>x64 免安装</span> <small>153.4 MiB</small><span class="sr">，下载 Heliu-Windows-x64.zip</span></a><button class="digest" data-file="Heliu-Windows-x64.zip" data-sha="6fc451e94940be5c0989e3ae3a310d025ea8772527f8591865dd1ca23312f3fd" aria-label="核对 Heliu-Windows-x64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Windows-arm64.zip" title="下载 Heliu-Windows-arm64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>ARM64 免安装</span> <small>150.9 MiB</small><span class="sr">，下载 Heliu-Windows-arm64.zip</span></a><button class="digest" data-file="Heliu-Windows-arm64.zip" data-sha="e9509f9f7c942510ec08aadd87ac4ccf4c995b901f3f584a9a8e77291ab47ec2" aria-label="核对 Heliu-Windows-arm64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
         <section class="platform"><div class="os"><i><svg aria-hidden="true"><use href="#desktop"/></svg></i><div><h3>macOS</h3><p>本机运行或连接远程主机</p></div></div>
-          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-macOS-arm64.zip" title="下载 Heliu-macOS-arm64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>Apple 芯片</span> <small>116.5 MiB</small><span class="sr">，下载 Heliu-macOS-arm64.zip</span></a><button class="digest" data-file="Heliu-macOS-arm64.zip" data-sha="51258440aed5f336858fcddb7abd670c5a7043ea9c2a0f84bfe15c8c3e6acf9f" aria-label="核对 Heliu-macOS-arm64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
-            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-macOS-x64.zip" title="下载 Heliu-macOS-x64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>Intel 芯片</span> <small>122.5 MiB</small><span class="sr">，下载 Heliu-macOS-x64.zip</span></a><button class="digest" data-file="Heliu-macOS-x64.zip" data-sha="fa77cee63915b10360329f2af0b528f01df43f0812c9b69eeeb156809d15512a" aria-label="核对 Heliu-macOS-x64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
+          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-macOS-arm64.zip" title="下载 Heliu-macOS-arm64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>Apple 芯片</span> <small>116.5 MiB</small><span class="sr">，下载 Heliu-macOS-arm64.zip</span></a><button class="digest" data-file="Heliu-macOS-arm64.zip" data-sha="86f9cc9d096f5d3f55e0a29a59f7936425740beead92e18702dfc774325e6139" aria-label="核对 Heliu-macOS-arm64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-macOS-x64.zip" title="下载 Heliu-macOS-x64.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>Intel 芯片</span> <small>122.6 MiB</small><span class="sr">，下载 Heliu-macOS-x64.zip</span></a><button class="digest" data-file="Heliu-macOS-x64.zip" data-sha="b5020eb5b2759b61dab75a10607c649bd239d21864476d720537e46bba1a07ea" aria-label="核对 Heliu-macOS-x64.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
         <section class="platform"><div class="os"><i><svg aria-hidden="true"><use href="#server"/></svg></i><div><h3>Linux</h3><p>VPS 无界面服务，含运行时</p></div></div>
-          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-Server-linux-x64.tar.gz" title="下载 Heliu-Server-linux-x64.tar.gz"><svg aria-hidden="true"><use href="#down"/></svg><span>x64 服务端</span> <small>44.8 MiB</small><span class="sr">，下载 Heliu-Server-linux-x64.tar.gz</span></a><button class="digest" data-file="Heliu-Server-linux-x64.tar.gz" data-sha="2ea2d145cfa81ae9f41ecdf3cd0770d878d1ea13ed6ae209f370c1b26d15245e" aria-label="核对 Heliu-Server-linux-x64.tar.gz 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
-            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-Server-linux-arm64.tar.gz" title="下载 Heliu-Server-linux-arm64.tar.gz"><svg aria-hidden="true"><use href="#down"/></svg><span>ARM64 服务端</span> <small>44.3 MiB</small><span class="sr">，下载 Heliu-Server-linux-arm64.tar.gz</span></a><button class="digest" data-file="Heliu-Server-linux-arm64.tar.gz" data-sha="253bae29e7e04c16b91b75e34e95e8ea068a57cce60474734f2e7ff2df7dc59f" aria-label="核对 Heliu-Server-linux-arm64.tar.gz 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
+          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Server-linux-x64.tar.gz" title="下载 Heliu-Server-linux-x64.tar.gz"><svg aria-hidden="true"><use href="#down"/></svg><span>x64 服务端</span> <small>44.9 MiB</small><span class="sr">，下载 Heliu-Server-linux-x64.tar.gz</span></a><button class="digest" data-file="Heliu-Server-linux-x64.tar.gz" data-sha="89f6bfe5089635f7c07101dcfd79d48053768730b51633351ecc77639330aa93" aria-label="核对 Heliu-Server-linux-x64.tar.gz 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+            <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Server-linux-arm64.tar.gz" title="下载 Heliu-Server-linux-arm64.tar.gz"><svg aria-hidden="true"><use href="#down"/></svg><span>ARM64 服务端</span> <small>44.4 MiB</small><span class="sr">，下载 Heliu-Server-linux-arm64.tar.gz</span></a><button class="digest" data-file="Heliu-Server-linux-arm64.tar.gz" data-sha="1944f3cbc361dac557b93a53deb679fc1c340f6325ae332fdf4d7e889d1eb57e" aria-label="核对 Heliu-Server-linux-arm64.tar.gz 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
         <section class="platform"><div class="os"><i><svg aria-hidden="true"><use href="#phone"/></svg></i><div><h3>Android</h3><p>Android 8.0 及以上，仅连接主机</p></div></div>
-          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-Android.apk" title="下载 Heliu-Android.apk"><svg aria-hidden="true"><use href="#down"/></svg><span>签名 APK</span> <small>513 KiB</small><span class="sr">，下载 Heliu-Android.apk</span></a><button class="digest" data-file="Heliu-Android.apk" data-sha="2f21f38a3de47d54d8178722a06b55ab7d79acaeac3c918931b34c1a8808fbf0" aria-label="核对 Heliu-Android.apk 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
+          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Android.apk" title="下载 Heliu-Android.apk"><svg aria-hidden="true"><use href="#down"/></svg><span>签名 APK</span> <small>561 KiB</small><span class="sr">，下载 Heliu-Android.apk</span></a><button class="digest" data-file="Heliu-Android.apk" data-sha="6c766a19ce0907834aa78cb52db0eccab949f77dd879006ad5db7ed5fc6788f2" aria-label="核对 Heliu-Android.apk 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
         <section class="platform"><div class="os"><i><svg aria-hidden="true"><use href="#phone"/></svg></i><div><h3>iPhone 和 iPad</h3><p>iOS 16 及以上，需在 Mac 上自行签名</p></div></div>
-          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-iOS-Xcode.zip" title="下载 Heliu-iOS-Xcode.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>Xcode 工程</span> <small>310 KiB</small><span class="sr">，下载 Heliu-iOS-Xcode.zip</span></a><button class="digest" data-file="Heliu-iOS-Xcode.zip" data-sha="b2784f2fcd0eccfaf07a18dd74d5a50f27ef9619197a75766de4632711fbfbb1" aria-label="核对 Heliu-iOS-Xcode.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
+          <div class="packages"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-iOS-Xcode.zip" title="下载 Heliu-iOS-Xcode.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>Xcode 工程</span> <small>360 KiB</small><span class="sr">，下载 Heliu-iOS-Xcode.zip</span></a><button class="digest" data-file="Heliu-iOS-Xcode.zip" data-sha="b6244a3f409583f05ba8394d9847bed300ab164d396bcafdc8f9b83d249658ad" aria-label="核对 Heliu-iOS-Xcode.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div></section>
       </div>
       <div class="more">
         <h3>手册、演示与源码</h3>
         <p>还在了解合流？<a href="demo.html#assistant">在线体验</a>使用内置示例，不连接你的主机，不消耗模型额度。离线合集解压后即可打开。</p>
-        <div class="library"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-Guide-and-Demo.zip" title="下载 Heliu-Guide-and-Demo.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>手册和演示合集</span> <small>3.1 MiB</small><span class="sr">，下载 Heliu-Guide-and-Demo.zip</span></a><button class="digest" data-file="Heliu-Guide-and-Demo.zip" data-sha="ac790f3355d4ce4372496335881cb84264f41d87ee6873e59163bc5cec4c45cf" aria-label="核对 Heliu-Guide-and-Demo.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
-          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-Source.zip" title="下载 Heliu-Source.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>完整源码</span> <small>799 KiB</small><span class="sr">，下载 Heliu-Source.zip</span></a><button class="digest" data-file="Heliu-Source.zip" data-sha="d484bb947fcf422e589fd72727a88f49e5b78d0c47a8c4c7615a01aced0c3477" aria-label="核对 Heliu-Source.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
-          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-1.4.0.zip" title="下载 Heliu-1.4.0.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>全平台完整合集</span> <small>943.7 MiB</small><span class="sr">，下载 Heliu-1.4.0.zip</span></a><button class="digest" data-file="Heliu-1.4.0.zip" data-sha="b4e8870cb157b8985a3c3f3484f81a82df11d7f57d6ff4e64acb69b45af06618" aria-label="核对 Heliu-1.4.0.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
-          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-Guide.html" title="下载 Heliu-Guide.html"><svg aria-hidden="true"><use href="#down"/></svg><span>离线手册</span> <small>3.8 MiB</small><span class="sr">，下载 Heliu-Guide.html</span></a><button class="digest" data-file="Heliu-Guide.html" data-sha="5f7318e792b7e00a637fa5988d4101ceddc47bc374c4a4b43a1144141fdce429" aria-label="核对 Heliu-Guide.html 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
-          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/heliu-preview.html" title="下载 heliu-preview.html"><svg aria-hidden="true"><use href="#down"/></svg><span>离线演示</span> <small>1.2 MiB</small><span class="sr">，下载 heliu-preview.html</span></a><button class="digest" data-file="heliu-preview.html" data-sha="38a558f7f4621a811cab1036e07cfa85e76d4817b2ef2a10336d50346f4a430f" aria-label="核对 heliu-preview.html 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
-          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/Heliu-Update.json" title="下载 Heliu-Update.json"><svg aria-hidden="true"><use href="#down"/></svg><span>签名更新清单</span> <small>2 KiB</small><span class="sr">，下载 Heliu-Update.json</span></a><button class="digest" data-file="Heliu-Update.json" data-sha="aad413f49e1857a595522d0d873b5936c6b58de65682118b7e0b3cdc193e2970" aria-label="核对 Heliu-Update.json 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div>
+        <div class="library"><div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Guide-and-Demo.zip" title="下载 Heliu-Guide-and-Demo.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>手册和演示合集</span> <small>5.9 MiB</small><span class="sr">，下载 Heliu-Guide-and-Demo.zip</span></a><button class="digest" data-file="Heliu-Guide-and-Demo.zip" data-sha="d0c974330f6383711d0380c6afc7d7c7725ded85fb180139543a2d3ccc71b679" aria-label="核对 Heliu-Guide-and-Demo.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Source.zip" title="下载 Heliu-Source.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>完整源码</span> <small>993 KiB</small><span class="sr">，下载 Heliu-Source.zip</span></a><button class="digest" data-file="Heliu-Source.zip" data-sha="34a87f28b52cb11cc019c2326d6438770263931766cfedecc53b753a906b823e" aria-label="核对 Heliu-Source.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-2.0.0.zip" title="下载 Heliu-2.0.0.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>全平台完整合集</span> <small>949.8 MiB</small><span class="sr">，下载 Heliu-2.0.0.zip</span></a><button class="digest" data-file="Heliu-2.0.0.zip" data-sha="5c15be22320ea9efe1da2c622b1f3448dd2255cc8f1e267ac56302527e61ab43" aria-label="核对 Heliu-2.0.0.zip 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Studio.pdf" title="下载 Heliu-Studio.pdf"><svg aria-hidden="true"><use href="#down"/></svg><span>21 项功能图解 PDF</span> <small>2.6 MiB</small><span class="sr">，下载 Heliu-Studio.pdf</span></a><button class="digest" data-file="Heliu-Studio.pdf" data-sha="4917fa59f3a50286b8a51696e1e1520002defff8340412ec03a6b008d9348f79" aria-label="核对 Heliu-Studio.pdf 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Studio.html" title="下载 Heliu-Studio.html"><svg aria-hidden="true"><use href="#down"/></svg><span>工作台离线导览</span> <small>2.7 MiB</small><span class="sr">，下载 Heliu-Studio.html</span></a><button class="digest" data-file="Heliu-Studio.html" data-sha="b80c03d48cd6a748f2d3e84574c1d6716dbb66a843358ae92818b4dbea66e54c" aria-label="核对 Heliu-Studio.html 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Checks.html" title="下载 Heliu-Checks.html"><svg aria-hidden="true"><use href="#down"/></svg><span>测试与校验记录</span> <small>7 KiB</small><span class="sr">，下载 Heliu-Checks.html</span></a><button class="digest" data-file="Heliu-Checks.html" data-sha="41b2ae8ca7c775aafa05548e7ab85a7f014e9bcca627cbf943072af1d1f56db9" aria-label="核对 Heliu-Checks.html 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Guide.html" title="下载 Heliu-Guide.html"><svg aria-hidden="true"><use href="#down"/></svg><span>离线手册</span> <small>4.9 MiB</small><span class="sr">，下载 Heliu-Guide.html</span></a><button class="digest" data-file="Heliu-Guide.html" data-sha="0bb011076d8773cee997e2ba39934e160ee14ea577bbf1eb1f8879ca388ba9c6" aria-label="核对 Heliu-Guide.html 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/heliu-preview.html" title="下载 heliu-preview.html"><svg aria-hidden="true"><use href="#down"/></svg><span>离线演示</span> <small>1.3 MiB</small><span class="sr">，下载 heliu-preview.html</span></a><button class="digest" data-file="heliu-preview.html" data-sha="18745a487dd1a64965410a7af65f1a4eb93d75d99052de893f744d3d4bc16028" aria-label="核对 heliu-preview.html 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div>
+          <div class="download"><a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Update.json" title="下载 Heliu-Update.json"><svg aria-hidden="true"><use href="#down"/></svg><span>签名更新清单</span> <small>2 KiB</small><span class="sr">，下载 Heliu-Update.json</span></a><button class="digest" data-file="Heliu-Update.json" data-sha="a666287871f5ddcfdd8f0b0767d080cc1864aff7cfc347385f5b512466035fed" aria-label="核对 Heliu-Update.json 的 SHA-256" title="核对 SHA-256"><svg aria-hidden="true"><use href="#shield"/></svg></button></div></div>
       </div>
-      <p class="security-line"><svg><use href="#shield"/></svg><span>安装前请核对 <a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v1.4.0/SHA256SUMS.txt">SHA-256 清单</a>，并查看<a href="guide.html#verification">验证记录</a>。Windows 包未做发布者签名，Mac 包使用临时签名，未做 Apple 公证。请保留系统安全设置。</span></p>
+      <p class="security-line"><svg><use href="#shield"/></svg><span>安装前请核对 <a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/SHA256SUMS.txt">SHA-256 清单</a>，并查看<a href="guide.html#verification">验证记录</a>。Windows 包未做发布者签名，Mac 包使用临时签名，未做 Apple 公证。请保留系统安全设置。</span></p>
     </section>
     <section class="faq">
       <div class="wrap faq-grid">
@@ -232,6 +238,11 @@ cd heliu
             <summary>怎样升级合流？<svg><use href="#chevron"/></svg></summary>
             <p>v1.3 起，打开应用时会按 12 小时间隔检查 GitHub。Android、Windows 和 Mac 可以下载并校验新版，安装前由你确认。iPhone 和 iPad 用户请在 Mac 上使用相同的签名设置重新构建工程。Linux 主机由管理员单独升级。</p>
             <a class="link" href="guide.html#operations-5">查看升级说明 <svg><use href="#arrow"/></svg></a>
+          </details>
+          <details>
+            <summary>怎样打开工作台？<svg><use href="#chevron"/></svg></summary>
+            <p>升级主机和客户端后，在手机上点主 Bot 顶栏的窗口图标，电脑上点左侧「工作台」。先看「进展简报」了解离开后发生的事，再到「待决定」处理需要你答复的问题。只读设备和项目受限设备从授权的协作室进入。</p>
+            <a class="link" href="guide.html#studio-2">查看如何接续工作 <svg><use href="#arrow"/></svg></a>
           </details>
           <details>
             <summary>手机弹窗可以下拉关闭吗？<svg><use href="#chevron"/></svg></summary>
@@ -244,6 +255,11 @@ cd heliu
           <details>
             <summary>几个 Agent 会同时做同一件事吗？<svg><use href="#chevron"/></svg></summary>
             <p>主 Bot 接收需求，为协作室选定一位 Leader。室内由 Leader 先响应。小任务指派一位成员执行，下一位负责复核。复杂任务先讨论分工，再按依赖执行。要改同一组文件的任务会排队，独立任务可以并行。</p>
+          </details>
+          <details>
+            <summary>如何让几组成员分别尝试不同方案？<svg><use href="#chevron"/></svg></summary>
+            <p>在主 Bot 的「协作设置」里选择「对比方案 · 同一起点」。先核对每组能看到的文件、验收清单和预算，再启动 2–4 组独立方案。对照测试结果和未验证项，选中一份继续。每组都会消耗模型额度。</p>
+            <a class="link" href="guide.html#studio-5">了解方案对比 <svg><use href="#arrow"/></svg></a>
           </details>
           <details>
             <summary>只有厂商桌面应用，能直接用吗？<svg><use href="#chevron"/></svg></summary>

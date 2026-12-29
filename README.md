@@ -4,7 +4,7 @@
 
 这个分支是 GitHub Pages 的静态站点。发布源为 `gh-pages` 分支根目录。无需 npm、站点服务器、私钥或额外的构建工作流。站点不包含任何用户的配对数据。
 
-[体验主 Bot 协调三个 Codex 会话的示例](https://ren5663.github.io/heliu-agent-room/demo.html#assistant)
+[工作台 21 项功能](https://ren5663.github.io/heliu-agent-room/guide.html#studio) · [体验主 Bot 协调三个 Codex 会话的示例](https://ren5663.github.io/heliu-agent-room/demo.html#assistant)
 
 ![合流的任务派工与复核示例](assets/cover.png)
 

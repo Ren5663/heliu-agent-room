@@ -117,7 +117,7 @@ h2{font-size:clamp(34px,3.25vw,48px);line-height:1.27;letter-spacing:-.05em}
 h3{font-size:21px;line-height:1.4;letter-spacing:-.02em}
 .link{font-size:15px;font-weight:650;gap:7px;width:fit-content;color:var(--green);padding-block:8px;white-space:nowrap}
 .link svg{width:17px;height:17px;transition:transform .2s}
-.tabs{display:flex;gap:32px;border-bottom:1px solid var(--line);margin:32px 0 18px}
+.tabs{display:flex;justify-content:space-between;gap:clamp(10px,1.8vw,28px);border-bottom:1px solid var(--line);margin:32px 0 18px}
 .tabs button{font-weight:600;font-size:16px;color:var(--muted);padding:13px 2px 15px;position:relative}
 .tabs button[aria-selected=true],.tabs button:hover{color:var(--green)}
 .tabs button[aria-selected=true]::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--green);border-radius:4px}
@@ -251,6 +251,9 @@ html:has(dialog[open]){overflow:hidden}
   .platform{grid-template-columns:38% minmax(0,1fr)}
   .os p{font-size:13px}
   .foot-links{gap:17px}
+}
+@media(max-width:960px){
+  .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
 }
 @media(max-width:900px){
   nav{gap:20px}
