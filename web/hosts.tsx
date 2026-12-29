@@ -41,7 +41,7 @@ export function HostLabel({d,open}:{d:HostDirectory;open:()=>void}){
 function Illustration(){
   return <div className="host-art" aria-hidden>
     <svg viewBox="0 0 320 210" fill="none">
-      <path d="M82 50 H145 Q161 50 161 66 V116 M238 62 H177 Q161 62 161 78 M162 145 V166 Q162 182 178 182 H254" stroke="#7fdab5" strokeWidth="1.7" strokeDasharray="4 5" strokeLinecap="round"/>
+      <path d="M82 50 H145 Q161 50 161 66 V116 M238 62 H177 Q161 62 161 78 M162 145 V166 Q162 182 178 182 H254" stroke="var(--accent)" strokeWidth="1.7" strokeDasharray="4 5" strokeLinecap="round"/>
     </svg>
     <span className="host-node n-cloud"><Server size={24}/></span>
     <span className="host-node n-screen"><Laptop size={28}/></span>

@@ -53,12 +53,13 @@ class TestPrivacy(unittest.TestCase):
             with self.assertRaises(audit.Review):
                 audit.inspect_text(blob)
 
-    def test_unit_canary_is_not_a_blanket_exception(self):
+    def test_unit_source_has_no_credential_exception(self):
+        src = 'heliu/tests/unit.test.ts'
         field = b"CODEX_API_KEY:"
-        placeholder = field + b"'fixture-not-in-unit'"
-        audit.inspect_files({'heliu/tests/unit.test.ts': placeholder})
-        with self.assertRaises(audit.Review):
-            audit.inspect_files({'heliu/tests/unit.test.ts': placeholder + b'\n' + field + b"'" + b'x'*26 + b"'"})
+        audit.inspect_files({src: field + b'canary'})
+        for marker in (b'fixture-not-in-unit', b'x'*26):
+            with self.assertRaises(audit.Review):
+                audit.inspect_files({src: field + b"'" + marker + b"'"})
 
     def test_metadata_in_manual_and_trailing_bytes(self):
         png = (Path(__file__).resolve().parents[1] / 'clients/art/16.png').read_bytes()

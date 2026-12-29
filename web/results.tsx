@@ -1,8 +1,9 @@
+import {fileSize} from './format.ts'
 import {useStudio} from './panel.tsx'
 import { useEffect, useState } from 'react'
 import { PlainFile, Difference } from './fileview.tsx'
 import { ArrowDownToLine, Archive, Copy, BookOpen, CheckCircle2, ChevronRight, CircleAlert, Clock, File, FileCode2, FileText, FileArchive, ListFilter, ShieldCheck } from 'lucide-react'
-import { changedFiles, nameOf, plainMessage } from '../shared/types.ts'
+import { changedFiles, nameOf, plainMessage, testEvidence } from '../shared/types.ts'
 import type { View, Room, Change } from '../shared/types.ts'
 import { Content, Empty, Loader, Modal, clock, date, Person } from './ui.tsx'
 import { kinds, supplementNames, responseNames } from './chat.tsx'
@@ -41,7 +42,7 @@ export function Results({r,preview,notify,cycle}:{r:Room;preview:Preview;notify:
     {!r.checks.length&&<Empty>所有任务通过互审后将自动验收</Empty>}
     {r.checks.toReversed().map((c,i)=><details className="testlog" key={c.at}>
       <summary>{c.passed?<ShieldCheck size={18} className="green"/>:<CircleAlert size={18} className="amber"/>}
-        <div className="grow"><b>{c.name} · {c.passed?'通过':'未通过'}</b><span>版本 {c.revision} · {c.tests?c.tests+' 项测试通过':'无通过的程序测试'} · {c.duration} ms</span></div>
+        <div className="grow"><b>{c.name} · {c.passed?'通过':'未通过'}</b><span>版本 {c.revision} · {testEvidence(c)} · {c.duration} ms</span></div>
         {i===0&&<span>最近</span>}<ChevronRight size={16}/>
       </summary>
       <pre>{c.log}</pre>
@@ -84,7 +85,7 @@ export function FilePreview({r,c,close}:{r:Room;c:Change;close:()=>void}){
       try{await navigator.clipboard.writeText(text??'');copy('已复制')}catch{copy('请选中文本复制')}
       setTimeout(()=>copy('复制'),2200)
     }}><Copy size={15}/>{copyLabel}</button>}</div>
-    {data&&mode!=='diff'&&<span className="hint">{(text??'').split('\n').length} 行 · {((new Blob([text??'']).size)/1024).toFixed(1)} KiB · UTF-8</span>}
+    {data&&mode!=='diff'&&<span className="hint">{(text??'').split('\n').length} 行 · {fileSize(new Blob([text??'']).size)} · UTF-8</span>}
     {err?<p className="warning">{err}</p>:!data?<Loader/>:mode==='doc'?<Document source={data.after}/>:mode==='diff'?<Difference before={data.before} after={data.after}/>:<PlainFile key={mode} text={text??''}/>}
   </div></Modal>
 }

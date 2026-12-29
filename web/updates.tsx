@@ -1,4 +1,4 @@
-import {stamp} from './format.ts'
+import {stamp,fileSize as size} from './format.ts'
 import {createContext,useContext,useEffect,useRef,useState} from 'react'
 import type {ReactNode} from 'react'
 import {ArrowDownToLine,ArrowUpRight,Check,ChevronRight,Clock3,FolderOpen,LoaderCircle,RefreshCw,ShieldCheck,X} from 'lucide-react'
@@ -12,7 +12,6 @@ import './updates.css'
 
 type Snapshot={offer?:Offer;progress:DownloadState}
 const context=createContext<{show:(server?:string)=>void;version?:string;busy:boolean}|undefined>(undefined)
-const size=(n:number)=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1)+' MB'
 const store='heliu.updates.1'
 const request=<T,>(action:string,other:object={})=>operation<T>('local/update',{action,...other})
 const message=(e:unknown)=>e instanceof Error?e.message:'操作失败，请稍后重试。'

@@ -19,7 +19,7 @@ export async function doctor(tailscale=false) {
     '证书 · '+(tls?'发现 openssl，远程模式需支持 OpenSSL 3 的参数':'未找到 /usr/bin/openssl，私网模式需要 OpenSSL 3'),
     ...(['codex','antigravity','claude'] as const).map(name=>{
       const p=cli[name]
-      return providers[name]+' · '+(p.installed?p.version||'版本未知':'未发现')+' · '+(p.issue==='binary'?'程序启动失败，请检查 CLI 安装和权限':p.issue==='status'?'登录状态检测失败，请检查版本和网络':p.signedIn?'已登录':(p.installed?'运行 ./room login ':'运行 ./room setup ')+binaries[name])
+      return providers[name]+' · '+(p.installed?p.version||'版本未知':'未发现')+' · '+(p.issue==='binary'?'程序启动失败，请检查 CLI 安装和权限':p.issue==='subscription'?'检测到个人订阅，合流需 API 或受支持的云服务授权':p.issue==='status'?'登录状态检测失败，请检查版本和网络':p.signedIn?'已登录':(p.installed?'运行 ./room login ':'运行 ./room setup ')+binaries[name])
     }),
     '测试沙箱 · '+(sandbox?'可用':'不可用。请检查 /usr/bin/bwrap、/usr/bin/prlimit 和用户命名空间，支持静态验收'),
     'Python · '+(python?'可用':'未发现，可选'),

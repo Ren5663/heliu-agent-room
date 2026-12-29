@@ -2,7 +2,7 @@ import type {Journal} from './journal.ts'
 import {decisions,incomplete,priority} from './journal.ts'
 import {forecast} from './progress.ts'
 
-export const roomVersion='2.0.0'
+export const roomVersion='2.1.0'
 export type Provider = 'codex' | 'antigravity' | 'claude'
 export const providerIds=['codex','antigravity','claude'] as const
 export const binaries={codex:'codex',antigravity:'agy',claude:'claude'} as const
@@ -181,6 +181,14 @@ export interface CheckResult {
   log: string
   revision: number
 }
+/** A missing suite and a failed run require different next steps. Older hosts
+ * can include unsuccessful Python cases in the total of a failed check. */
+export function testEvidence(check:Pick<CheckResult,'passed'|'tests'|'exit'>) {
+  if(check.passed&&check.tests>0)return check.tests+' 项测试通过'
+  if(check.exit==null)return '未执行程序测试'
+  if(check.exit===0)return check.tests?'部分测试组没有用例通过':'没有用例通过'
+  return '用例失败或运行出错'
+}
 export interface Room extends Setup, Journal {
   assistant?:import('./assistant.ts').Assignment
   id: string
@@ -258,7 +266,7 @@ export interface View {
 }
 export interface Capability {
   installed: boolean
-  issue?: 'binary'|'status'
+  issue?: 'binary'|'status'|'subscription'
   signedIn: boolean
   version: string
   help: string
@@ -319,7 +327,11 @@ export function nameOf(r: Pick<Room,'team'>, id: string) {
   return id === 'user' ? '我' : id === 'system' ? '合流' : id === 'assistant' ? '主 Bot' : r.team.find(a=>a.id===id)?.name ?? id
 }
 export function isTerminal(r: Pick<Room,'status'>) { return ['finished','cancelled'].includes(r.status) }
+export function needsDecision(r:Summary){
+  return !r.archived&&!isTerminal(r)&&(r.status==='waiting'||!!r.decisions?.count)
+}
 export function summaryState(r:Summary){
+  if(r.status!=='waiting'&&needsDecision(r))return states[r.status]+' · 待决定'
   if(r.status==='finished'&&r.proof?.pending)return '已交付 · 待验证 '+r.proof.pending+' 项'
   if(r.status!=='running')return states[r.status]
   if(r.phase==='done')return '回复追问'
@@ -332,7 +344,7 @@ export function summarize(r: Room): Summary {
   const progress={percent,left,turns:r.turns,limit:r.options.maxTurns,queued:r.queue?.length??0,
     active:r.active.map(j=>nameOf(r,j.actor)+' · '+roles[j.kind]+(j.task?' '+j.task:''))}
   const requests=decisions(r).sort((a,b)=>priority(b)-priority(a)||(a.at??0)-(b.at??0))
-  const g=status==='waiting'?r.gate:r.holds?.[0]
+  const g=status==='waiting'&&r.gate?r.gate:requests[0]
   const attention=g?{type:g.type,at:g.at??updatedAt,reason:g.reason.length>160?g.reason.slice(0,159)+'…':g.reason,
     task:g.task,actor:g.actor?nameOf(r,g.actor):undefined}:undefined
   return {id,title,rev,cycle,status,phase,engine,updatedAt,archived,...(r.assistant?{space:r.assistant.space,leader:leaderOf(r).name,reporting:!!r.assistant.audit&&r.phase==='audit'}:{}),posts:r.posts??0,count:r.cards.length,done,busy:r.active.length,progress,attention,

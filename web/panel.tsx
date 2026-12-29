@@ -113,17 +113,21 @@ export function Files({r,on,set,max,all=true}:{r:Room;on:string[];set:(v:string[
 }
 export function DraftNotice({drafts,id,draft,disabled=false}:{drafts:Drafts;id:string;draft:ChatDraft;disabled?:boolean}){
   const [msg,note]=useState('')
+  const [checking,check]=useState(false)
   const state=useSyncExternalStore(drafts.subscribe,drafts.state)
+  useEffect(()=>{note('')},[id,draft.pending])
   if(disabled||!draft.restored&&!draft.pending&&!draft.missing)return state.issue&&state.enabled?<p className="st-hint">{state.issue}</p>:null
   const pending=!!draft.pending
   return <div className="st-recovered" role="status">
     <b>{pending?'待核对送达状态':'本机草稿'}</b> {draft.hint} {draft.at?stamp(draft.at):''}
     {!!draft.missing&&<span> · {draft.missing} 个附件需重选</span>}
-    {pending&&<button type="button" className="textbtn" onClick={async()=>{
-      try{if(!await drafts.reconcile(received))note('尚未查到回执，请先核对原会话。')}catch{note('无法核对，请在联网后重试。')}
-    }}><RotateCw size={15}/>核对回执</button>}
-    <button type="button" className="textbtn" onClick={()=>drafts.change(id,{restored:false,pending:undefined,missing:undefined})}>{pending?'保留为未发送草稿':'继续编辑'}</button>
-    <button type="button" className="textbtn" onClick={()=>drafts.clear(id,draft)}>清除</button>
+    {pending&&<button type="button" className="textbtn" disabled={checking} onClick={async()=>{
+      check(true)
+      try{if(!await drafts.reconcile(received,id))note('尚未查到回执。请先查看原会话，确认未送达再编辑，以免重复发送。')}catch{note('无法核对，请在联网后重试。')}
+      finally{check(false)}
+    }}><RotateCw size={15}/>{checking?'核对中…':'核对回执'}</button>}
+    {(!pending||!!msg)&&<button type="button" disabled={checking} className="textbtn" onClick={()=>drafts.change(id,{restored:false,pending:undefined,missing:undefined})}>{pending?'已确认未送达，继续编辑':draft.missing?'继续编辑并重选附件':'继续编辑'}</button>}
+    <button type="button" disabled={checking} className="textbtn" onClick={()=>drafts.clear(id,draft)}>清除</button>
     {msg&&<p>{msg}</p>}
   </div>
 }

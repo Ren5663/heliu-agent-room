@@ -1,8 +1,8 @@
 /* One conversation, with work and technical settings available on demand. */
 .assistant-link,.back-bot{font-weight:550;color:var(--sub);border-radius:9px}
 .assistant-link{margin-top:24px;min-height:42px;padding:9px 11px;gap:10px}
-.assistant-link[aria-current]{color:var(--deep);background:var(--mint)}
-.assistant-link:not([aria-current]):hover,.back-bot:hover,.bot-settings:hover,.bot-controls button:hover,.bot-project:hover,.bot-intro-links button:hover{background:var(--hover);color:var(--green)}
+.assistant-link[aria-current]{color:var(--deep);background:var(--selected)}
+.assistant-link:not([aria-current]):hover,.back-bot:hover,.bot-settings:hover,.bot-controls button:hover,.bot-project:hover,.bot-intro-links button:hover{background:var(--hover);color:var(--brand)}
 .bot-title{font-size:16px;white-space:nowrap;flex:none}
 .back-bot{position:relative;min-height:36px;padding:6px 10px}
 .room-done{align-self:flex-start;margin-top:2px;color:var(--muted)}
@@ -15,12 +15,14 @@
 .bot-stream .datediv{font-size:12px;color:var(--muted);margin:18px 0 22px}
 .empty-thread .bot-scroll{flex:none;overflow:visible}
 .bot-hello{padding:28px 0;text-align:center;display:grid;justify-items:center;gap:12px}
-.bot-hello>svg{color:var(--green)}
-.bot-hello h1{font-size:24px;line-height:1.4;letter-spacing:0}
-.bot-hello p{font-size:14px;color:var(--muted)}
+.bot-hello>svg{color:var(--brand)}
+.bot-symbol{display:grid;place-items:center;width:66px;height:66px;background:var(--selected);color:var(--deep);border-radius:23px;margin-bottom:8px}
+.bot-symbol .lucide{stroke-width:1.75}
+.bot-hello h1{font-size:28px;line-height:1.4;letter-spacing:.01em}
+.bot-hello p{font-size:15px;color:var(--muted)}
 .bot-hello .outline{margin-top:8px}
 .bot-bottom{padding:12px 0 calc(24px + env(safe-area-inset-bottom,0px));position:relative;flex:none}
-.bot-compose{padding:15px 15px 11px;border:1px solid var(--edge);border-radius:18px;background:var(--surface)}
+.bot-compose{padding:17px 15px 12px;border:1px solid var(--edge);border-radius:18px;background:var(--surface)}
 .bot-compose:focus-within{border-color:var(--accent)}
 .bot-compose textarea,.bot-compose textarea:focus{display:block;width:100%;resize:none;border:0;padding:0 3px 3px;border-radius:0;outline:none;box-shadow:none;min-height:34px;max-height:min(148px,28dvh);line-height:1.6;overflow:auto;scrollbar-gutter:stable;font-size:16px}
 .empty-thread .bot-compose textarea{min-height:60px}
@@ -33,18 +35,18 @@
 .bot-settings{max-width:57%;background:var(--rail)}
 .bot-intro-links{justify-content:center;gap:16px;flex-wrap:wrap;padding:16px 0 0}
 .bot-intro-links button{color:var(--muted)}
-.bot-target{color:var(--green);font-size:13px;min-height:40px;margin:0 0 8px}
-.bot-target select{font-size:13px;max-width:46%;border:0;background:var(--soft);color:var(--green);padding:6px}
+.bot-target{color:var(--brand);font-size:13px;min-height:40px;margin:0 0 8px}
+.bot-target select{font-size:13px;max-width:46%;border:0;background:var(--soft);color:var(--brand);padding:6px}
 .bot-error{color:var(--red);padding:8px 0;font-size:13px}
 .bot-file-list{overflow-x:auto;padding:4px 0 10px;max-width:100%;font-size:12px;color:var(--sub)}
 .bot-file-list button,.bot-file-list>span{display:flex;align-items:center;gap:6px;max-width:200px;flex:none;background:var(--hover);padding:5px 8px;border-radius:6px}
 .bot-line{display:flex;align-items:flex-start;gap:12px;margin:0 0 26px;min-width:0}
 .bot-line:last-child{margin-bottom:22px}
-.assistant-mark{margin-top:1px;width:30px;height:30px;border-radius:9px;color:var(--green);background:var(--mint);display:grid;place-items:center;flex:none}
+.assistant-mark{margin-top:1px;width:30px;height:30px;border-radius:9px;color:var(--brand);background:var(--selected);display:grid;place-items:center;flex:none}
 .bot-copy{max-width:calc(100% - 42px);min-width:0;overflow-wrap:anywhere}
 .bot-by{font-size:12px;line-height:22px;margin:4px 0 8px;color:var(--muted)}
 .bot-by b{font-size:14px;color:var(--text);flex:none}
-.bot-by button{display:block;font-size:12px;font-weight:500;max-width:min(44vw,280px);color:var(--green)}
+.bot-by button{display:block;font-size:12px;font-weight:500;max-width:min(44vw,280px);color:var(--brand)}
 .bot-copy .content{color:var(--text);line-height:1.8}
 .bot-line.author{justify-content:flex-end}
 .author .bot-copy{max-width:min(86%,570px)}
@@ -56,16 +58,16 @@
 .bot-outcome,.bot-controls{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .bot-outcome{margin:8px 0 0}
 .bot-project{background:var(--soft);color:var(--deep);font-weight:550;max-width:100%}
-.bot-controls button,.reply-bot{color:var(--green)}
+.bot-controls button,.reply-bot{color:var(--brand)}
 .reply-bot{margin:10px 0 0}
 .intake-state{display:flex;gap:10px;align-items:flex-start;margin:12px 0;color:var(--sub);font-size:13px;line-height:1.7;overflow-wrap:anywhere}
-.intake-state>svg{margin-top:3px;color:var(--green)}
+.intake-state>svg{margin-top:3px;color:var(--brand)}
 .intake-state.failed>svg,.intake-state.failed p{color:var(--red)}
 .intake-state span{display:block;color:var(--muted)}
 .intake-state>div:last-child{display:flex;flex-wrap:wrap;gap:4px 12px}
 .intake-state button{min-height:32px}
 .earlier{display:flex;margin:10px auto;min-height:40px}
-.jump-latest{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:20px;color:var(--green);background:var(--mint);font-size:13px}
+.jump-latest{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:20px;color:var(--brand);background:var(--selected);font-size:13px}
 .brief-form,.brief-selection{display:grid;gap:16px;padding:18px 22px 22px;font-size:14px}
 .brief-form select{max-width:100%;text-overflow:ellipsis}
 .brief-form label,.brief-form .check{font-weight:550;min-width:0}
@@ -79,7 +81,7 @@
 @media(max-width:830px){
   .bot-stream,.bot-bottom,.bot-hello{width:calc(100% - 32px)}
   .bot-scroll{scrollbar-gutter:stable}
-  .bot-hello p{line-height:1.8;max-width:270px}
+  .bot-hello p{line-height:1.8;max-width:100%;font-size:14px;text-wrap:balance}
   .bot-hello h1{font-size:24px}
   .bot-compose{border-radius:15px;padding:12px 10px 9px}
   .bot-tools .icon,.bot-tools .bot-send{width:40px;height:40px}
@@ -104,14 +106,14 @@
   .empty-thread .bot-scroll{flex:1;overflow:auto}
   .bot-hello{padding:12px 0}
   .bot-hello h1{font-size:18px}
-  .bot-hello svg,.bot-hello p,.bot-intro-links{display:none}
+  .bot-symbol,.bot-hello svg,.bot-hello p,.bot-intro-links{display:none}
   .empty-thread .bot-compose textarea{min-height:32px}
   .bot-bottom{padding-top:0}
 }
 .approval-details{display:grid;gap:14px}
 .approval-details ol{margin:0;padding-left:22px}
 .approval-details li{margin:8px 0 16px;overflow-wrap:anywhere}
-.approval-details li p{font-size:13px;color:var(--green);margin:4px 0}
+.approval-details li p{font-size:13px;color:var(--brand);margin:4px 0}
 .approval-details footer{position:sticky;bottom:0;background:var(--surface);padding:8px 0;gap:18px}
 .tour .bot-compose p{font-size:16px;line-height:1.65;padding:0 4px 10px}
 .tour .bot-compose .hint{padding-left:4px}

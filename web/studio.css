@@ -2,8 +2,8 @@
 .st-side,.st-links button,.st-message-actions button,.st-chat-opts{font-weight:550;color:var(--sub)}
 .st-side{margin-top:3px;padding:9px 11px;justify-content:flex-start;min-height:40px;gap:10px;border-radius:9px}
 .st-side small,.st-entry b{color:var(--alert);font-size:12px}
-.st-entry{position:relative}
-.st-entry b{position:absolute;right:-3px;top:0;padding:2px 4px;border-radius:7px;line-height:1;background:var(--gold)}
+.barhead .st-entry{width:auto;flex:none;gap:6px;padding:6px 9px;min-height:38px;font-size:14px;font-weight:600;color:var(--brand);background:var(--soft);position:relative}
+.st-entry b{position:absolute;right:-5px;top:-4px;padding:2px 4px;border-radius:7px;line-height:1;background:var(--gold)}
 .st-links,.st-results{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;font-size:13px;margin:5px 0 11px}
 .st-links button,.st-point{border-radius:7px;padding:6px;min-height:32px}
 .st-point{touch-action:pan-y;user-select:none;-webkit-touch-callout:none;flex:none;padding:0}
@@ -21,7 +21,7 @@
 .st-chat-opts{justify-content:space-between;margin:5px 16px;min-height:34px;font-size:12px;flex-wrap:wrap}
 .st-options.icon{height:25px;width:25px;padding:0}
 .st-merged{font-size:13px;color:var(--sub);margin-top:6px}
-.st-merged>summary{padding:4px 0;color:var(--green)}
+.st-merged>summary{padding:4px 0;color:var(--brand)}
 .st-topic{max-width:76px;border:none;background:var(--rail);font-size:12px;padding:6px 4px;color:var(--sub)}
 .chatfilter:has(.st-topic){gap:2px;flex-wrap:wrap}
 .chatfilter:has(.st-topic) button{padding-inline:6px}
@@ -65,11 +65,11 @@
 .st-open,.st-switch,.st-tiles button{width:100%;justify-content:space-between;white-space:normal;overflow-wrap:anywhere;min-height:44px}
 .st-open{align-items:flex-start;padding:6px 0;color:var(--text)}
 .st-open>span:first-of-type,.st-switch>span:first-child,.st-tiles button>span{flex:1;display:flex;flex-direction:column;gap:3px}
-.st-open>svg{margin-top:2px;color:var(--green)}
+.st-open>svg{margin-top:2px;color:var(--brand)}
 .st-nav{justify-content:space-between;margin-top:-7px;color:var(--sub);font-size:13px}
 .st-tiles{display:grid;gap:4px 14px;grid-template-columns:repeat(2,minmax(0,1fr));margin-inline:-9px}
 .st-tiles button{border-radius:9px;padding:10px;gap:12px}
-.st-tiles button>svg:first-child{color:var(--green)}
+.st-tiles button>svg:first-child{color:var(--brand)}
 .st-tiles button>svg:last-child{color:var(--muted)}
 .st-tiles button>span{gap:1px}
 .st-open>span>span{font-weight:400;color:var(--sub)}
@@ -78,9 +78,9 @@
 .st-meta span{flex:none}
 .st-meta b{min-width:0;text-align:right;color:var(--text);text-wrap:balance;overflow-wrap:anywhere}
 .st-actions{justify-content:flex-end;gap:8px 12px;flex-wrap:wrap;margin-top:3px}
-.st-progress progress{width:100%;flex:1;accent-color:var(--green)}
+.st-progress progress{width:100%;flex:1;accent-color:var(--brand)}
 .st-status{flex:none;max-width:46%;font-size:13px;padding:2px 7px;border-radius:6px;background:var(--rail);color:var(--sub);text-align:center}
-.st-status.good{color:var(--deep);background:var(--mint)}
+.st-status.good{color:var(--deep);background:var(--selected)}
 .st-status.pending,.st-advice,.st-emphasis{color:var(--alert);background:var(--gold)}
 .st-error,.st-advice,.st-emphasis,.st-nothing{padding:11px 13px;border:0;border-radius:8px}
 .st-nothing{background:var(--rail);min-height:65px;justify-content:center}
@@ -89,11 +89,11 @@
 .st-switch{padding:7px 0;gap:14px;border:0}
 .st-track{width:38px;height:23px;flex:none;padding:3px;background:var(--muted);border-radius:14px}
 .st-track i{display:block;background:var(--surface);width:17px;height:17px;border-radius:50%}
-.st-switch[aria-checked=true] .st-track{background:var(--green)}
+.st-switch[aria-checked=true] .st-track{background:var(--brand)}
 .st-switch[aria-checked=true] .st-track i{margin-left:15px}
 .st-segments{padding:4px;background:var(--rail);border-radius:10px;gap:4px}
 .st-segments button{flex:1;min-height:34px;color:var(--sub);font-weight:550;border-radius:8px}
-.st-segments button[aria-pressed=true]{background:var(--mint);color:var(--deep)}
+.st-segments button[aria-pressed=true]{background:var(--selected);color:var(--deep)}
 .st-columns,.st-coordinates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .st-coordinates{grid-template-columns:repeat(4,minmax(0,1fr))}
 .studio .st-code{font:13px/1.6 var(--code);scrollbar-gutter:stable}
@@ -112,8 +112,8 @@
 .st-scope>summary{cursor:pointer}
 .st-recovered .st-hint{font-size:13px}
 @media (hover:hover){
-  .st-side:hover,.st-links button:hover,.st-tiles button:hover,.st-segments button:hover{background:var(--hover);color:var(--green)}
-  .st-open:hover>span>b,.st-open:hover>span:first-child>b,.st-fold>summary:hover{color:var(--green)}
+  .st-side:hover,.st-links button:hover,.st-tiles button:hover,.st-segments button:hover{background:var(--hover);color:var(--brand)}
+  .st-open:hover>span>b,.st-open:hover>span:first-child>b,.st-fold>summary:hover{color:var(--brand)}
 }
 @media(max-width:700px){
   .studio{padding:15px 16px 21px;gap:11px}
@@ -135,12 +135,12 @@
   .st-chat-opts{margin-inline:13px}
   .st-options.icon{min-height:27px;min-width:26px}
   .st-actions{gap:7px}
-  .st-entry{flex-shrink:0}
+  .barhead .st-entry{font-size:13px;gap:4px;padding:6px 8px}
   .st-topic{max-width:70px}
 }
 @media(max-width:395px){
   .st-tiles button small{font-size:12px}
-  .bot-home .barhead:has(.st-entry) .host-label{max-width:23vw}
+  .bot-home .barhead:has(.st-entry) .host-label{max-width:21vw;min-width:36px}
   .st-links button{font-size:12px}
   .st-links .grow{display:none}
   .st-links{gap:4px;justify-content:space-between}
@@ -148,3 +148,52 @@
 }
 .studio[hidden]{display:none}
 .studio[tabindex="-1"]:focus{outline:0}
+
+/* A single list of tools, with the three common destinations always first. */
+.st-links [data-page=focus]{color:var(--alert);background:var(--gold)}
+.st-links [data-page=home]{color:var(--brand)}
+.st-home .search.st-find{margin:0;padding:7px 12px;min-height:43px;border:none;background:var(--rail);border-radius:10px}
+.st-find input[type=search]{font-size:15px}
+.st-find input::-webkit-search-cancel-button{-webkit-appearance:none}
+.st-find button{width:30px;height:30px}
+.st-home section{min-width:0}
+.st-home h3{font-size:13px;color:var(--muted);margin:6px 0}
+.st-home .st-tiles button[data-attention]{color:var(--alert)}
+.st-quick .st-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 0;background:var(--soft);padding:6px 0;border-radius:12px}
+.st-quick .st-tiles button{gap:9px;justify-content:center}
+.st-quick .st-tiles button>span{flex:0 1 auto}
+.st-quick .st-tiles button>svg.lucide{width:20px;height:20px}
+.st-quick .st-tiles button[data-page=brief] svg{color:var(--sage)}
+.st-quick .st-tiles button[data-page=search] svg{color:var(--blue)}
+.st-quick .st-tiles button[data-attention] :is(svg,small){color:var(--alert)}
+.st-quick .st-tiles button small{font-size:12px}
+.st-home section:not(.st-quick)+section{padding-top:10px;border-top:1px solid var(--line)}
+@media(max-width:660px){
+  .st-quick .st-tiles button{flex-direction:column;gap:6px;padding:8px 0;font-size:13px}
+  .st-quick .st-tiles button>span{flex-direction:column;gap:2px}
+  .st-quick .st-tiles button small{display:none}
+  .st-quick .st-tiles button[data-attention] small{display:block;font-size:12px}
+  .st-quick .st-tiles:has([data-attention]) button{justify-content:flex-start}
+  .st-home{gap:12px}
+  .st-home .st-tiles:not(.st-quick *) button{min-height:45px}
+}
+@media(max-width:355px){
+  .barhead .st-entry svg{display:none}
+  .bot-intro-links button{font-size:12px;padding-inline:5px;gap:5px}
+}
+
+/* A reminder must not cover a draft or a send button. */
+.desk{position:relative}
+.st-prompt{position:absolute;z-index:3;top:70px;left:50%;transform:translateX(-50%);display:flex;align-items:center;background:var(--text);color:var(--surface);border-radius:12px;max-width:calc(100% - 24px)}
+.st-prompt button{min-height:42px;min-width:40px;padding:7px 10px;font-weight:550}
+.st-prompt button:first-child{padding-left:15px}
+.st-prompt button:hover{opacity:.85}
+.room-item[data-decision] .grow>div .grow+span:not(.unread){display:none!important}
+@media(min-width:1101px){
+  .workspace:not(.slim) .barhead :is(.st-entry,.overview-trigger){display:none}
+}
+@media(max-width:830px){
+  .st-prompt{top:60px;font-size:13px}
+  .st-prompt button{min-height:40px}
+}
+@media(max-height:510px){.st-prompt{display:none}}

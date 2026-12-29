@@ -1,3 +1,5 @@
+import {randomUUID} from 'node:crypto'
+import type {RunError} from './process.ts'
 import {providerIds,providers} from '../shared/types.ts'
 import type {Provider,Info,Job,Room} from '../shared/types.ts'
 import {selectionError} from '../shared/models.ts'
@@ -41,14 +43,27 @@ export function saveRoutes(s:Store,data:Record<string,unknown>,cli:Info['cli']){
 export function unavailable(s:Store,now=Date.now()){
   return getLocal<Availability[]>(s,'unavailable',[]).filter(v=>v.reason==='login'||v.until>now)
 }
-export function markUnavailable(s:Store,p:Provider,reason:'quota'|'login'){
+export function markUnavailable(s:Store,p:Provider,fault:NonNullable<RunError['fault']>){
   const rules=routeRules(s),group=rules.routes[p].group
+  const reason=fault==='quota'?'quota':'login'
   const until=reason==='login'?0:Date.now()+rules.cooldown*60000
-  const rows=unavailable(s).filter(v=>!(v.provider===p&&v.reason===reason))
-  setLocal(s,'unavailable',[...rows,{group,until,reason,provider:p}])
+  const before=unavailable(s)
+  // A later expired login from another in-flight session must not clear a denial.
+  if(fault==='login'&&before.some(v=>v.provider===p&&v.review))return
+  const rows=before.filter(v=>!(v.provider===p&&v.reason===reason))
+  setLocal(s,'unavailable',[...rows,{group,until,reason,provider:p,review:fault==='restricted'?randomUUID():undefined}])
+}
+export function accountReviewed(s:Store,data:Record<string,unknown>,cli:Info['cli']){
+  insist(data.confirmed===true,'请先核实服务商通知和账号授权')
+  const rows=unavailable(s)
+  const current=rows.find(v=>v.provider===data.provider&&v.reason==='login'&&v.review&&v.review===data.review)
+  insist(current,'暂停状态已变化，请重新查看',409)
+  insist(cli[current.provider].signedIn,'仍未检测到有效授权，请先完成官方登录',409)
+  setLocal(s,'unavailable',rows.filter(v=>v!==current))
+  return {id:current.provider}
 }
 export function refreshLogins(s:Store,cli:Info['cli']){
-  const old=unavailable(s),fresh=old.filter(v=>v.reason!=='login'||!cli[v.provider].signedIn)
+  const old=unavailable(s),fresh=old.filter(v=>v.reason!=='login'||v.review||!cli[v.provider].signedIn)
   if(fresh.length!==old.length)s.atomic(()=>setLocal(s,'unavailable',fresh))
 }
 export function capacityFor(s:Store,running:(Provider|undefined)[],cli?:Info['cli']){
@@ -56,9 +71,10 @@ export function capacityFor(s:Store,running:(Provider|undefined)[],cli?:Info['cl
   const busy=(p:Provider)=>running.filter(x=>x&&rules.routes[x].group===rules.routes[p].group).length>=rules.routes[p].limit
   const route=(p:Provider,allowBackup=true)=>{
     const current=rules.routes[p]
-    const login=down.some(row=>row.provider===p&&row.reason==='login')
+    const login=down.find(row=>row.provider===p&&row.reason==='login')
     const until=Math.max(0,...down.filter(v=>v.reason==='quota'&&rules.routes[v.provider].group===current.group).map(v=>v.until))
     const b=allowBackup&&current.backup
+    if(login?.review)return {problem:providers[p]+' 已因服务商拒绝访问而暂停，请在工作台的「登录与会话」中核实。'}
     if(login)return {problem:providers[p]+' 授权已失效，请由主机本人登录并重新检测。'}
     if(until&&b&&cli?.[b.provider].signedIn&&!selectionError(b,cli[b.provider])){
       const other=rules.routes[b.provider].group

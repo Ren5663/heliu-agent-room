@@ -1,6 +1,5 @@
-import {launchUI,shots,touch} from './ui-engine.ts'
+import {auditUI,launchUI,shots,touch} from './ui-engine.ts'
 import type { Page } from 'playwright-core'
-import AxeBuilder from '@axe-core/playwright'
 import { resolve,join } from 'node:path'
 import { readFileSync,mkdirSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -55,8 +54,7 @@ async function audit(p:Page,name:string){
   const extra=await p.evaluate(()=>[...document.querySelectorAll('html,body,.work,.chat,.modalcontent,.member-row,.task,.composer,.draft-actions,.compose,.compose>footer,.mobile-nav,.article,.sheet,.history,.results')].filter(el=>el.clientWidth>0&&el.scrollWidth-el.clientWidth>2).map(el=>el.className+' +'+(el.scrollWidth-el.clientWidth)))
   if(extra.length)issues.push(name+' 溢出 '+extra.join(', '))
   if(!process.env.HELIU_SKIP_AXE){
-    const {violations}=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()
-    for(const v of violations)if(v.impact==='critical'||v.impact==='serious')issues.push(name+' '+v.id+' '+v.nodes.slice(0,6).map(n=>n.target.join('/')+' '+(n.failureSummary??'').slice(0,175)).join('\n'))
+    for(const v of await auditUI(p))issues.push(name+' '+v.id+' '+v.nodes.slice(0,6).map(n=>n.target.join('/')+' '+(n.failureSummary??'').slice(0,175)).join('\n'))
   }
 }
 const {master}=JSON.parse(readFileSync(join(dir.dir,'control.json'),'utf8'))
@@ -130,6 +128,7 @@ try{
   assert.deepEqual(runs.map(r=>r.kind),['draft','triage','work','review','audit','report'])
   assert.equal(runs.filter(r=>r.kind==='work').length,1)
   await phone.getByText('已交付',{exact:true}).first().waitFor()
+  await phone.locator('.checkstrip').filter({hasText:'未执行程序测试'}).waitFor()
   await phone.locator('.mobile-nav .unread').waitFor()
   await button(phone,'群聊').click()
   await phone.locator('.mobile-nav .unread').waitFor({state:'detached'})
@@ -139,6 +138,10 @@ try{
   await phone.getByText('请结合附件给出的背景',{exact:false}).first().waitFor()
   await shot(phone,'viewer')
   await button(phone,'交付物').click()
+  const verdict=phone.locator('.results .testlog summary').first()
+  await verdict.waitFor()
+  assert.match(await verdict.innerText(),/未执行程序测试/)
+  assert.doesNotMatch(await verdict.innerText(),/无通过|0 项测试通过/)
   await phone.locator('.results .fileline').first().click()
   await phone.locator('dialog article table').waitFor()
   assert.equal(await phone.locator('article script, article img, article a').count(),0)

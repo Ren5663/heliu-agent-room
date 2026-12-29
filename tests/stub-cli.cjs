@@ -9,7 +9,8 @@ if(process.env.HELIU_SECRET_TEST)process.exit(51)
 if(args.includes('--version'))console.log(claude?'2.1.358-fixture':codex?'codex-cli 0.180.0-fixture':'1.6.4-fixture')
 else if(args.includes('login')||claude&&args.join(' ')==='auth status'){
   if(existsSync(join(process.env.HOME,'signed-out-'+name)))process.exit(1)
-  console.log('fixture-private-account-id')
+  if(claude)send({loggedIn:true,authMethod:'api_key',user:'fixture-private-account-id'})
+  else console.log('fixture-private-account-id')
 }
 else if(args.includes('--help'))console.log(' --model MODEL --effort EFFORT')
 else if(args.includes('models')){

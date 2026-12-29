@@ -1,6 +1,5 @@
-import {launchUI,shots,touch} from './ui-engine.ts'
+import {auditUI,launchUI,shots,touch} from './ui-engine.ts'
 import type {Page} from 'playwright-core'
-import AxeBuilder from '@axe-core/playwright'
 import {resolve} from 'node:path'
 import {mkdirSync} from 'node:fs'
 import {setTimeout as delay} from 'node:timers/promises'
@@ -51,8 +50,7 @@ async function audit(p:Page,name:string,axe=true){
   const extra=await p.evaluate(()=>[...document.querySelectorAll('html,body,.work,.chat,.modalcontent,.member-row,.model-pair,.model-fields,.compose,.team-shelf,.overview-list,.overview-row,.overview-modes,.sheet,.edit-area,.history,.member-card,.barhead')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>e.className+' '+e.scrollWidth+'/'+e.clientWidth))
   if(extra.length)issues.push(name+' 溢出 '+extra.join(', '))
   if(axe&&!process.env.HELIU_SKIP_AXE){
-    const {violations}=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()
-    for(const v of violations)if(v.impact==='critical'||v.impact==='serious')issues.push(name+' '+v.id+' '+v.nodes.slice(0,4).map(n=>n.target.join('/')+' '+(n.failureSummary??'').slice(0,160)).join('\n'))
+    for(const v of await auditUI(p))issues.push(name+' '+v.id+' '+v.nodes.slice(0,4).map(n=>n.target.join('/')+' '+(n.failureSummary??'').slice(0,160)).join('\n'))
   }
 }
 let p:Page|undefined,phone:Page|undefined

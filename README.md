@@ -1,4 +1,4 @@
-# 合流 · Agent Room 2.0
+# 合流 · Agent Room 2.1
 
 [项目官网](https://ren5663.github.io/heliu-agent-room/) · [下载客户端与服务端](https://github.com/Ren5663/heliu-agent-room/releases/latest) · [在线演示](https://ren5663.github.io/heliu-agent-room/demo.html) · [图文手册](https://ren5663.github.io/heliu-agent-room/guide.html) · [报告问题](https://github.com/Ren5663/heliu-agent-room/issues)
 
@@ -10,13 +10,15 @@
 
 **更多演示**　打开[团队试配](https://ren5663.github.io/heliu-agent-room/demo.html#team)，更换模型和思考强度，预演一张任务卡的流转。也可以[回看四个示例](https://ren5663.github.io/heliu-agent-room/demo.html)，直接查看聊天、文件和验收结果。演示不需要账号，也不会连接你的主机。
 
-**v2.0.0 测试版**　手机和桌面从主 Bot 对话开始，打开[工作台](docs/Studio.md)查看待决定事项、证据、跨群搜索、常用流程和多组方案。主 Bot 先提拆分或对比草案，确认后按批准的资料范围启动。使用工作台需主机和客户端都升级到 2.0。旧主机保留原有界面能力。只读设备和项目受限设备从协作室进入。手机底部弹窗最高占屏幕的四分之三。在标题栏下滑即可关闭，长列表先滚回顶部，再下拉。填写任务时误滑可以继续编辑。
+**v2.1.0 测试版**　各端使用莫兰迪浅色和深色主题。手机顶部的工作台支持按功能搜索。群聊中点击搜索会暂时取消分类限制，退出后恢复。只要还有一个步骤需要你答复，就能从「等我处理」找到它，即使其他成员正在工作。发送中断时可先核对回执，减少重复派工。
 
-**安装与升级**　从 [v2.0.0 发布页](https://github.com/Ren5663/heliu-agent-room/releases/tag/v2.0.0) 选择设备和架构。使用 1.3 或 1.4 时，打开「主机与设备 → 版本与更新」检查新版。1.2 及更早版本请手动安装。Linux 管理员可执行 `./room updates` 检查更新，先备份再单独升级主机。详见[升级与迁移](docs/Operations.md)。
+手机和桌面从主 Bot 对话开始，打开[工作台](docs/Studio.md)查看待决定事项、证据、跨群搜索、常用流程和多组方案。主 Bot 先提拆分或对比草案，确认后按批准的资料范围启动。工作台需要 2.0 及以上的主机和客户端。建议两端都升级到 2.1，以使用本次修复。旧主机保留原有界面能力。只读设备和项目受限设备从协作室进入。手机底部弹窗最高占屏幕的四分之三。在标题栏下滑即可关闭，长列表先滚回顶部，再下拉。填写任务时误滑可以继续编辑。
 
-Android 沿用原签名。Windows 暂无发布者签名，macOS 采用临时签名且未公证。iPhone 和 iPad 请在 Mac 上自行签名构建 Xcode 工程。请核对下载来源和[文件校验清单](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/SHA256SUMS.txt)，保留系统安全设置。
+**安装与升级**　从 [v2.1.0 发布页](https://github.com/Ren5663/heliu-agent-room/releases/tag/v2.1.0) 选择设备和架构。使用 1.3、1.4 或 2.0 时，打开「主机与设备 → 版本与更新」检查新版。1.2 及更早版本请手动安装。Linux 管理员可执行 `./room updates` 检查更新，先备份再单独升级主机。详见[升级与迁移](docs/Operations.md)。
 
-[工作台 21 项功能](https://ren5663.github.io/heliu-agent-room/guide.html#studio) · [图解 PDF](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Studio.pdf) · [离线手册和演示](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.0.0/Heliu-Guide-and-Demo.zip) · [测试范围](docs/Verification.md)
+Android 沿用原签名。Windows 暂无发布者签名，macOS 采用临时签名且未公证。iPhone 和 iPad 请在 Mac 上自行签名构建 Xcode 工程。请核对下载来源和[文件校验清单](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.1.0/SHA256SUMS.txt)，保留系统安全设置。
+
+[工作台 21 项功能](https://ren5663.github.io/heliu-agent-room/guide.html#studio) · [图解 PDF](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.1.0/Heliu-Studio.pdf) · [离线手册和演示](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.1.0/Heliu-Guide-and-Demo.zip) · [测试范围](docs/Verification.md)
 
 ## 选一种用法
 
@@ -49,6 +51,8 @@ cd heliu
 默认只监听回环地址。显式启用共享时才绑定本机 Tailscale IPv4。不需要开放公网入口、安装系统根证书、更改代理或其他软件配置。不同主机各自保管协作数据。切换连接不会迁走任务。设备丢失时在原主机撤销授权。
 
 ## 使用前须知
+
+**账号与费用**　仅授权自己的受信任设备。合流通过主机上的官方 CLI 分派任务，不提供通用模型代理。使用 Codex 或 Antigravity 前请核对账号授权与可用额度。2.1 对 Claude Code 要求 API 或受支持的云服务授权。Console API 费用单独结算，个人订阅登录会被排除。详见[账号使用边界](docs/Agents.md#账号与费用)。
 
 - Windows 包未做发布者代码签名。macOS 包有本地临时签名，未做 Apple Developer ID 签名和公证，系统安全策略可能阻止启动。请核对来源，保留系统安全设置，必要时使用[源码构建](docs/Build.md)。iOS 包需要使用自己的 Apple 开发团队，不包含可通用安装的 IPA。
 - Linux 可以在隔离区运行受支持的程序测试。Windows 和 Mac 的本机服务采用文件静态检查和独立复核。连接 VPS 时，验收能力取决于 VPS。

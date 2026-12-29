@@ -7,8 +7,8 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 export class RunError extends Error {
   retry: boolean
-  fault?:'login'|'quota'
-  constructor(message:string,retry=true,fault?:'login'|'quota') { super(message); this.retry=retry; this.fault=fault }
+  fault?:'login'|'quota'|'restricted'
+  constructor(message:string,retry=true,fault?:RunError['fault']) { super(message); this.retry=retry; this.fault=fault }
 }
 export interface Execution {
   signal:AbortSignal

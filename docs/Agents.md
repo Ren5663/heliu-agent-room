@@ -2,6 +2,20 @@
 
 只安装了 ChatGPT、Codex、Antigravity 或 Claude 的图形应用，也可以从这里开始。合流调用运行主机上能独立启动的命令行程序。它不会从桌面应用中提取账号、读取浏览器登录数据或接管其他工具里的会话。手机只连接主机。
 
+## 账号与费用
+
+合流的手机和桌面端只连接你选择的合流主机。主机把带有角色、任务和输出要求的工作交给原版 CLI，读取结构化结果，检查分工、改动和验收条件。登录由官方 CLI 在主机上处理。合流不会向客户端提供通用模型接口。发送的工作内容可能包含项目文件，模型服务商会按其条款处理这些内容。
+
+- **Codex** 使用 `codex exec`。[非交互模式说明](https://developers.openai.com/codex/noninteractive)介绍了已保存的 CLI 登录和 API 授权。长期自动化优先考虑 [API 方式](https://developers.openai.com/codex/auth)，注意独立费用。
+- **Antigravity** 通过[官方无头模式](https://antigravity.google/docs/cli/headless/)作为有具体工作目标的成员执行任务。[Google 使用边界](https://antigravity.google/docs/faq/)允许原版 CLI 作为子代理和第三方界面调用，禁止在外部软件中直接使用登录令牌、改造为通用模型代理、共享或转卖个人权益。
+- **Claude Code** 从 2.1 起引导使用 [Console 登录](https://code.claude.com/docs/en/cli-reference)或受支持的云服务。费用单独结算。合流通过 `claude auth status` 判断授权方式，检测到个人订阅或无法识别时不会使用它派工。更换现有账号可能影响其他应用，请优先用独立的系统用户或主机。[Anthropic 合规说明](https://code.claude.com/docs/en/legal-and-compliance)
+
+每个安装者使用自己的账号。控制设备能触发模型调用，请只给自己的设备完整控制权。不要把主机当成公共服务或与他人共用订阅。自动化可能产生费用或触发限额，服务商没有承诺任何集成都能免于风控。遇到拒绝或暂停提示，请先看官方账号通知。合流对明确的访问拒绝暂停派工，额度冷却和备用模型由「工作台 → 额度与备用模型」管理。
+
+### 遇到「服务商拒绝访问」
+
+先查看服务商通知，确认账号、地区、模型权限和使用场景符合要求。仍受限制时保持暂停。只有服务商允许继续使用后，才在 2.1 或更新的完整控制客户端进入「工作台 → 登录与会话」，找到对应 CLI，点「核实授权」并阅读提示。确认只恢复该引擎后续的派工资格。登录检测无法证明限制已经解除，普通的「重新检测」不会取消暂停。等待处理的任务仍需逐项核对后重试。
+
 ## 先确认安装位置
 
 | 想在哪里执行任务 | 先做什么 | 账号在哪里登录 |
@@ -34,7 +48,7 @@
 | Claude Code CLI | `./room setup claude` | `./room login claude` | [安装](https://code.claude.com/docs/en/setup) · [登录与状态](https://code.claude.com/docs/en/cli-reference) |
 
 - 新安装完成后会在同一交互终端引导登录。检测到现有程序会跳过安装。若已经登录，到这里就完成。已有程序尚未登录时，确认要使用该账号后才执行对应的 `login` 命令。
-- Codex 使用 `login --device-auth`，需要账号允许设备码登录。Antigravity 使用 `login --no-browser`，按其提示在浏览器操作。Claude Code 使用 `auth login`，按官方提示完成授权。若组织禁用相应方式，请向组织管理员核实。不要将授权材料粘贴到合流。
+- Codex 使用 `login --device-auth`，需要账号允许设备码登录。Antigravity 使用 `login --no-browser`，按其提示在浏览器操作。Claude Code 使用 `auth login --console`，请核对 Console 计费账号。若组织禁用相应方式，请向组织管理员核实。不要将授权材料粘贴到合流。
 - `./room doctor` 可在启动前检查状态。服务运行时用 `./room models --refresh` 或在任一控制端点「重新检测」。这只读取状态和可选模型。实际提交任务后才会调用模型。
 - 若已经使用自备 CLI，首选直接运行 `./room doctor`。在服务环境中也要能从 PATH 找到对应程序。独立安装的程序不会被注册为全局命令，直接在其他窗口输入 `codex` 等命令，可能打开另一个安装。请始终用本实例的 `./room login`。
 
@@ -62,7 +76,7 @@
 
 ## 版本、目录和安全边界
 
-2.0.0 固定 Codex 0.180.0、Antigravity 1.6.4 和 Claude Code 2.1.358。支持 Windows、macOS 和 glibc Linux 的 x64、ARM64。打包时在源码 `server/releases.ts` 记录官方版本和摘要，CLI 本体不随合流分发。安装时只允许指定的 HTTPS 来源，包括 GitHub 官方发布资源、Google Cloud Storage 和 Anthropic 的下载站点。摘要或程序架构不符会停止。合流不下载执行发行商安装脚本，也不改系统 PATH、包管理器配置、启动项和已有程序。
+2.1.0 固定 Codex 0.180.0、Antigravity 1.6.4 和 Claude Code 2.1.358。支持 Windows、macOS 和 glibc Linux 的 x64、ARM64。打包时在源码 `server/releases.ts` 记录官方版本和摘要，CLI 本体不随合流分发。安装时只允许指定的 HTTPS 来源，包括 GitHub 官方发布资源、Google Cloud Storage 和 Anthropic 的下载站点。摘要或程序架构不符会停止。合流不下载执行发行商安装脚本，也不改系统 PATH、包管理器配置、启动项和已有程序。
 
 | 主机 | 合流数据目录 |
 | --- | --- |

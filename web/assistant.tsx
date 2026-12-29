@@ -1,12 +1,12 @@
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react'
-import {ArrowDown,ArrowUp,ArrowUpRight,Bot,Check,ChevronRight,CircleAlert,ClipboardList,FileText,Folder,LoaderCircle,MessageCircle,Paperclip,Play,Reply,Settings2,SlidersHorizontal,UsersRound,X} from 'lucide-react'
+import {ArrowDown,ArrowUp,ArrowUpRight,Bot,Check,ChevronRight,CircleAlert,ClipboardList,FileText,FilePenLine,Folder,LoaderCircle,MessageCircle,Paperclip,Play,Reply,Settings2,SlidersHorizontal,UsersRound,X} from 'lucide-react'
 import type {AssistantFeed,AssistantMessage,PendingRequest} from '../shared/assistant.ts'
 import {mergeFeed} from '../shared/assistant.ts'
 import {checkNames,nameOf,summaryState,providers} from '../shared/types.ts'
 import type {Summary,Info,Room} from '../shared/types.ts'
 import type {Drafts,FollowKind,FollowTarget,RoutingDraft} from './drafts.ts'
 import {requestLabel} from '../shared/models.ts'
-import {clock,date,IconBtn,Content,short,Loader,Modal} from './ui.tsx'
+import {afterResize,clock,date,IconBtn,Content,short,Loader,Modal} from './ui.tsx'
 import {handheld} from './native.ts'
 import {Settings,initialBrief,submission,briefRevisions,briefLabel,spaceOptions} from './brief.tsx'
 import {DraftNotice,SameWork,useStudio} from './panel.tsx'
@@ -46,7 +46,7 @@ function Approval({room,close,approve,busy}:{room:Room;close:()=>void;approve:()
       <button className="primary" disabled={busy} onClick={approve}>确认并执行</button></footer>
   </div></Modal>
 }
-function Line({m,room,latest,open,onReply,review}:{review:(room:Summary,gate:string)=>void;m:AssistantMessage;room?:Summary;latest:boolean;open:Props['open'];onReply:(t:Target,kind?:Follow)=>void}){
+function Line({m,room,latest,open,onReply,review,frozen}:{frozen?:boolean;review:(room:Summary,gate:string)=>void;m:AssistantMessage;room?:Summary;latest:boolean;open:Props['open'];onReply:(t:Target,kind?:Follow)=>void}){
   const portal=useStudio()
   const me=m.actor==='user'
   const p=room?.progress
@@ -66,7 +66,7 @@ function Line({m,room,latest,open,onReply,review}:{review:(room:Summary,gate:str
         <span>{providers[m.model.provider]} · {requestLabel(m.model)}{m.usage?' · '+(m.usage.input+m.usage.output).toLocaleString('zh-CN')+' Token':''}</span></details>}
       {details&&<div className="bot-outcome">
         {latest&&<button className="bot-project" type="button" onClick={()=>open(room.id,'board')}>
-          <ClipboardList size={16}/><span className="cut">{status}{p?' · '+p.percent+'%':''}{room.status==='running'&&p?.left.startsWith('约 ')?' · 剩余'+p.left:''}</span><ChevronRight size={16}/>
+          <ClipboardList size={16}/><span className="cut">{status}{p&&!(room.status==='finished'&&room.proof?.pending)?' · '+p.percent+'%':''}{room.status==='running'&&p?.left.startsWith('约 ')?' · 剩余'+p.left:''}</span><ChevronRight size={16}/>
         </button>}
         <div className="bot-controls">
           {currentGate&&m.gate?.type==='plan'&&<button type="button" onClick={()=>review(room,m.gate!.id)}><ClipboardList size={16}/>查看分工</button>}
@@ -74,7 +74,7 @@ function Line({m,room,latest,open,onReply,review}:{review:(room:Summary,gate:str
           {m.kind==='delivery'&&room.cycle===m.cycle&&<button type="button" onClick={()=>open(room.id,'files')}><FileText size={16}/>查看交付物</button>}
           {m.kind==='delivery'&&room.cycle!==m.cycle&&<button type="button" onClick={()=>open(room.id,'board')}><Check size={16}/>第 {m.cycle} 期已交付</button>}
           {latest&&<button type="button" onClick={()=>open(room.id,'chat')}><MessageCircle size={16}/>群聊</button>}
-          {continuing&&(latest||decision)&&<button type="button" onClick={()=>onReply({id:room.id,title:room.title,cycle:room.cycle,gate:decision?m.gate?.id:undefined},
+          {continuing&&(latest||decision)&&<button type="button" disabled={frozen} onClick={()=>onReply({id:room.id,title:room.title,cycle:room.cycle,gate:decision?m.gate?.id:undefined},
             decision?'resolve':room.status==='finished'?'question':'update')}><Reply size={16}/>{decision?'答复':'跟进'}</button>}
         </div>
       </div>}
@@ -111,7 +111,16 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
   const draft=useSyncExternalStore(drafts.subscribe,()=>drafts.current('assistant'))
   const {body,files}=draft
   const initialized=useRef(false)
+  const previousDraft=useRef(draft)
   useLayoutEffect(()=>{
+    // Acknowledgments may arrive later on reconnect or after a manual check.
+    // Release the old destination even when the original send promise failed.
+    if(previousDraft.current.at&&!draft.at){
+      key.current=''
+      select(undefined);mode('update')
+      apply(b=>b.structure||b.space==='new'?{...b,structure:undefined,...(b.space==='new'?{name:'',space:''}:{})}:b)
+    }
+    previousDraft.current=draft
     if(!draft.restored||initialized.current)return
     initialized.current=true
     if(draft.route){
@@ -134,7 +143,9 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
     kind==='resolve'&&current.status!=='waiting'||kind==='next'&&current.status!=='finished'||current.status==='finished'&&!['next','question'].includes(kind))
   const firstProvider=(Object.keys(providers) as (keyof typeof providers)[]).find(id=>info.cli[id]?.signedIn)
   const ready=!!firstProvider
+  const suggestTeam=firstProvider&&!brief.structure&&(brief.team==='auto'||brief.team==='default'&&!info.presets?.some(p=>p.preferred))
   const disabled=busy||working
+  const frozen=disabled||!!draft.pending
   const waiting=feed?.pending??[]
   const messages=feed?.messages??[]
   const empty=!!feed&&!messages.length&&!waiting.length
@@ -142,8 +153,9 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
   const last=messages.at(-1)?.seq
   const latest=new Map<string,number>()
   for(const m of messages)if(m.room&&m.actor==='assistant')latest.set(m.room,m.seq)
-  const change=(patch:Partial<typeof draft>)=>{key.current='';drafts.change('assistant',{route:draft.route??routing(),...patch,hint:target?'原跟进 · '+target.title:brief.structure==='project'?'多协作室草稿':brief.structure==='compare'?'对比草稿':'主 Bot'})}
+  const change=(patch:Partial<typeof draft>)=>{if(draft.pending)return;key.current='';drafts.change('assistant',{route:draft.route??routing(),hint:target?'原跟进 · '+target.title:brief.structure==='project'?'多协作室草稿':brief.structure==='compare'?'对比草稿':'主 Bot',...patch})}
   const reply=(next?:Target,kind?:Follow)=>{
+    if(frozen)return
     key.current=''
     select(next);mode(kind??'update')
     if(body||files.length)change({route:{...routing(next,kind??'update'),target:next},hint:next?'原跟进 · '+next.title:'主 Bot'})
@@ -155,21 +167,36 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
     clarification.current=latest.seq
     if(!body.trim()&&!files.length&&!target)select({parent:latest.seq,title:short(latest.body,34)})
   },[visible,last])
+  // Coalesce bursts from several rooms. A slow but valid reply should not be
+  // discarded every time the board changes on another device.
+  const syncFeed=useRef(()=>{})
   useEffect(()=>{
-    let live=true
-    async function sync(){
-      do {
-        const after=cursor.current
-        const page=await conversation(after)
-        if(!live)return
-        setFeed(old=>mergeFeed(old,page,after))
-        cursor.current=page.messages.at(-1)?.seq??after
-        if(!after||!page.earlier||cursor.current<=after)break
-      }while(live)
+    let live=true,fetching=false,queued=false
+    const run=async()=>{
+      if(fetching){queued=true;return}
+      fetching=true
+      try{
+        do{
+          queued=false
+          const after=cursor.current
+          const page=await conversation(after)
+          if(!live)return
+          setFeed(old=>mergeFeed(old,page,after))
+          issue(old=>old==='无法读取主 Bot 对话，请重试。'?'':old)
+          cursor.current=page.messages.at(-1)?.seq??after
+          if(after&&page.earlier&&cursor.current>after)queued=true
+        }while(live&&queued)
+      }catch(e){
+        if(live){issue('无法读取主 Bot 对话，请重试。');onError.current(e)}
+      }finally{
+        fetching=false
+        if(live&&queued)void run()
+      }
     }
-    void sync().catch(e=>{if(live){issue('无法读取主 Bot 对话，请重试。');onError.current(e)}})
-    return ()=>{live=false}
-  },[rooms])
+    syncFeed.current=()=>{void run()}
+    return ()=>{live=false;syncFeed.current=()=>{}}
+  },[])
+  useEffect(()=>{syncFeed.current()},[rooms])
   useEffect(()=>{
     const mark=()=>{
       if(visible&&document.visibilityState==='visible')read.current=last??0
@@ -188,9 +215,7 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
   useLayoutEffect(()=>{
     const el=box.current
     if(!el||!visible)return
-    const resize=new ResizeObserver(()=>{if(atEnd.current)el.scrollTop=el.scrollHeight})
-    resize.observe(el)
-    return()=>resize.disconnect()
+    return afterResize(el,()=>{if(atEnd.current)el.scrollTop=el.scrollHeight})
   },[visible])
   useLayoutEffect(()=>{
     if(!field.current||!visible)return
@@ -237,10 +262,7 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
       if(portal&&identifier)sent=await drafts.markSending('assistant',draft,identifier)
       await save('assistant',portal&&identifier?{...data,track:true}:data,identifier)
       if(op==='send'){
-        if(drafts.clear('assistant',sent)){
-          select(undefined)
-          if(brief.structure||brief.space==='new')apply({...brief,structure:undefined,...(brief.space==='new'?{name:'',space:''}:{})})
-        }
+        drafts.clear('assistant',sent)
         key.current=''
       }
       atEnd.current=true;showJump(false)
@@ -252,9 +274,13 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
     }finally{lock(false);guard.current=false}
   }
   async function add(chosen:FileList|null){
-    if(!chosen?.length)return
+    if(!chosen?.length||frozen)return
     lock(true);issue('')
-    try{change({files:await attachText(files,chosen,!!focused)})}
+    try{
+      const all=await attachText(files,chosen,!!focused)
+      if(drafts.current('assistant')!==draft)throw new Error('草稿已变化，请重新选择。')
+      change({files:all})
+    }
     catch(e){issue(e instanceof TypeError?'请选择 UTF-8 文本文件。':(e as Error).message)}
     finally{lock(false);if(upload.current)upload.current.value=''}
   }
@@ -266,14 +292,15 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
     }}>
       {!feed&&!problem&&<Loader text="读取对话…"/>}
       {empty?<section className="bot-hello">
-        <Bot aria-hidden size={32}/><h1>想完成什么？</h1>
-        <p>告诉我目标，我来组建团队、跟进进度，完成后在这里交付。</p>
+        <span className="bot-symbol" aria-hidden="true"><Bot size={34}/></span>
+        <h1>今天想完成什么？</h1>
+        <p>我来组建团队、跟进进度，把成果带回这里。</p>
         {!ready&&<button className="outline" onClick={setup}><Settings2 size={16}/>接入第一个 Agent<ChevronRight size={16}/></button>}
       </section>:<section className="bot-stream" aria-label="助理消息">
         {feed?.earlier&&<button className="textbtn earlier" onClick={earlier} disabled={previous}>查看更早的对话</button>}
         {messages.map((m,i)=><div key={m.seq}>
           {(!i||date(m.at)!==date(messages[i-1].at))&&<div className="datediv">{date(m.at)}</div>}
-          <Line m={m} room={rooms.find(r=>r.id===m.room)} latest={!!m.room&&m.seq===latest.get(m.room)} open={open} onReply={reply} review={(item,gate)=>void review(item,gate)}/>
+          <Line m={m} room={rooms.find(r=>r.id===m.room)} latest={!!m.room&&m.seq===latest.get(m.room)} open={open} frozen={frozen} onReply={reply} review={(item,gate)=>void review(item,gate)}/>
         </div>)}
         {waiting.map(item=><Pending key={item.id} item={item} busy={disabled} act={op=>void send(op,item.id)}/>)}
       </section>}
@@ -286,16 +313,16 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
       {configurationChanged?<p role="status" className="bot-error">团队、主 Bot 或工作空间已变更。请打开协作设置重新核对。</p>:stale&&!draft.restored&&!draft.pending&&!draft.missing&&<p role="status" className="bot-error">任务状态已变化。请重新选择跟进目标，草稿仍保留。</p>}
       {target&&<div className="bot-target">
         <Reply size={16}/><span className="grow cut">{target.title}</span>
-        {focused&&current&&<select aria-label="跟进方式" value={kind} onChange={e=>{key.current='';mode(e.target.value as Follow);change({route:routing(target,e.target.value as Follow)})}}>
+        {focused&&current&&<select disabled={frozen} aria-label="跟进方式" value={kind} onChange={e=>{key.current='';mode(e.target.value as Follow);change({route:routing(target,e.target.value as Follow)})}}>
           {(Object.keys(labels) as Follow[]).filter(v=>v==='resolve'?!!focused.gate:v==='question'||(current.status==='finished'?v==='next':v!=='next')).map(v=><option value={v} key={v}>{labels[v]}</option>)}
         </select>}
-        <IconBtn title="取消跟进" onClick={()=>reply()}><X size={16}/></IconBtn>
+        <IconBtn disabled={frozen} title="取消跟进" onClick={()=>reply()}><X size={16}/></IconBtn>
       </div>}
       {!focused&&brief.space&&<div className="bot-target"><Folder size={16}/><span className="grow cut">{brief.space==='new'?brief.name:spaceOptions(rooms).find(s=>s.id===brief.space)?.name}</span>
-        <IconBtn title="改为自动创建空间" onClick={()=>{const b={...brief,space:''};apply(b);change({route:routing(undefined,kind,b)});key.current=''}}><X size={16}/></IconBtn></div>}
+        <IconBtn disabled={frozen} title="改为自动创建空间" onClick={()=>{const b={...brief,space:''};apply(b);change({route:routing(undefined,kind,b)});key.current=''}}><X size={16}/></IconBtn></div>}
       <form className="bot-compose" onSubmit={e=>{e.preventDefault();void send()}}>
-        {!!files.length&&<div className="bot-file-list">{files.map(f=><button type="button" key={f.path} onClick={()=>change({files:files.filter(x=>x!==f)})}><span className="cut">{f.path}</span><X size={16}/></button>)}</div>}
-        <textarea ref={field} readOnly={!!draft.pending} aria-label="发给主 Bot" rows={1} value={body} maxLength={maxlength} placeholder={focused?labels[kind]+'…':target?'继续和主 Bot 对话…':'发给主 Bot…'}
+        {!!files.length&&<div className="bot-file-list">{files.map(f=><button type="button" disabled={frozen} key={f.path} onClick={()=>change({files:files.filter(x=>x!==f)})}><span className="cut">{f.path}</span><X size={16}/></button>)}</div>}
+        <textarea ref={field} readOnly={frozen} aria-label="发给主 Bot" rows={1} value={body} maxLength={maxlength} placeholder={focused?labels[kind]+'…':target?'继续和主 Bot 对话…':empty?'描述任务，或添加参考文件…':'发给主 Bot…'}
           onChange={e=>change({body:e.target.value})} onKeyDown={e=>{
             if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229&&(!handheld&&!matchMedia('(pointer:coarse)').matches||e.metaKey||e.ctrlKey)){
               e.preventDefault();void send()
@@ -303,8 +330,8 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
           }}/>
         <div className="bot-tools">
           <input hidden type="file" ref={upload} multiple onChange={e=>void add(e.target.files)}/>
-          {(!focused||!['next','resolve'].includes(kind))&&<IconBtn disabled={disabled} title="添加附件" onClick={()=>upload.current?.click()}><Paperclip size={18}/></IconBtn>}
-          {!focused&&<button type="button" disabled={disabled} className="bot-settings" aria-label={'协作设置 · '+briefLabel(info,brief)} title="协作设置" onClick={()=>configure(true)}>
+          {(!focused||!['next','resolve'].includes(kind))&&<IconBtn disabled={frozen} title="添加附件" onClick={()=>upload.current?.click()}><Paperclip size={18}/></IconBtn>}
+          {!focused&&<button type="button" disabled={frozen} className="bot-settings" aria-label={'协作设置 · '+briefLabel(info,brief)} title="协作设置" onClick={()=>configure(true)}>
             <SlidersHorizontal size={16}/><span className="cut">{brief.structure==='project'?'多协作室':brief.structure==='compare'?'对比方案':briefLabel(info,brief)}</span></button>}
           {focused&&current&&<button type="button" className="bot-settings" onClick={()=>open(current.id,'board')}>查看看板<ArrowUpRight size={16}/></button>}
           <div className="grow"/>
@@ -313,11 +340,15 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
         </div>
       </form>
       {empty&&<div className="bot-intro-links">
-        <button disabled={disabled} onClick={()=>{
-          if(body||!firstProvider){configure(true);return}
-          change({body:'请用三个 '+providers[firstProvider]+' 会话，'});field.current?.focus()
-        }}><UsersRound size={16}/>{body||!ready?'团队设置':'试用三个会话'}</button>
-        <button disabled={disabled} onClick={demo}><Play size={16}/>看协作演示</button>
+        {!body&&!target&&!files.length&&<button type="button" disabled={frozen} title="只填入示例，确认后再发送" onClick={()=>{
+          change({body:'请帮我整理一份项目上线清单。按上线前、上线中、上线后三个阶段列出要做的事和验收标准，最后交付一份 Markdown 文档。'})
+          field.current?.focus()
+        }}><FilePenLine size={16}/>填入示例</button>}
+        {suggestTeam&&!body&&!target&&!files.length&&<button type="button" disabled={frozen} title="填入三个独立会话的协作示例，确认后再发送" onClick={()=>{
+          change({body:'请用三个 '+providers[firstProvider].replace(' CLI','')+' 会话整理一份旅行清单，附上可复用的行前检查表。'})
+          field.current?.focus()
+        }}><UsersRound size={16}/>组队示例</button>}
+        <button disabled={disabled} onClick={demo}><Play size={16}/>看演示</button>
       </div>}
     </div>
     {similar&&<SameWork matches={similar.matches} close={()=>showSimilar(undefined)} busy={disabled}
@@ -339,10 +370,8 @@ export function AssistantTour({messages,room,visible,open,trial}:{messages:Assis
     const el=box.current
     if(!visible||!el)return
     const latest=()=>{el.scrollTop=el.scrollHeight}
-    const observer=new ResizeObserver(latest)
-    observer.observe(el)
     latest()
-    return()=>observer.disconnect()
+    return afterResize(el,latest)
   },[step,visible])
   return <main aria-label="主 Bot 演示" className={'personal tour'+(step?'':' empty-thread')} hidden={!visible}>
     <div className="bot-scroll" ref={box}>

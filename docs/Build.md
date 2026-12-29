@@ -70,17 +70,17 @@ npm run test:desktop
 
 测试通过 Playwright 启动独立的无界面 Electron 和 ASAR，只使用替身 CLI 和临时用户目录。系统选择器、打开终端和安装确认使用测试替身。测试启动参数限定在此进程，请勿用于生产。
 
-还可以执行三项独立验收。请先完成桌面构建。第一项使用本机 C 编译器 `cc` 构建一个只有版本、状态和模拟登录的本地程序。第二项需要 Android 工具和一张已连接的 Tailscale 接口，使用测试替身模拟系统加密存储和 Tailscale 命令状态。第三项需要此前发布的 1.1 或 1.2 x64 服务端原始归档及当前的 Linux x64 归档，在全新目录、临时端口启动旧版并模拟升级。旧版包先校验固定摘要。这两项只使用已有的私网地址，不会配置网络。
+还可以执行三项独立验收。请先完成桌面构建。第一项使用本机 C 编译器 `cc` 构建一个只有版本、状态和模拟登录的本地程序。第二项需要 Android 工具和一张已连接的 Tailscale 接口，使用测试替身模拟系统加密存储和 Tailscale 命令状态。第三项支持此前发布的 1.1、1.2、1.3、1.4 和 2.0 版 Linux x64 原始归档。先运行 `npm run pack:server`，下载任一旧版 `Heliu-Server-linux-x64.tar.gz`，按下例指定归档路径。测试会先校验固定摘要，在全新目录和临时端口启动旧服务，用桌面客户端配对，升级后检查原设备授权、证书和内容能否继续使用。后两项只使用已有的私网地址，不改动网络配置。
 
 ```sh
 npm run test:desktop-install
 npm run test:share
-HELIU_PREVIOUS_SERVER=/path/to/v1.2/Heliu-Server-linux-x64.tar.gz npm run test:upgrade
+HELIU_PREVIOUS_SERVER=/path/to/v2.0.0/Heliu-Server-linux-x64.tar.gz npm run test:upgrade
 ```
 
 ### 在有正式身份的电脑上签名
 
-v2.0.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。
+v2.1.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。
 
 ```sh
 npm run test:signing
@@ -153,7 +153,7 @@ node tests/cross-download.mjs --download win32-x64 codex agy claude
 node tests/cross-download.mjs --download darwin-arm64 codex agy claude
 ```
 
-首条把当前 Linux 架构的官方文件放在临时目录。只在有 bubblewrap 和 prlimit 的主机加 `--check-help`。它会在无网络、空账号目录的沙箱内检查版本、帮助、登录子命令、参数和未登录状态。请在每个正式支持的系统和架构上另做原生安装、授权、运行及卸载验收。
+首条把当前 Linux 架构的官方文件放在临时目录。只在有 bubblewrap 和 prlimit 的主机加 `--check-help`。它会在无网络、空账号目录的沙箱内检查版本、帮助、登录子命令、参数和未登录状态。还会分别用帮助模式解析逐轮隔离、新会话、续聊三组派工参数。把该选项换成 `--check-offline` 还会在同一断网沙箱内用合成输入确认 Codex 和 Antigravity 对无登录与不存在的会话会返回明确错误。Claude 走登录状态检查，未通过就停止。检查不会请求在线推理，也不能替代真实模型和账号验证。请在每个正式支持的系统和架构上另做原生安装、授权、运行及卸载验收。
 
 ## 离线回放和可选模型验证
 
@@ -238,7 +238,7 @@ sha256sum -c SHA256SUMS.txt
 
 可在另一台有 Python 3.10 或更新版本的机器运行 `python3 tests/share.py 发布目录 已从其他渠道核对的合集摘要`。这个检查针对同时包含合集 ZIP、各独立安装包和外层校验清单的完整目录。它逐项比对目录与合集里的文件，拒绝丢失、额外或同名文件，不解压或运行成品。若只下载了一个安装包，请直接对照它的 SHA-256。
 
-`tests/release.py` 会校对跨端版本、图标、许可、应用资源和源码，试解压成品并检查是否误带本机信息。`distribute.py` 只在 `dist/share/` 不存在时创建新目录。需要再次运行时，先将原有目录移到别处。它生成逐文件清单、起始页、安装包、源代码和 `Heliu-2.0.0.zip`。合集内含逐文件清单，合集自身的 SHA-256 在外层另存。公开分发时，使用独立可信渠道核对发布者和摘要。
+`tests/release.py` 会校对跨端版本、图标、许可、应用资源和源码，试解压成品并检查是否误带本机信息。`distribute.py` 只在 `dist/share/` 不存在时创建新目录。需要再次运行时，先将原有目录移到别处。它生成逐文件清单、起始页、安装包、源代码和 `Heliu-2.1.0.zip`。合集内含逐文件清单，合集自身的 SHA-256 在外层另存。公开分发时，使用独立可信渠道核对发布者和摘要。
 
 ### 发布前的隐私检查
 

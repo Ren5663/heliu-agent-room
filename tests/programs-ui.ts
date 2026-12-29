@@ -3,9 +3,8 @@ import {resolve,join} from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
 import {strict as assert} from 'node:assert'
-import AxeBuilder from '@axe-core/playwright'
 import type {Page} from 'playwright-core'
-import {launchUI,shots,touch} from './ui-engine.ts'
+import {auditUI,launchUI,shots,touch} from './ui-engine.ts'
 import {startServer} from '../server/http.ts'
 import {tempDir} from '../server/process.ts'
 import {listPrograms,readProgram} from '../server/programs.ts'
@@ -52,8 +51,7 @@ async function audit(name:string){
   const feedback=await p.evaluate(()=>[...document.querySelectorAll('body,.st-program,.st-row,.modalcontent,.st-open,.st-actions,.st-scope,.st-editor,.st-stack,.st-nav,.desk,.sheet,.work-inner,.results')].filter(d=>d.clientWidth&&d.scrollWidth>d.clientWidth+2).map(d=>[d.className,d.scrollWidth-d.clientWidth]))
   if(feedback.length)issues.push(name+' overflow '+JSON.stringify(feedback))
   if(!process.env.HELIU_SKIP_AXE){
-    const axe=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()
-    for(const v of axe.violations.filter(i=>i.impact==='serious'||i.impact==='critical')){
+    for(const v of await auditUI(p)){
       issues.push(name+' '+v.id+': '+v.nodes.slice(0,3).map(n=>n.target+' '+n.failureSummary?.slice(0,110)).join(','))
     }
   }

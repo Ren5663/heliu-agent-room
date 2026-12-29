@@ -56,8 +56,10 @@ base=sys.argv[1]
 sys.path.insert(0,base)
 class Result(unittest.TextTestResult):
     reported=0
+    passed=0
     def addSuccess(self,t):
         super().addSuccess(t)
+        self.passed+=1
         name=getattr(t,"_testMethodName","")
         m=re.match(r"test_((?:KT?|U)[0-9]{1,3})_", name)
         mod=sys.modules.get(t.__class__.__module__)
@@ -65,8 +67,10 @@ class Result(unittest.TextTestResult):
         if path and m and self.reported<512:
             self.reported+=1
             print('HELIU_CASE '+json.dumps([m[1],os.path.relpath(path)]),file=sys.stderr)
-suite=unittest.defaultTestLoader.loadTestsFromNames(sys.argv[2:])
+loader=unittest.defaultTestLoader
+suite=loader.loadTestsFromNames(sys.argv[2:]) if len(sys.argv)>2 else loader.discover(base)
 r=unittest.TextTestRunner(verbosity=2,resultclass=Result).run(suite)
+print('HELIU_PASS '+str(r.passed),file=sys.stderr)
 sys.exit(0 if r.wasSuccessful() else 1)`
 export function suites(files:Manifest, mode:Room['options']['check']) {
   const paths=Object.keys(files)
@@ -81,9 +85,8 @@ export function suites(files:Manifest, mode:Room['options']['check']) {
     // Load exactly one module per file, independent of unittest's directory recursion.
     for(const folder of roots.sort()) {
       const members=paths.filter(p=>pyTest.test(p)&&dirname(p)===folder).sort()
-      if(members.length)commands.push({name:'Python · '+folder,type:'python',args:['/usr/bin/python3','-B','-s','-E','-c',
+      commands.push({name:'Python · '+folder,type:'python',args:['/usr/bin/python3','-B','-s','-E','-c',
         pythonRunner,folder,...members.map(p=>p.split('/').pop()!.slice(0,-3))]})
-      else commands.push({name:'Python',type:'python',args:['/usr/bin/python3','-B','-s','-E','-m','unittest','discover']})
     }
   }
   return commands
@@ -127,13 +130,14 @@ export async function verify(store:Store,room:Room,exec:Execution):Promise<Check
       if(/(?:^|\n)(?:bwrap|prlimit):/i.test(p.err))throw new RunError('当前主机无法开启隔离测试环境，已停止执行。请检查 bubblewrap 与 prlimit。',false)
       const log=p.out+'\n'+p.err.replace(/^HELIU_(?:PASS \d+|CASE \[.*\])$/gm,'')
       logs+='\n['+step.name+']\n'+log.trim().slice(-4500)
-      const match=step.type==='node'?[...p.err.matchAll(/^HELIU_PASS (\d+)\s*$/gm)].at(-1):[...p.err.matchAll(/^Ran (\d+) tests? in /gm)].at(-1)
-      const count=Number(match?.[1]||0)
-      const skipped=step.type==='python'?Number(log.match(/^OK \(.*skipped=(\d+)/m)?.[1]||0):0
-      tests+=Math.max(0,count-skipped)
+      // unittest's testsRun includes skips, errors, failures and expected failures.
+      // Use the runner's success count only, just as the Node reporter does.
+      const match=[...p.err.matchAll(/^HELIU_PASS (\d+)\s*$/gm)].at(-1)
+      const count=match&&Number.isSafeInteger(Number(match[1]))?Number(match[1]):0
+      tests+=count
       // Labels support navigation, never the success/failure verdict. No test
       // name or arbitrary output is copied into durable evidence metadata.
-      let left=count-skipped
+      let left=count
       for(const match of p.err.matchAll(/^HELIU_CASE (\[.*\])$/gm)){
         if(left<=0)break
         try{
@@ -146,7 +150,7 @@ export async function verify(store:Store,room:Room,exec:Execution):Promise<Check
           left--
         }catch{/* An incomplete result is not evidence. */}
       }
-      if(p.code!==0||count<=skipped){
+      if(p.code!==0||!count){
         if(p.code===0)logs+='\n没有实际通过的用例，不能以空测试集通过验收。'
         return result(false,tests,p.code,logs)
       }

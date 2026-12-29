@@ -47,7 +47,7 @@ const flag=path.join(process.env.HOME,n+'.test')
 const arg=process.argv.slice(2).join(' ')
 if(arg==='--version'){console.log('CLI fixture 1.2.3');process.exit(0)}
 if(['auth status','login status','login --status'].includes(arg)){
-  console.log('personal-info')
+  console.log(n==='claude'?JSON.stringify({loggedIn:true,authMethod:'api_key',user:'personal-info'}):'personal-info')
   process.exit(fs.existsSync(flag)?0:1)
 }
 if(!process.stdin.isTTY||!process.stdout.isTTY)process.exit(72)
@@ -57,7 +57,7 @@ fs.writeFileSync(flag,arg,{flag:'wx'})
     assert.match(tty('setup '+tool),/不会重复安装/)
     assert(!existsSync(state))
     assert.match(tty('login '+tool),/登录成功/)
-    assert.equal(readFileSync(state,'utf8'),tool==='agy'?'login --no-browser':tool==='claude'?'auth login':'login --device-auth')
+    assert.equal(readFileSync(state,'utf8'),tool==='agy'?'login --no-browser':tool==='claude'?'auth login --console':'login --device-auth')
     assert.match(tty('setup '+tool),/当前已登录/)
     assert.equal(readFileSync(join(folder,tool),'utf8'),stub)
   }

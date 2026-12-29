@@ -125,3 +125,47 @@ test('CLI 返回的任意诊断文本不会透传给群聊，仍保留登录和�
     }
   }
 })
+
+test('分开核对两个会话的回执，切换用途、收件人、附件不能重开一个在途请求',async()=>{
+  const a=new Drafts(),vault=memory()
+  await a.attach(vault)
+  await a.enable(true)
+  for(const id of ['assistant','room']){
+    a.change(id,{body:'给 '+id+' 的小任务'})
+    await a.markSending(id,a.current(id),id+'-sent')
+  }
+  const composing=a.current('room')
+  a.change('room',{draftMode:'next',target:'T1',recipient:'a2',files:[]})
+  assert.equal(a.current('room'),composing)
+  await assert.rejects(a.markSending('room',composing,'again'),/输入已变化/)
+  const received=await a.reconcile(async keys=>{
+    assert.deepEqual(keys,['room-sent'])
+    return []
+  },'room')
+  assert.equal(received,0)
+  assert.equal(await a.reconcile(async keys=>keys,'assistant'),1)
+  assert.equal(a.current('assistant').body,'')
+  assert.equal(a.current('room'),composing)
+  await a.flush()
+  assert.deepEqual((await vault.read())?.map(x=>x.id),['room'])
+  assert.equal(await a.reconcile(async keys=>keys),1)
+  a.close()
+})
+
+test('解锁本机草稿期间产生的新内容胜出，及时更新同名草稿的加密副本',async()=>{
+  const a=new Drafts(),vault=memory()
+  a.change('room',{body:'旧内容'})
+  await a.attach(vault)
+  await a.enable(true)
+  const b=new Drafts()
+  const reading=b.attach(vault)
+  b.change('room',{body:'解锁期间的新内容'})
+  await reading
+  assert.equal(b.state().restored,0)
+  assert.equal((await vault.read())?.[0].value.body,'解锁期间的新内容')
+  const pending=b.markSending('room',b.current('room'),'a')
+  b.change('room',{body:'再次修改'})
+  await assert.rejects(pending,/取消发送/)
+  assert.equal(b.current('room').body,'再次修改')
+  a.close();b.close()
+})

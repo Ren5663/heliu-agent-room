@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Ellipsis, Reply, ArrowDown, ArrowRight, ArrowUp, AtSign, Paperclip, Target, Crown, BadgeCheck, CircleCheck, CircleHelp, Filter, History, MessageCircle, MessagesSquare, Search, Users, X } from 'lucide-react'
 import { isTerminal, nameOf, plainMessage, roles, leaderOf } from '../shared/types.ts'
 import type { Message, Room, View, Change, InputFile } from '../shared/types.ts'
-import { Avatar, Content, Empty, IconBtn, clock, date } from './ui.tsx'
+import { afterResize, Avatar, Content, Empty, IconBtn, clock, date } from './ui.tsx'
 import type { Action } from './ui.tsx'
 import { offline } from './api.ts'
 
@@ -20,6 +20,7 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
   const portal=useStudio()
   const [topic,thread]=useState('')
   const [options,expand]=useState(0)
+  useLayoutEffect(()=>{thread('');expand(0)},[r.cycle])
   const [sending,setSending]=useState(false)
   const [combine,merge]=useState(false)
   const held=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
@@ -29,7 +30,8 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
   const advanced=!!portal&&!portal.info.viewer&&r.engine==='live'
   const draft=useSyncExternalStore(drafts.subscribe,()=>drafts.current(r.id))
   const {recipient,body,origin,draftMode,target,files}=draft
-  const edit=(patch:Partial<typeof draft>)=>drafts.change(r.id,patch)
+  const frozen=sending||!!draft.pending
+  const edit=(patch:Partial<typeof draft>)=>{if(!frozen)drafts.change(r.id,patch)}
   const [find,setFind]=useState(false)
   const [query,search]=useState('')
   const [filter,narrow]=useState<'all'|'dialog'|'key'>('all')
@@ -42,7 +44,7 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
   const box=useRef<HTMLDivElement>(null)
   const previousSize=useRef(0)
   const follow=useRef(true)
-  const fresh=useRef(true)
+  const lastSeen=useRef(0)
   const input=useRef<HTMLTextAreaElement>(null)
   const terminal=isTerminal(r)
   const mayAsk=r.status==='finished'&&r.engine==='live'&&!r.archived
@@ -55,11 +57,25 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
   const live=r.engine==='live'
   const targeting=live&&mode!=='next'&&mode!=='replan'
   const canSpeak=!readOnly&&(!terminal||mayAsk)
-  const list=messages.filter(m=>(!topic||m.task===topic&&m.cycle===r.cycle||m.kind==='decision'&&m.cycle===r.cycle)&&m.kind!=='start'&&(filter==='all'||(filter==='dialog'?['question','answer','handoff'].includes(m.kind):['goal','plan','approve','revise','check','finish','decision','conflict'].includes(m.kind)))&&(!who||m.actor===who)&&(!query||[m.body,nameOf(r,m.actor),m.task,kinds[m.kind]].join(' ').toLowerCase().includes(query.toLowerCase())))
+  const term=query.trim().toLowerCase()
+  const list=messages.filter((m,i)=>{
+    if(m.kind==='start')return false
+    // Keep the actionable question. The identical audit entry is still in history and key events.
+    const prev=messages[i-1]
+    if(m.kind==='decision'&&m.actor==='system'&&prev?.kind==='question'&&m.body===prev.body&&
+      m.cycle===prev.cycle&&m.task===prev.task&&(find?!who:filter==='all'))return false
+    if(find){
+      if(who&&m.actor!==who)return false
+      return !term||[m.body,nameOf(r,m.actor),m.task,kinds[m.kind]].join(' ').toLowerCase().includes(term)
+    }
+    if(topic&&(m.cycle!==r.cycle||m.task!==topic&&m.kind!=='decision'))return false
+    if(filter==='dialog')return ['question','answer','handoff'].includes(m.kind)
+    return filter==='all'||['goal','plan','approve','revise','check','finish','decision','conflict'].includes(m.kind)
+  })
   const grouped=advanced&&combine&&!query?adjacent(list,leader.id):list.map(first=>({first,rest:[] as Message[]}))
   const blocked=locked||loading||sending||changed||!!draft.pending||!!draft.restored||!!draft.missing
   const mention=(m:Message,quote:boolean)=>{
-    if(changed||draft.pending||files.length||!r.team.some(a=>a.id===m.actor)){issue('请先处理旧草稿或附件，再点名提问。');return}
+    if(changed||frozen||files.length||!r.team.some(a=>a.id===m.actor)){issue('请先处理旧草稿或附件，再点名提问。');return}
     edit({draftMode:'question',recipient:m.actor,mention:true,target:m.cycle===r.cycle?m.task??'':'',replyTo:quote?m.seq:undefined,origin:body?{...here,next:false}:undefined})
     expand(0);issue('');input.current?.focus()
   }
@@ -69,10 +85,16 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
     if(b)b.scrollTop=b.scrollHeight
     follow.current=true;setBehind(false)
   }
+  const tail=messages.at(-1)?.seq??0
+  const match=list.at(-1)?.seq??0
   useLayoutEffect(()=>{
-    if(fresh.current||follow.current){bottom();fresh.current=false}
-    else setBehind(true)
-  },[list.at(-1)?.seq])
+    if(!find&&match>lastSeen.current){
+      if(follow.current)bottom()
+      else if(lastSeen.current&&!offline)setBehind(true)
+    }
+    lastSeen.current=tail
+  },[tail,match,find])
+  useLayoutEffect(()=>{if(!draft.at)issue('')},[draft.at])
   useLayoutEffect(()=>{
     const b=box.current
     if(previousSize.current&&b){
@@ -80,24 +102,33 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
       previousSize.current=0
     }
   },[messages[0]?.seq])
-  useLayoutEffect(()=>{if(query||who||filter!=='all'){if(box.current)box.current.scrollTop=0}else bottom()},[query,who,filter,topic,combine])
   useLayoutEffect(()=>{
-    const observer=new ResizeObserver(()=>{if(follow.current&&box.current?.clientHeight)bottom()})
-    if(box.current)observer.observe(box.current)
-    return()=>observer.disconnect()
+    setBehind(false)
+    if(find||filter!=='all'){
+      const el=box.current
+      if(el){el.scrollTop=0;follow.current=!find&&el.scrollHeight<=el.clientHeight+60}
+    }else bottom()
+  },[find,query,who,filter,topic,combine])
+  useLayoutEffect(()=>{
+    const el=box.current
+    if(el)return afterResize(el,()=>{if(follow.current&&el.clientHeight)bottom()})
   },[])
   function jump(m:Message) {
     const found=messages.find(n=>(n.kind==='question'||n.kind==='note')&&n.link&&m.link?.startsWith(n.link))
-    if(!found)return
-    search('');setWho('');narrow('all');thread('');merge(false)
+    if(!found){
+      if(portal)portal.open({page:'context',room:r.id,seq:m.seq})
+      else openFull()
+      return
+    }
+    setFind(false);search('');setWho('');narrow('all');thread('');merge(false)
     requestAnimationFrame(()=>{
       const el=document.getElementById('m'+found.seq)
       el?.scrollIntoView({block:'center',behavior:'smooth'})
-      el?.animate([{background:'var(--mint)'},{background:'transparent'}],{duration:2000})
+      el?.animate([{background:'var(--selected)'},{background:'transparent'}],{duration:2000})
     })
   }
   async function addFiles(chosen:FileList|null){
-    if(!chosen?.length)return
+    if(frozen||!chosen?.length)return
     issue('');load(true)
     try{
       const all=await attachText(files,chosen)
@@ -138,7 +169,7 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
     }else result=await action(command)
     if(result&&drafts.clear(r.id,sent)){
       issue('')
-      search('');setWho('');narrow('all');bottom()
+      setFind(false);search('');setWho('');narrow('all');thread('');bottom()
     }
   }
   const help=mode==='next'?'新任务沿用成员会话和已交付文件。':mode==='replan'?'立即停止未完成的回合，保留已复核文件并重新规划。':
@@ -146,13 +177,13 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
     'Leader 先评估影响，需要时会重新规划。'
   return <aside className="chat" aria-label="协作群聊">
     <header className="chat-head">
-      <MessagesSquare size={19}/><h2>协作群聊</h2><span className="count">{r.team.length+1}</span>
+      <MessagesSquare size={19}/><h2>协作群聊</h2><span className="count">{r.team.length} 位成员</span>
       <div className="grow"/>
       <IconBtn title="搜索群消息" active={find} onClick={()=>{setFind(!find);search('');setWho('')}}><Search size={17}/></IconBtn>
       <IconBtn title="群成员与用量" onClick={members}><Users size={17}/></IconBtn>
     </header>
     {find?<div className="chatsearch">
-      <div className="search"><Search size={15}/><input autoFocus aria-label="搜索内容" placeholder="搜消息、卡号、成员…" value={query} onChange={e=>search(e.target.value)}/>{query&&<IconBtn title="清空搜索" onClick={()=>search('')}><X size={14}/></IconBtn>}</div>
+      <div className="search"><Search size={15}/><input autoFocus aria-label="搜索内容" placeholder="搜消息、卡号、成员…" onKeyDown={e=>{if(e.key==='Escape'&&!e.nativeEvent.isComposing&&e.keyCode!==229){e.preventDefault();setFind(false);search('');setWho('')}}} value={query} onChange={e=>search(e.target.value)}/>{query&&<IconBtn title="清空搜索" onClick={()=>search('')}><X size={14}/></IconBtn>}</div>
       <select value={who} onChange={e=>setWho(e.target.value)} aria-label="发言人"><option value="">全部成员</option><option value="user">我</option>{r.team.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
     </div>:<div className="chatfilter">
       <button aria-pressed={filter==='all'} onClick={()=>narrow('all')}>全部消息</button>
@@ -162,6 +193,12 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
         <option value="">话题</option>{r.cards.map(c=><option key={c.id} value={c.id}>{c.id} {c.title}</option>)}
       </select>:<span>{list.length} 条</span>}
     </div>}
+    {find&&<div className="chat-results">
+      <span role="status">{term||who?'找到 '+list.length+' 条':'搜索本群'}{view.earlier?' · 仅含已加载消息':''}</span>
+      <button type="button" className="textbtn" onClick={()=>{setFind(false);search('');setWho('')}}>退出搜索</button>
+    </div>}
+    {!find&&!!topic&&<div className="thread-label"><Target size={15}/><span className="cut">{topic} · {r.cards.find(c=>c.id===topic)?.title??'当前话题'}</span>
+      <button type="button" className="textbtn" onClick={()=>thread('')}>全部话题</button></div>}
     {advanced&&find&&<div className="st-chat-opts"><label><input type="checkbox" role="switch" checked={combine} onChange={e=>merge(e.target.checked)}/>合并相邻的 Leader 进展</label><button className="textbtn" onClick={()=>portal.open({page:'search',room:r.id})}>跨群搜索</button></div>}
     <div className="chatlog" ref={box} onScroll={e=>{
       const b=e.currentTarget
@@ -183,8 +220,8 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
         return <div key={m.seq}>
           {(day||m.cycle!==grouped[index-1]?.first.cycle)&&<div className="datediv">{date(m.at)}{r.cycle>1?' · 第 '+m.cycle+' 期':''}</div>}
           {isSystem&&!important?<div className={'systemline '+m.kind}><span>{clock(m.at)}</span><span>{m.body}</span></div>:
-          <article id={'m'+m.seq} className={'msg '+m.kind}>
-            {advanced&&a&&canSpeak?<button className="st-point" type="button" aria-label={'点名 '+a.name+' · '+a.id} title={'点名 '+a.name+' · '+a.id}
+          <article id={'m'+m.seq} className={'msg '+m.kind+(m.actor==='user'?' from-me':'')}>
+            {advanced&&a&&canSpeak?<button className="st-point" type="button" disabled={frozen} aria-label={'点名 '+a.name+' · '+a.id} title={'点名 '+a.name+' · '+a.id}
               onPointerDown={ev=>{if(!ev.isPrimary)return;long.current=false;disarm();held.current=setTimeout(()=>{long.current=true;mention(m,false)},480)}}
               onPointerLeave={disarm} onPointerUp={disarm} onPointerCancel={disarm} onClick={()=>{if(!long.current)mention(m,false);long.current=false}}><Avatar a={a} size={32}/></button>:
             <Avatar a={a} person={m.actor==='user'} size={32}/>}
@@ -208,10 +245,10 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
               {rest.length>0&&<details className="st-merged"><summary>另有 {rest.length} 条相关进展</summary>
                 {rest.map(other=><div key={other.seq} id={'m'+other.seq}><button className="textbtn" onClick={()=>portal?.open({page:'context',seq:other.seq,room:r.id})}>#{other.seq} · {clock(other.at)}</button><Content text={other.body} small/></div>)}</details>}
               {advanced&&a&&options===m.seq&&<div className="st-message-actions">
-                {canSpeak&&<button type="button" className="textbtn" onClick={()=>mention(m,true)}><Reply size={14}/>引用提问</button>}
+                {canSpeak&&<button type="button" className="textbtn" disabled={frozen} onClick={()=>mention(m,true)}><Reply size={14}/>引用提问</button>}
                 <button type="button" className="textbtn" onClick={()=>{const selection=window.getSelection();const text=selection?.toString().trim()??''
                   portal.open({page:'aside',room:r.id,actor:a.id,seq:m.seq,reply:text&&m.body.includes(text)?text.slice(0,1000):undefined})}}>只读旁问</button>
-                {m.task&&m.cycle===r.cycle&&<button type="button" className="textbtn" onClick={()=>thread(m.task!)}>只看话题</button>}
+                {m.task&&m.cycle===r.cycle&&<button type="button" className="textbtn" onClick={()=>{setFind(false);search('');setWho('');narrow('all');thread(m.task!);expand(0)}}>只看话题</button>}
                 <button type="button" className="textbtn" onClick={()=>portal.open({page:'rules',room:r.id,body:m.body.slice(0,600),seq:m.seq})}>存为约定</button>
               </div>}
               {advanced&&m.replyTo&&<button className="reply" onClick={()=>portal.open({page:'context',room:r.id,seq:m.replyTo})}>查看引用 · #{m.replyTo}</button>}
@@ -230,26 +267,26 @@ export function Chat({drafts,view,readOnly,action,members,openCard,openFull,lock
     {canSpeak?<footer className="composer">
       {advanced&&<DraftNotice drafts={drafts} id={r.id} draft={draft} disabled={sending}/>}
       {advanced&&draft.mention&&<div className="st-mention"><AtSign size={14}/><span className="cut grow">{draft.replyTo?'引用 #'+draft.replyTo+' · ':''}仅唤醒 {nameOf(r,recipient)} · {recipient}</span>
-        <IconBtn title="取消点名" onClick={()=>edit({replyTo:undefined,mention:false,recipient:'',target:''})}><X size={15}/></IconBtn></div>}
+        <IconBtn disabled={frozen} title="取消点名" onClick={()=>edit({replyTo:undefined,mention:false,recipient:'',target:''})}><X size={15}/></IconBtn></div>}
       {mode==='replan'&&<div className="warning">{help}</div>}
       {problem&&<div className="warning" role="alert">{problem}</div>}
-      {changed&&<div className="warning" role="alert">任务已变化，草稿还在。<button className="textbtn" onClick={rebase}>按本期提问继续编辑</button><button type="button" className="textbtn" onClick={()=>drafts.clear(r.id,draft)}>清除草稿</button></div>}
+      {changed&&!frozen&&<div className="warning" role="alert">任务已变化，草稿还在。<button className="textbtn" onClick={rebase}>按本期提问继续编辑</button><button type="button" className="textbtn" onClick={()=>drafts.clear(r.id,draft)}>清除草稿</button></div>}
       <div className="textbox">
-        {!!files.length&&<div className="chatfiles">{files.map(f=><button className="reference" key={f.path} onClick={()=>edit({files:files.filter(v=>v!==f)})} title="移除附件"><span className="cut">{f.path}</span><X size={13}/></button>)}</div>}
-        <textarea readOnly={!!draft.pending} ref={input} rows={2} aria-label="发送群消息" maxLength={draft.mention?3200:mode==='next'?12000:4000} placeholder={mode==='next'?'继续在这个群里布置下一项任务…':mode==='replan'?'输入新的计划约束…':mode==='question'?'想问哪位成员什么问题？':mode==='suggestion'?'写下具体意见，让 Leader 评估…':'补充要求，或 @成员 提问…'} value={body} onChange={e=>{
+        {!!files.length&&<div className="chatfiles">{files.map(f=><button className="reference" disabled={frozen||loading} key={f.path} onClick={()=>edit({files:files.filter(v=>v!==f)})} title="移除附件"><span className="cut">{f.path}</span><X size={13}/></button>)}</div>}
+        <textarea readOnly={frozen} ref={input} rows={2} aria-label="发送群消息" maxLength={draft.mention?3200:mode==='next'?12000:4000} placeholder={mode==='next'?'继续在这个群里布置下一项任务…':mode==='replan'?'输入新的计划约束…':mode==='question'?'想问哪位成员什么问题？':mode==='suggestion'?'写下具体意见，让 Leader 评估…':'补充要求，或 @成员 提问…'} value={body} onChange={e=>{
           edit({body:e.target.value,origin:origin??here})
         }}
-          onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&matchMedia('(pointer: fine)').matches){e.preventDefault();void send()}}}/>
+          onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229&&(e.ctrlKey||e.metaKey||matchMedia('(pointer: fine)').matches)){e.preventDefault();void send()}}}/>
         <div className="flex draft-actions">
-          <label className="recipient purpose"><select aria-label="消息用途" value={mode} onChange={e=>{const selected=e.target.value as Draft;edit({draftMode:selected,recipient:'',target:'',mention:false,replyTo:undefined,origin:origin?{...origin,next:selected==='next'}:undefined});issue('')}}>
+          <label className="recipient purpose"><select disabled={frozen||loading} aria-label="消息用途" value={mode} onChange={e=>{const selected=e.target.value as Draft;edit({draftMode:selected,recipient:'',target:'',mention:false,replyTo:undefined,origin:origin?{...origin,next:selected==='next'}:undefined});issue('')}}>
             {next&&<option value="next" disabled={!!files.length}>新任务</option>}
             {r.phase!=='done'&&<option value="update">{live?'补充需求':'群公告'}</option>}
             {live&&r.phase!=='done'&&<option value="suggestion">提建议</option>}
             <option value="question">提问</option>
             {live&&r.phase!=='done'&&<option disabled={!!files.length||r.gate?.type==='recovery'} value="replan">重拟计划</option>}
           </select></label>
-          {mode==='question'?<label className="recipient"><AtSign size={13}/><select value={recipient} aria-label="选择收件人" onChange={e=>edit({recipient:e.target.value,...(!e.target.value||e.target.value==='all'?{mention:false,replyTo:undefined}:{})})}><option value={live?'':leader.id}>Leader</option><option value="all">全员</option>{r.team.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>:targeting&&r.cards.length>0&&<label className="recipient"><Target size={13}/><select value={target} aria-label="关联任务" onChange={e=>edit({target:e.target.value})}><option value="">全局</option>{r.cards.map(c=><option key={c.id} value={c.id}>{c.id} {c.title}</option>)}</select></label>}
-          {targeting&&!draft.mention&&<><input ref={upload} type="file" multiple hidden onChange={e=>void addFiles(e.target.files)}/><IconBtn title="补充参考文件" onClick={()=>upload.current?.click()}><Paperclip size={16}/></IconBtn></>}
+          {mode==='question'?<label className="recipient"><AtSign size={13}/><select disabled={frozen||loading} value={recipient} aria-label="选择收件人" onChange={e=>edit({recipient:e.target.value,...(!e.target.value||e.target.value==='all'?{mention:false,replyTo:undefined}:{})})}><option value={live?'':leader.id}>Leader</option><option value="all">全员</option>{r.team.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>:targeting&&r.cards.length>0&&<label className="recipient"><Target size={13}/><select disabled={frozen||loading} value={target} aria-label="关联任务" onChange={e=>edit({target:e.target.value})}><option value="">全局</option>{r.cards.map(c=><option key={c.id} value={c.id}>{c.id} {c.title}</option>)}</select></label>}
+          {targeting&&!draft.mention&&<><input ref={upload} type="file" multiple hidden onChange={e=>void addFiles(e.target.files)}/><IconBtn disabled={frozen||loading} title="补充参考文件" onClick={()=>upload.current?.click()}><Paperclip size={16}/></IconBtn></>}
           <div className="grow"/>
           <button className="send" type="button" disabled={!body.trim()||blocked} onClick={()=>void send()} aria-label={mode==='next'?'提交下一项任务':'发送消息'}><ArrowUp size={17} strokeWidth={2.5}/></button>
         </div>

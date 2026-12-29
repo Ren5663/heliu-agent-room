@@ -97,19 +97,30 @@ export function attachSheet(dialog:HTMLDialogElement,dismiss:()=>void){
     start(t.identifier,false,t.clientX,t.clientY,e.timeStamp)
   }
   function slide(e:TouchEvent){
-    if(!gesture||gesture.handle)return
+    if(!gesture)return
+    // A header drag uses pointer capture. Also consume its native touch
+    // stream, or Chrome can treat the next deliberate tap as a fling stop.
+    if(gesture.handle){
+      if(e.cancelable&&dialog.hasAttribute('data-moving'))e.preventDefault()
+      return
+    }
     const t=e.touches[0]
     if(e.touches.length!==1||t.identifier!==gesture.id||
        !e.cancelable&&e.target instanceof Element&&!atTop(e.target,sheet))return reset()
     move(gesture,t.clientX,t.clientY,e)
   }
   function end(e:TouchEvent){
+    // pointerup can precede touchend, including on a snap back.
+    if(e.target instanceof Node&&header.contains(e.target)&&blockedClick&&e.cancelable)e.preventDefault()
     if(gesture&&!gesture.handle){
       const t=e.changedTouches[0]
       if(e.touches.length||!t||t.identifier!==gesture.id)reset()
       else finish(e,t.clientX,t.clientY)
     }
   }
+  // Suppress only the compatibility click from the completed swipe. A fresh
+  // pointer down (e.g. after cancelling a discard) is a deliberate new tap.
+  function nextPress(){blockedClick=0}
   function click(e:MouseEvent){
     if(e.detail&&performance.now()<blockedClick){e.preventDefault();e.stopPropagation()}
   }
@@ -120,6 +131,7 @@ export function attachSheet(dialog:HTMLDialogElement,dismiss:()=>void){
   header.addEventListener('pointermove',track)
   header.addEventListener('pointerup',up)
   header.addEventListener('pointercancel',reset)
+  sheet.addEventListener('pointerdown',nextPress,true)
   sheet.addEventListener('click',click,true)
   sheet.addEventListener('touchstart',touch,{passive:true})
   sheet.addEventListener('touchmove',slide,{passive:false})
@@ -133,6 +145,7 @@ export function attachSheet(dialog:HTMLDialogElement,dismiss:()=>void){
     header.removeEventListener('pointermove',track)
     header.removeEventListener('pointerup',up)
     header.removeEventListener('pointercancel',reset)
+    sheet.removeEventListener('pointerdown',nextPress,true)
     sheet.removeEventListener('click',click,true)
     sheet.removeEventListener('touchstart',touch)
     sheet.removeEventListener('touchmove',slide)

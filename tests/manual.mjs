@@ -2,7 +2,7 @@ import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
-import {mkdirSync} from 'node:fs'
+import {mkdirSync,readFileSync} from 'node:fs'
 const url=pathToFileURL(resolve(process.argv[2]||'dist/Heliu-Guide.html'))
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking']})
 const errors=[]
@@ -15,6 +15,25 @@ try{
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto(url.href)
  assert.equal(await page.locator('article').count(),13)
+ // The offline guide, shortcuts and mobile launcher must use the same field
+ // color as the current SVG, even when building from pre-rendered artwork.
+ const fill=readFileSync('web/icon.svg','utf8').match(/<rect\b[^>]*fill="(#[0-9a-f]{6})"/i)?.[1]?.toLowerCase()
+ assert(fill&&readFileSync('clients/android/res/drawable/heliu.xml','utf8').toLowerCase().includes('fillcolor="'+fill+'"'))
+ const logo=await page.locator('.lockup img').getAttribute('src')
+ for(const size of [16,24,32,48,64,128,256,512,1024,'ios']){
+   const asset='data:image/png;base64,'+readFileSync('clients/art/'+size+'.png').toString('base64')
+   if(size===128)assert(logo===asset)
+   const actual=await page.evaluate(async src=>{
+     const img=new Image()
+     img.src=src
+     await img.decode()
+     const ctx=document.createElement('canvas').getContext('2d')
+     ctx.drawImage(img,Math.floor(img.width/2),Math.floor(img.height/8),1,1,0,0,1,1)
+     const [r,g,b]=ctx.getImageData(0,0,1,1).data
+     return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('')
+   },asset)
+   assert.equal(actual,fill,'Regenerate application icon '+size+' after changing the master SVG')
+ }
  assert.equal(await page.locator('article h1').count(),13)
  assert.equal(await page.locator('script,iframe,object,form,embed').count(),0)
  const report=await page.evaluate(()=>{
@@ -33,6 +52,10 @@ try{
    await page.evaluate(()=>scrollTo(0,0))
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow at '+width)
    if(width===1440||width===390)await page.screenshot({path:'.tmp/screens/manual'+width+'.png'})
+   const accountLink=page.locator('#readme').getByRole('link',{name:'账号使用边界',exact:true})
+   await accountLink.click()
+   assert.equal(await page.locator('h2:target').innerText(),'账号与费用')
+   assert((await page.locator('h2:target').boundingBox()).y<130)
    await page.locator('nav a[href="#agents"]').click()
    assert((await page.locator('#agents h1').boundingBox()).y<130)
    if(width===390)await page.screenshot({path:'.tmp/screens/manual-agents.png'})

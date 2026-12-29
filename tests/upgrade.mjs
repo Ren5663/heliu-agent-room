@@ -1,4 +1,4 @@
-// Pair a 2.0 desktop with archived 1.1 to 1.4 servers, then migrate that
+// Pair a 2.1 desktop with archived 1.1 to 2.0 servers, then migrate that
 // disposable instance in place. Only the published archive hash is accepted.
 // The operator's installed server and data paths are never used.
 import {_electron as electron} from 'playwright-core'
@@ -17,13 +17,16 @@ process.umask(0o077)
 const previous=process.env.HELIU_PREVIOUS_SERVER
 assert(previous&&process.platform==='linux'&&process.arch==='x64','Linux x64 and HELIU_PREVIOUS_SERVER are required')
 const previousVersion={
+  '89f6bfe5089635f7c07101dcfd79d48053768730b51633351ecc77639330aa93':'2.0.0',
   '2ea2d145cfa81ae9f41ecdf3cd0770d878d1ea13ed6ae209f370c1b26d15245e':'1.4.0',
   '98d2a9f0f279d93e7871815cfaccdcb2879f961a70232debfba4a4ad8ec433fe':'1.1.0',
   '1202ef88d479ee3dc51296466ab5bd7ccb9b5513308f092732630fb565cfb280':'1.2.0',
   '176c8967c1fd640ed260f5a9cbef45926bb12b4d689ecc11780ad78a793926cd':'1.3.0'
 }[createHash('sha256').update(readFileSync(previous)).digest('hex')]
 assert(previousVersion,'Unexpected reference server archive')
-const welcome=previousVersion==='1.4.0'?'.bot-hello':'.welcome'
+const studio=previousVersion==='2.0.0'
+const assistant=previousVersion==='1.4.0'||studio
+const welcome=assistant?'.bot-hello':'.welcome'
 const legacy=previousVersion==='1.1.0'
 const fresh=resolve('dist/servers/Heliu-Server-linux-x64.tar.gz')
 assert(existsSync(fresh))
@@ -97,7 +100,7 @@ try{
     throw Object.assign(Error('pairing refused'),{code:why})
   }
   assert((await p.locator('.host-label').innerText()).includes('兼容测试'))
-  assert.equal(await p.getByRole('button',{name:/^打开工作台/}).count(),0)
+  assert.equal(await p.getByRole('button',{name:/^打开工作台/}).count(),studio?1:0)
   step='legacy mode'
   await p.locator('.host-label').click()
   await btn('运行环境').click()
@@ -110,8 +113,8 @@ try{
   await p.locator('.room-item').filter({hasText:'已完成'}).first().waitFor({timeout:50000})
   assert.equal(await p.locator('.task').count(),3)
   assertDemo()
-  console.log('Desktop 2.0 → disposable',previousVersion,'over private TLS · paired, CLI panels, demo delivered, no setup rights')
-  if(previousVersion==='1.4.0'){
+  console.log('Desktop 2.1 → disposable',previousVersion,'over private TLS · paired, CLI panels, demo delivered, no setup rights')
+  if(assistant){
     step='parallel trial while previous host stays connected'
     const empty=join(tmp.dir,'trial')
     mkdirSync(empty,{mode:0o700})
@@ -129,9 +132,9 @@ try{
       const newPeer=decodePair(trial('start','--tailscale','--qr').split('\n').at(-1))
       assert(newPeer.port===freePort&&freePort!==port)
       assert(newPeer.pin!==profile.pin)
-      assert(JSON.parse(trial('status')).version==='2.0.0')
+      assert(JSON.parse(trial('status')).version==='2.1.0')
       assert(!trial('ls').includes('温度换算工具'))
-      assert(status().version==='1.4.0')
+      assert(status().version===previousVersion)
       assertDemo()
     }finally{
       if(existsSync(join(empty,'control.json')))trial('stop')
@@ -142,23 +145,23 @@ try{
     await p.reload({waitUntil:'domcontentloaded'})
     await p.locator('.room-item').filter({hasText:'已完成'}).first().waitFor({timeout:20000})
     await p.locator('.bot-stream').getByText('体验离线协作演示',{exact:true}).first().waitFor()
-    console.log('Side-by-side 1.4 and 2.0 over private TLS · different endpoints and certificates, separate records, old connection still works after trial stop.')
+    console.log('Side-by-side '+previousVersion+' and 2.1 over private TLS · different endpoints and certificates, separate records, old connection still works after trial stop.')
   }
   step='migrating the temporary host'
   first('stop')
   active=second
   second('start','--tailscale')
   const now=status()
-  assert.equal(now.version,'2.0.0')
+  assert.equal(now.version,'2.1.0')
   assert(now.cliSetup&&now.cli.claude)
   assert(JSON.parse(readFileSync(key)).fingerprint===profile.pin)
   assertDemo()
-  step='reusing earlier device token on 2.0'
+  step='reusing earlier device token on 2.1'
   await p.reload({waitUntil:'domcontentloaded'})
   await p.locator('.room-item').filter({hasText:'已完成'}).first().waitFor({timeout:18000})
-  // A 1.4 demo has already populated the assistant timeline, earlier
+  // A 1.4 or later demo has already populated the assistant timeline, earlier
   // releases only saved rooms. Check the actual post-migration state.
-  if(previousVersion==='1.4.0'){
+  if(assistant){
     await p.locator('.bot-stream').getByText('体验离线协作演示',{exact:true}).first().waitFor()
   }else await p.locator('.bot-hello').waitFor()
   await p.locator('.st-side').first().waitFor()
@@ -171,7 +174,7 @@ try{
   assert.equal(await btn('一键安装').count(),0)
   assert.equal(await p.locator('dialog code').filter({hasText:'./room setup claude'}).count(),1)
   assert.deepEqual(errors,[])
-  console.log('Disposable',previousVersion,'→ 2.0 · host identity, paired desktop and history preserved. Setup permission not escalated.')
+  console.log('Disposable',previousVersion,'→ 2.1 · host identity, paired desktop and history preserved. Setup permission not escalated.')
 }catch(e){
   // No traces, tickets, host addresses or screenshots from private TLS tests.
   const diag=await app?.windows()[0]?.evaluate(()=>[document.body.firstElementChild?.firstElementChild?.className,document.querySelector('h1')?.innerText?.replace(/[^\u4e00-\u9fa5]/g,'')]).catch(()=>[])

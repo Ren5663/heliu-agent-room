@@ -168,9 +168,6 @@ def asar(data):
 def inspect_files(items, nested=True):
     for name, data in items.items():
         path = path_check(name)
-        if name == 'heliu/tests/unit.test.ts':
-            # One literal canary tests that credentials never reach systemd.
-            data = data.replace(b"CODEX_API_KEY:" + b"'fixture-not-in-unit'", b'', 1)
         if name.endswith('.png'):
             png(data)
         elif name.endswith('.zip'):

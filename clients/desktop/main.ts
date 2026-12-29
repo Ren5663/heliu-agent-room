@@ -69,7 +69,7 @@ function reveal(){
   }
   const window=new BrowserWindow({
     show:false,width:1370,height:900,minWidth:820,minHeight:620,title:'合流 · Agent Room',icon,
-    autoHideMenuBar:!mac,backgroundColor:'#f7f9f7',
+    autoHideMenuBar:!mac,backgroundColor:'#f5f3ef',
     webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,nodeIntegration:false,
       nodeIntegrationInWorker:false,contextIsolation:true,webSecurity:true,allowRunningInsecureContent:false,
       webviewTag:false,devTools:!app.isPackaged,spellcheck:false,navigateOnDragDrop:false}

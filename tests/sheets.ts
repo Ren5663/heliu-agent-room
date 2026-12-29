@@ -84,17 +84,25 @@ try{
   await drag(rect.x+18,rect.y+12,0,178)
   assert.equal(await page.locator('dialog[open]').count(),1)
   await drag(193,box.y+12,1,200)
-  await page.getByRole('button',{name:'继续编辑'}).tap()
+  const discard=page.getByRole('dialog',{name:'放弃未保存的修改？'})
+  const keep=async()=>{
+    await discard.waitFor()
+    await discard.getByRole('button',{name:'继续编辑'}).tap()
+    await discard.waitFor({state:'detached'})
+  }
+  await keep()
   assert.equal(await input.inputValue(),'保留这段未提交的目标')
-  for(const how of ['system','backdrop','button']){
+  for(const how of ['button','system','backdrop','button']){
+    // The first close tap can immediately follow the cancelled swipe.
     if(how==='system')await page.keyboard.press('Escape')
     else if(how==='backdrop')await page.touchscreen.tap(110,44)
     else await page.getByRole('button',{name:'关闭',exact:true}).tap()
-    await page.getByRole('button',{name:'继续编辑'}).tap()
+    await keep()
     assert.equal(await input.inputValue(),'保留这段未提交的目标')
   }
   await drag(193,box.y+12,0,194)
-  await page.getByRole('button',{name:'放弃修改并关闭'}).tap()
+  await discard.waitFor()
+  await discard.getByRole('button',{name:'放弃修改并关闭'}).tap()
   await dialog.waitFor({state:'detached'})
   await open()
   await page.setViewportSize({width:844,height:390})

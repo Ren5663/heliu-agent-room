@@ -91,26 +91,42 @@ export function Routes(){
   const {data,status,fetch}=useData()
   return <>{status}<p className="st-hint">同名额度组共享并发和冷却时间，同组上限取最小值。仅按可识别的限流信号退避，账号实际余额未知。</p>
     <p className="st-hint">主 Bot 接待、只读旁问和远程检查不自动换服务商。登录过期需本人重新登录。</p>
-    {data?.unavailable.map(v=><p key={v.provider+v.reason} className="st-advice">{providers[v.provider]} · {v.reason==='login'?'请重新登录':'冷却至 '+stamp(v.until)}</p>)}
+    {data?.unavailable.map(v=><p key={v.provider+v.reason} className="st-advice">{providers[v.provider]} · {v.review?'已暂停，请前往「登录与会话」核实授权':v.reason==='login'?'请重新登录':'冷却至 '+stamp(v.until)}</p>)}
     {data&&<RouteEditor key={data.routes.rev} value={data.routes} refresh={fetch}/>}
   </>
 }
 export function Accounts(){
   const {info,sync,setup,rooms,go}=usePanel()
   const {data,status,fetch}=useData()
-  const {busy,act,problem}=useAction()
+  const {busy,act,problem,issue:report}=useAction()
+  const [review,ask]=useState<{provider:Provider;review:string}>()
   return <>{status}<p className="st-hint">登录在 CLI 的官方流程中完成。请勿把密码、访问令牌或验证码发进聊天。</p>
     {providerIds.map(p=>{
-      const state=info.cli[p],issue=data?.unavailable.find(v=>v.provider===p)
-      const label=!state.installed?'未安装':!state.signedIn||issue?.reason==='login'?'需本人登录':issue?.reason==='quota'?'额度冷却中':'已登录'
-      return <div key={p} className="st-open"><KeyRound size={18}/><span><b>{providers[p]}</b><small>{state.version??''} · {label}</small></span></div>
+      const state=info.cli[p],issue=data?.unavailable.find(v=>v.provider===p&&v.reason==='login')??data?.unavailable.find(v=>v.provider===p)
+      const id=issue?.review
+      const label=id?'服务商拒绝访问，已暂停':!state.installed?'未安装':state.issue==='subscription'?'需 API 授权':!state.signedIn||issue?.reason==='login'?'需本人登录':issue?.reason==='quota'?'额度冷却中':'已登录'
+      return <div key={p} className="st-open"><KeyRound size={18}/><span><b>{providers[p]}</b>
+        <small>{state.version?state.version+' · ':''}{label}</small></span>
+        {id&&<button type="button" className="textbtn" aria-label={'核实 '+providers[p]+' 授权'} disabled={busy}
+          onClick={()=>{report('');ask({provider:p,review:id})}}>核实授权</button>}
+      </div>
     })}
-    {problem}
+    {review?<Confirm title={'恢复 '+providers[review.provider]+' 派工？'} label="已核实，恢复派工" disabled={busy}
+      cancel={()=>{if(!busy){report('');ask(undefined);void fetch()}}}
+      accept={()=>void act(()=>save('studio',{op:'accountReviewed',...review,confirmed:true}),async()=>{ask(undefined);await fetch()})}>
+      <p>请先查看服务商通知，确认此账号获准继续使用。登录状态不能证明访问限制已解除。</p>
+      <p className="st-hint">恢复后，新任务可使用此引擎并产生费用。仍在等待的任务需要单独处理。</p>{problem}
+    </Confirm>:problem}
     <div className="st-actions"><button type="button" className="textbtn" disabled={busy} onClick={()=>void act(sync,fetch)}><RotateCw size={15}/>重新检测</button>
       <button type="button" className="primary" onClick={setup}>接入与登录<ChevronRight size={16}/></button></div>
     {rooms.filter(r=>r.status==='waiting'||r.decisions?.count).map(r=><button key={r.id} type="button" className="st-open" onClick={()=>go(r.id)}>
       <span><b>{r.title}</b><small>{r.attention?.reason??'查看仍等待答复的任务'}</small></span><ChevronRight size={16}/></button>)}
     <small>登录后回到对应协作室，核对中断的任务再重试。不会批量恢复暂停的工作。</small>
+    <details className="st-fold"><summary>账号使用与费用</summary>
+      <p className="st-hint">只给自己的可信设备控制权。自动协作会消耗额度，请遵守各服务商的限制，不要共享个人订阅。</p>
+      <p className="st-hint">Codex 自动化建议使用 API 密钥，按 API 用量另行收费。Antigravity 通过原版 CLI 执行分工。</p>
+      <p className="st-hint">合流使用 Claude Code 时需要 API 或受支持的云服务授权，费用另计。更换已有 CLI 登录可能影响其他工具。</p>
+    </details>
   </>
 }
 function RuleEditor({previous,initial,done}:{previous?:Rule;initial:Panel;done:()=>Promise<void>}){

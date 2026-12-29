@@ -213,6 +213,7 @@ async function main(){
       })
       console.log('安装成功，接下来由官方 CLI 在这个终端完成登录。取消后可执行 ./room login '+tool)
     }
+    if(tool==='claude')console.log('将通过官方 Anthropic Console 登录 API，按用量单独计费。请勿用个人订阅替他人提供服务。')
     launchLogin(tool)
     const authenticated=(await running())?(await api<Info>('probe',{})).cli[provider]?.signedIn:(await probe(provider)).signedIn
     insist(authenticated,'尚未检测到登录授权。请稍后重试 ./room login '+tool)

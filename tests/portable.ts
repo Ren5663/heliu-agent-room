@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import {tempDir} from '../server/process.ts'
 import {tailAddress} from '../server/devices.ts'
 import {decodePair} from '../shared/pair.ts'
+import {pairRemote,transmit} from '../clients/desktop/transport.ts'
 import type {AssistantFeed} from '../shared/assistant.ts'
 import type {View} from '../shared/types.ts'
 process.umask(0o077)
@@ -72,7 +73,7 @@ async function exercise(arch:'x64'|'arm64'){
         assert.equal(peer.pin,configData().fingerprint)
       }
       const state=JSON.parse(command(['status']))
-      assert.equal(state.version,'2.0.0')
+      assert.equal(state.version,'2.1.0')
       assert.equal(state.cliSetup,true)
       assert.equal(state.cli.claude.installed,false)
       assert.equal(state.cli.codex.installed,false)
@@ -115,7 +116,35 @@ async function exercise(arch:'x64'|'arm64'){
     assert.ok(digest.items.some(v=>v.room===id&&v.kind==='delivery'))
     const page=await (await api('studio',{op:'search',room:id,query:r.title})).json() as {hits:{room:string}[]}
     assert.ok(page.hits.some(v=>v.room===id))
-    assert.ok((await (await api('rooms/'+id+'/download?type=files')).arrayBuffer()).byteLength>300)
+    const bundle='rooms/'+id+'/download?type=files'
+    assert.ok((await (await api(bundle)).arrayBuffer()).byteLength>300)
+    if(tail){
+      // Exercise the shipped server with the real desktop transport on both
+      // architectures, including the ARM build running under emulation.
+      const {code}=await (await api('link',{remote:true,viewer:true,ip:tail})).json() as {code:string}
+      const peer=await pairRemote(code,'临时只读')
+      assert(peer.viewer&&peer.pin===configData().fingerprint&&peer.host===tail&&peer.port===port)
+      await assert.rejects(pairRemote(code,'重复配对'),/失效/)
+      const send=(path:string,data?:unknown)=>transmit(peer,peer.secret,{
+        key:crypto.randomUUID().replaceAll('-',''),path,body:data?JSON.stringify(data):''
+      })
+      const info=await send('info')
+      assert.equal(info.status,200)
+      const perms=JSON.parse(info.data.toString())
+      assert(perms.viewer&&!perms.hostOwner&&!perms.setup&&!perms.assistant)
+      assert.equal((await send('rooms/'+id)).status,200)
+      const remote=await send(bundle)
+      assert(remote.status===200&&remote.data.length>300&&remote.data.subarray(0,2).toString()==='PK')
+      assert.equal((await send('assistant',{op:'demo'})).status,403)
+      assert.equal((await send('rooms/'+id+'/actions',{op:'pause'})).status,403)
+      const devices=await (await api('devices')).json() as {id:string}[]
+      assert.equal(devices.length,1)
+      const revoked=await (await api('devices',{id:devices[0].id})).json() as {revoked:boolean}
+      assert(revoked.revoked)
+      assert.equal((await send('rooms')).status,401)
+      assert.equal((await send(bundle)).status,401)
+      console.log(arch,'桌面连接实测通过。私网配对、只读查看、文件下载、拒绝重复配对和写入、撤销后禁止继续访问。')
+    }
     if(arch===process.arch){
       const path=join(tmp.dir,'out.sqlite')
       const clean={HELIU_DATA:join(home,'moved')}

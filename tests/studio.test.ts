@@ -12,7 +12,8 @@ import {create} from '../server/flow.ts'
 import {dailyBrief,tickWorkflows,workflows,changeWorkflow} from '../server/workflows.ts'
 import {feed} from '../server/conversation.ts'
 import {backup,restore} from '../server/maintenance.ts'
-import {routeRules,unavailable,refreshLogins} from '../server/routing.ts'
+import {decode} from '../server/cli.ts'
+import {routeRules,unavailable,refreshLogins,markUnavailable,capacityFor} from '../server/routing.ts'
 import {find} from '../server/find.ts'
 import {RunError} from '../server/process.ts'
 import {forecast} from '../shared/progress.ts'
@@ -180,6 +181,46 @@ test('账号失效不会泄漏登录信息或自动改由其他服务处理，�
   e.control(id,{op:'resolve',gate:r.gate?.id})
   await until(s,id,r=>r.status==='finished')
 })
+test('服务商拒绝后，普通登录扫描不会解除暂停，只有本人核实该次提醒才可恢复',async t=>{
+  let count=0
+  const cli=structuredClone(info.cli)
+  const {s,e,start,edit}=service(t,{capabilities:()=>cli,invoke:async(_,r,j)=>{
+    if(++count===1)return decode('codex','{"type":"turn.failed","error":{"code":403,"message":"account restricted"}}','',1)
+    return {data:answer(r,j)}
+  }})
+  const id=start()
+  const current=await until(s,id,r=>r.status==='waiting')
+  refreshLogins(s,cli)
+  assert.equal(unavailable(s).length,1,'重新检测登录后仍应暂停')
+  const old=unavailable(s)[0].review
+  assert(old)
+  const again=start()
+  await until(s,again,r=>r.status==='waiting')
+  assert.equal(count,1)
+  s.atomic(()=>markUnavailable(s,'codex','login'))
+  refreshLogins(s,cli)
+  assert.equal(unavailable(s)[0].review,old,'另一会话的登录错误不能覆盖已知的拒绝')
+  s.atomic(()=>markUnavailable(s,'codex','restricted'))
+  const review=unavailable(s)[0].review
+  assert(review&&review!==old)
+  const request={op:'accountReviewed',provider:'codex',review,confirmed:true}
+  assert.throws(()=>edit({...request,review:old}),/已变化/)
+  assert.throws(()=>edit({...request,provider:'antigravity'}),/已变化/)
+  assert.throws(()=>edit({...request,confirmed:false}),/核实/)
+  cli.codex.signedIn=false
+  assert.throws(()=>edit(request),/授权/)
+  cli.codex.signedIn=true
+  s.atomic(()=>markUnavailable(s,'antigravity','restricted'))
+  edit(request)
+  assert.equal(unavailable(s).length,1)
+  assert(capacityFor(s,[],cli).route('antigravity').problem)
+  assert.equal(s.get(id).status,'waiting')
+  assert.equal(s.get(again).status,'waiting')
+  assert.equal(count,1)
+  e.control(id,{op:'resolve',gate:current.gate?.id})
+  await until(s,id,r=>r.status==='finished')
+  assert.equal(s.get(again).status,'waiting')
+})
 test('项目授权只允许指定项目，隐藏文件和个人助手，不能用普通评论给成员派工',async t=>{
   const svc=await testService()
   t.after(()=>svc.cleanup())
@@ -203,6 +244,7 @@ test('项目授权只允许指定项目，隐藏文件和个人助手，不能�
   assert.equal(list.length,1)
   assert.equal((await call('studio',key)).status,403)
   assert.equal((await call('studio',key,{op:'claim'})).status,403)
+  assert.equal((await call('studio',key,{op:'accountReviewed',confirmed:true,provider:'codex'})).status,403)
   assert.equal((await call('studio',key,{op:'alerts',quiet:false})).status,403)
   const search=async(query:string,filter='all')=>(await call('studio',key,{op:'search',query,filter})).json()
   // Warm the host index with content from outside the granted workspace.

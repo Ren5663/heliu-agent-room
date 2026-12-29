@@ -63,8 +63,28 @@ try{
     await page.locator('.login').waitFor()
     await page.screenshot({path:folder+(windows?'/pair-desktop.png':name==='iOS'?'/pair-ios.png':'/pair-phone.png')})
     if(!windows){
+      // Android insets resize the WebView while the keyboard is open.
+      // The submit action must not cover the active input, even mid-scroll.
+      const alias=page.getByRole('textbox',{name:/主机别名/})
+      const unobscured=async(height:number)=>{
+        await alias.focus()
+        await page.setViewportSize({width:390,height})
+        await alias.evaluate(el=>el.scrollIntoView({block:'end'}))
+        await alias.fill('测试主机')
+        const hit=await alias.evaluate(el=>{
+          const field=el.getBoundingClientRect()
+          const submit=document.querySelector('.pair-submit')!.getBoundingClientRect()
+          return field.top>=0&&field.bottom<=innerHeight+1&&submit.top>=field.bottom&&
+            document.elementFromPoint(field.left+field.width/2,field.bottom-8)===el
+        })
+        assert(hit,'软键盘展开时能编辑整个别名输入框')
+        await alias.blur()
+        await page.setViewportSize({width:360,height:774})
+      }
+      await unobscured(490)
       await page.getByRole('button',{name:'扫一扫'}).click()
       await page.locator('.peer strong').waitFor()
+      await unobscured(348)
       assert.equal(events.filter(p=>p==='local/scan').length,1)
     }
     const input=page.locator('input[type=password]')
@@ -99,6 +119,6 @@ try{
     assert.equal(events.filter(p=>p==='session').length,1)
     assert.deepEqual(errors,[])
     await page.close()
-    console.log(name,'桥接界面通过 · 二维码本地识别、指纹、过期拒绝、误码拒绝、无外部网页请求')
+    console.log(name,'桥接界面通过 · 键盘与别名可见、二维码本地识别、指纹、过期拒绝、误码拒绝、无外部网页请求')
   }
 }finally{await browser.close()}

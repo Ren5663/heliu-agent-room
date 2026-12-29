@@ -11,7 +11,7 @@ import {insist} from './validate.ts'
 // never cross the WebView, a group conversation, device API or a child output pipe.
 export function loginArgs(tool:Tool,headless:boolean){
   insist(tools.includes(tool),'不支持的 CLI')
-  return tool==='claude'?['auth','login']:['login',...(headless?[tool==='codex'?'--device-auth':'--no-browser']:[])]
+  return tool==='claude'?['auth','login','--console']:['login',...(headless?[tool==='codex'?'--device-auth':'--no-browser']:[])]
 }
 export function launchLogin(tool:Tool){
   const file=locate(tool)

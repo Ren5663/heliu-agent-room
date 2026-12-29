@@ -98,7 +98,7 @@ export function SetupButtons({d,info,provider,busy,act,refresh}:Props){
         <button className={logging?'outline':'primary'} disabled={blocked} onClick={()=>void login()}><KeyRound size={14}/>{logging?'再次打开':'引导登录'}</button>
       </div>}
       {logging&&!c.signedIn&&<div className="cli-guide">
-        <div><Terminal size={16}/><div>按终端提示登录 {provider==='claude'?'Claude':provider==='antigravity'?'Google':'OpenAI'} 账号。若浏览器未自动打开，请使用终端显示的官方链接完成授权。</div></div>
+        <div><Terminal size={16}/><div>按终端提示登录 {provider==='claude'?'Anthropic Console':provider==='antigravity'?'Google':'OpenAI'} 账号。若浏览器未自动打开，请使用终端显示的官方链接完成授权。</div></div>
         <button className="textbtn" disabled={busy||checking} onClick={()=>void check()}><RefreshCw size={14} className={checking?'spin':''}/>我已登录，重新检测</button>
       </div>}
     </>}

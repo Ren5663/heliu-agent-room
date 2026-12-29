@@ -12,6 +12,20 @@ const chapters=[
   ['Verification','测试和适用范围'],['Build','从源码构建'],
   ['PLAN','协作流程与计划'],['DesignNotes','产品设计依据'],['Orca','Orca 群聊入口']
 ]
+const chaptersText=new Map(chapters.map(([name])=>[name,readFileSync(name==='README'?'README.md':'docs/'+name+'.md','utf8')]))
+const anchor=file=>file.toLowerCase()
+// Keep offline cross-references and screenshots attached to a heading even
+// when earlier sections are inserted. Only link to sections we actually render.
+function sectionId(name,fragment){
+  const slug=s=>s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}_ -]/gu,'').replaceAll(' ','-')
+  const headings=new Marked().lexer(chaptersText.get(name)).filter(t=>t.type==='heading'&&t.depth<=2)
+  const key=decodeURIComponent(fragment).normalize('NFC').toLowerCase()
+  const hits=headings.flatMap((h,i)=>slug(h.text)===key?[i]:[])
+  assert.equal(hits.length,1,'Missing or ambiguous manual heading '+name+'#'+fragment)
+  return anchor(name)+'-'+hits[0]
+}
+const computerSetup=sectionId('Agents','电脑本机')
+const serverSetup=sectionId('Agents','linux-主机')
 const screenshots={
   'studio-0':[['studio-mobile','主 Bot 首页打开工作台，先看待决定、进展和搜索。'],['studio-decision','从手机查看阻塞范围，核对问题后答复。']],
   'studio-1':[['studio-proof','查看每条要求对应的证据。手工验证需要单独登记。'],['studio-receipts','按任务查看派工、交件、复核和汇报。']],
@@ -28,22 +42,21 @@ const screenshots={
   'install-1':[['desktop-home','打开桌面端，选择在本机运行、从备份恢复或连接另一台主机。']],
   'install-5':[['pair-phone','手机配对后，可在多台主机间切换。'],['w390','点任务卡查看负责人、进度和验收结果。']],
   'install-6':[['phone-sheet','向下拖标题栏或在内容顶部下拉即可收起弹窗。'],['update-Android','在「版本与更新」查看当前版本，随时检查 GitHub 新版。图为模拟更新检查。']],
-  'agents-2':[['desktop-settings','先看主机名和安装状态。选择需要的 CLI，核对版本再确认。'],['desktop-login','根据引导在官方终端完成登录，回到合流重新检测。']],
-  'agents-3':[['mobile-install','仅限已获临时安装授权的设备。在下载阶段可取消，登录仍在主机完成。']],
+  [computerSetup]:[['desktop-settings','先看主机名和安装状态。选择需要的 CLI，核对版本再确认。'],['desktop-login','根据引导在官方终端完成登录，回到合流重新检测。']],
+  [serverSetup]:[['mobile-install','仅限已获临时安装授权的设备。在下载阶段可取消，登录仍在主机完成。']],
   'models-2':[['team-trial','先在试配面板查看角色、执行顺序和每轮的思考强度。']],
   'models-3':[['phone-model','手机上也能为成员选择模型。'],['phone-team','把常用搭配保存在当前主机。']],
   'operations-3':[['discussion','用「问答与交接」过滤群聊，查看成员之间的安排。']],
   'operations-4':[['diff','提交前先看增删内容。接收文件前，请独立审阅生成的代码。']]
 }
 if(process.env.HELIU_WINE_SHOTS==='1'){
-  screenshots['agents-2'][0]=['windows-settings','Windows x64 安装版在 Wine 中运行。未检测到 CLI 时，按需选择要安装的程序。']
+  screenshots[computerSetup][0]=['windows-settings','Windows x64 安装版在 Wine 中运行。未检测到 CLI 时，按需选择要安装的程序。']
   screenshots['verification-1']=[['windows-liveboard','在 Wine 中运行的 Windows x64 安装版。演示任务的看板、剩余时间估计和群聊随分工一起更新。']]
 }
 if(process.env.HELIU_WEBKIT_SHOTS==='1'){
   screenshots['verification-1']=[...(screenshots['verification-1']??[]),['ios-board','WebKit 手机界面测试。每个任务只有一名负责人。'],['ios-chat','同一演示的协作群聊。原生通信接口使用测试程序模拟。']]
 }
 const html=(s)=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const anchor=file=>file.toLowerCase()
 const version=JSON.parse(readFileSync('package.json','utf8')).version
 const image=(path,alt)=>{
   const bytes=readFileSync(path)
@@ -59,14 +72,14 @@ function plates(id){
   for(const [name,desc] of screenshots[id]){
     const webkit=name.startsWith('ios-')
     const dir=webkit?'.tmp/webkit-screens/':'.tmp/screens/'
-    const size=webkit||id.startsWith('studio-')&&name!=='studio-comparison-full'||/install-[56]|assistant-[023]|agents-3|models-3/.test(id)?'phones':'wide'
+    const size=webkit||id.startsWith('studio-')&&name!=='studio-comparison-full'||id===serverSetup||/install-[56]|assistant-[023]|models-3/.test(id)?'phones':'wide'
     groups[size].push('<figure>'+image(dir+name+'.png',desc)+'<figcaption>'+html(desc)+'</figcaption></figure>')
   }
   return Object.entries(groups).filter(([,items])=>items.length).map(([size,items])=>
     '<div class="'+size+'">'+items.join('')+'</div>').join('')
 }
 function render(name,index){
-  const md=readFileSync(name==='README'?'README.md':'docs/'+name+'.md','utf8')
+  const md=chaptersText.get(name)
   const id=anchor(name)
   let i=-1
   const nav=[]
@@ -89,9 +102,11 @@ function render(name,index){
       assert(!to.username&&!to.password)
       return '<a href="'+html(to.href)+'" target="_blank" rel="noopener noreferrer">'+label+'<span class="external" aria-hidden="true">↗</span></a>'
     }
-    const target=basename(token.href,'.md')
-    assert(chapters.some(([key])=>key===target),'Unexpected manual reference '+token.href)
-    return '<a href="#'+anchor(target)+'">'+label+'</a>'
+    const [file,fragment,...extra]=token.href.split('#')
+    const target=file?basename(file,'.md'):name
+    assert(!extra.length&&chaptersText.has(target),'Unexpected manual reference '+token.href)
+    const dest=fragment?sectionId(target,fragment):anchor(target)
+    return '<a href="#'+dest+'">'+label+'</a>'
   }
   renderer.table=function(token){
     return '<div class="table" role="region" tabindex="0" aria-label="对照表">'+Renderer.prototype.table.call(this,token)+'</div>'

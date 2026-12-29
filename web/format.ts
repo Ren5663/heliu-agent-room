@@ -9,6 +9,12 @@ export const date=(n:number)=>{
 }
 export const stamp=(n:number)=>date(n)+' '+clock(n)
 export const integer=(n:number)=>n.toLocaleString('zh-CN')
+export function fileSize(bytes:number){
+  if(bytes<1024)return integer(bytes)+' 字节'
+  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KiB'
+  if(bytes<1024**3)return (bytes/1024**2).toFixed(1)+' MiB'
+  return (bytes/1024**3).toFixed(1)+' GiB'
+}
 export const moneyColumn=(header:string)=>/(?:金额|价格|单价|总价|费用|预算|成本|余额|应付|应收|报价|收入|支出|货币|税额|\b(?:amount|cost|price|balance|budget|fee|usd|cny|eur|gbp)\b)/i.test(header)&&!/(?:%|率|说明|备注|原因|类别|类型|差异率)/.test(header)
 // Format exact decimal strings. Do not round, infer currencies, or rewrite source documents.
 export function money(text:string){

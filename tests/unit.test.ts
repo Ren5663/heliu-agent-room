@@ -58,13 +58,14 @@ test('optional systemd file is generated without probing accounts or changing th
     for(const tool of ['codex','agy','claude','systemctl','loginctl']){
       writeFileSync(join(bin,tool),'#!/bin/sh\nprintf attempt > "$HOME/called"\nexit 3\n',{mode:0o700})
     }
+    const canary='synthetic-'+randomBytes(12).toString('hex')
     const env={HOME:home,PATH:bin,LANG:'C.UTF-8',TMPDIR:tmp.dir,HELIU_DATA:dir,HELIU_PORT:'48733',HELIU_CONCURRENCY:'4',
-      CODEX_API_KEY:'fixture-not-in-unit',HTTPS_PROXY:'fixture-not-in-unit'}
+      CODEX_API_KEY:canary,HTTPS_PROXY:canary}
     const run=(...args:string[])=>spawnSync(process.execPath,[target,...args],{cwd:home,env,timeout:10000,encoding:'utf8'})
     const generated=run('service-file','--tailscale')
     assert.equal(generated.status,0,generated.stderr)
     assert.match(generated.stdout,/HELIU_PORT=48733/)
-    assert(!generated.stdout.includes(bin)&&!generated.stdout.includes('fixture-not-in-unit'))
+    assert(!generated.stdout.includes(bin)&&!generated.stdout.includes(canary))
     assert.equal(run('service-file',out,'--tailscale').status,0)
     assert.equal(statSync(out).mode&0o777,0o600)
     assert.equal(readFileSync(out,'utf8'),generated.stdout)

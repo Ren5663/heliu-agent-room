@@ -159,9 +159,9 @@ test('existing or selected tool stays intact even if detected during a download'
 test('login launchers only contain fixed auth commands and quote account paths',()=>{
   assert.deepEqual(loginArgs('codex',true),['login','--device-auth'])
   assert.deepEqual(loginArgs('agy',true),['login','--no-browser'])
-  assert.deepEqual(loginArgs('claude',false),['auth','login'])
+  assert.deepEqual(loginArgs('claude',false),['auth','login','--console'])
   const cmd=commandText('claude','C:\\Users\\user %cmd% & Q\\claude.exe',{HOME:'C:\\A&B'},true)
-  assert(cmd.includes('"C:\\Users\\user %%cmd%% & Q\\claude.exe" auth login'))
+  assert(cmd.includes('"C:\\Users\\user %%cmd%% & Q\\claude.exe" auth login --console'))
   assert(cmd.includes('set "HOME=C:\\A&B"'))
   const mac=commandText('codex',"/Users/d'Angelo/codex",{},false)
   assert(mac.includes("'/Users/d'\\''Angelo/codex' login"))

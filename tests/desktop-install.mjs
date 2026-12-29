@@ -40,10 +40,13 @@ int main(int argc, char **argv) {
       access(conf,R_OK|W_OK|X_OK)) return 4;
   if(argc==2 && !strcmp(argv[1],"--version")) {puts("2.1.358 (fixture)"); return 0;}
   if(argc==2 && !strcmp(argv[1],"--help")) {puts("--model --effort"); return 0;}
-  if(argc==3 && !strcmp(argv[1],"auth")){
+  if((argc==3||argc==4) && !strcmp(argv[1],"auth")){
     if(chdir(home))return 3;
-    if(!strcmp(argv[2],"status"))return access("fixture-logged-in",F_OK)?1:0;
-    if(!strcmp(argv[2],"login")) {
+    if(!strcmp(argv[2],"status")){
+      if(access("fixture-logged-in",F_OK))return 1;
+      puts("{\"loggedIn\":true,\"authMethod\":\"api_key\"}"); return 0;
+    }
+    if(argc==4 && !strcmp(argv[2],"login") && !strcmp(argv[3],"--console")) {
       FILE *f=fopen("fixture-logged-in","wx"); if(!f)return 5;
       return fclose(f);
     }
@@ -150,7 +153,7 @@ int main(int argc, char **argv) {
   assert.equal(ops.scripts.length,1)
   assert(ops.scripts[0].startsWith(home.dir+'/'))
   const script=readFileSync(ops.scripts[0],'utf8')
-  assert(script.includes("'"+expected+"' auth login"))
+  assert(script.includes("'"+expected+"' auth login --console"))
   // Execute the generated terminal command only against the exact fixture above.
   await promisify(execFile)(ops.scripts[0],[],{env:{HOME:home.dir,PATH:bin},cwd:home.dir,timeout:3500})
   assert(existsSync(join(data,'fixture-logged-in')))

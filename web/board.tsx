@@ -2,10 +2,10 @@ import {workPath} from '../shared/assistant.ts'
 import {stamp} from './format.ts'
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronRight, Circle, CircleCheck, CircleDashed, Clock3, Columns3, Eye, GitBranch, Info as InfoIcon, List, LoaderCircle, MessageSquareText, Paperclip, RefreshCcw, ShieldCheck, Timer, TriangleAlert } from 'lucide-react'
-import { gateTitles, checkNames, leaderOf, membersByRole, skillNames, isTerminal, nameOf, phases, roles, unresolved, waitingForPeer } from '../shared/types.ts'
+import { gateTitles, checkNames, testEvidence, leaderOf, membersByRole, skillNames, isTerminal, nameOf, phases, roles, unresolved, waitingForPeer } from '../shared/types.ts'
 import type { Room, Card, Change } from '../shared/types.ts'
-import {incomplete} from '../shared/journal.ts'
-import { forecast } from '../shared/progress.ts'
+import {incomplete,localWaiting} from '../shared/journal.ts'
+import { cooldown, forecast } from '../shared/progress.ts'
 import {requestLabel,effortLabel} from '../shared/models.ts'
 import { remainingTurns } from '../shared/routing.ts'
 import { Content, IconBtn, Modal, Person, Pill, short, useTime, waitText } from './ui.tsx'
@@ -14,9 +14,9 @@ export type Preview=(c:Change)=>void
 
 const stageNames=['讨论','计划','实施','验收','交付']
 function StageLine({r}:{r:Room}) {
-  const current={draft:0,discuss:0,plan:1,work:2,check:3,audit:3,done:4}[r.phase]
+  const current=r.gate?.type==='plan'?1:({draft:0,discuss:0,plan:1,work:2,check:3,audit:3,done:4})[r.phase]
   return <div className="stages" aria-label="协作阶段">{stageNames.map((v,i)=>
-    <div key={v} className={i<current||r.phase==='done'?'passed':i===current?'now':''}>
+    <div key={v} aria-current={i===current?'step':undefined} className={i<current||r.phase==='done'?'passed':i===current?'now':''}>
       <span>{i<current||r.phase==='done'?<Check size={11} strokeWidth={3}/>:i+1}</span>{v}
     </div>)}</div>
 }
@@ -26,6 +26,7 @@ export function Overview({r,goal,clockSkew=0}:{r:Room;goal:()=>void;clockSkew?:n
   const pending=r.status==='finished'&&incomplete(r)
   const delivered=r.phase==='done'||isTerminal(r)
   const elapsed=waitText(((delivered?r.finishedAt??r.updatedAt:now)-(r.cycleStartedAt??r.createdAt))/1000)
+  const pausedForQuota=cooldown(r,now)
   const retry=Object.values(r.failures).filter(f=>f.retryAt>now).sort((a,b)=>a.retryAt-b.retryAt)[0]
   const notes=r.inbox?.filter(n=>n.state==='queued').length??0
   const remaining=remainingTurns(r),budget=r.options.maxTurns-r.turns
@@ -35,9 +36,9 @@ export function Overview({r,goal,clockSkew=0}:{r:Room;goal:()=>void;clockSkew?:n
     <section className="progressbox">
       <div className="prog-top">
         <div className="progress-number"><span className="progressval">{est.percent}<small>%</small></span>
-        <div className="proghint"><strong>{pending?'实施已完成':r.assistant?.audit&&r.phase==='audit'?'Leader 汇报':phases[r.phase]}</strong><span>{est.done} / {est.total||'—'} 项完成</span></div></div>
+        <div className="proghint"><strong>{pending?'实施已完成':r.gate?.type==='plan'?'待确认分工':r.status==='cancelled'?'已取消':r.assistant?.audit&&r.phase==='audit'?'Leader 汇报':phases[r.phase]}</strong><span>{est.done} / {est.total||'—'} 项完成</span></div></div>
         <button type="button" className="estimate" title={est.basis} onClick={goal}>
-          <span>{delivered?<Clock3 size={14}/>:<Timer size={14}/>}{delivered?'总耗时':'预计剩余'}<InfoIcon size={12}/></span>
+          <span>{delivered?<Clock3 size={14}/>:<Timer size={14}/>}{delivered?'总耗时':est.seconds!==undefined?'预计剩余':'当前状态'}<InfoIcon size={12}/></span>
           <b>{delivered?elapsed:est.left}</b>
         </button>
       </div>
@@ -53,14 +54,19 @@ export function Overview({r,goal,clockSkew=0}:{r:Room;goal:()=>void;clockSkew?:n
       </div>{j.request&&(j.request.effort||j.request.model)&&<span className="active-model" title={requestLabel(j.request)}>
         请求 {j.request.model||'CLI 默认模型'} · {effortLabel(j.request.effort)}{j.request.adaptive&&' · 自动'+(j.request.reason?'（'+j.request.reason+'）':'')}
       </span>}</div>)}
-      {retry&&<div className="now-working amber"><RefreshCcw size={14}/>下次重试还需 {waitText((retry.retryAt-now)/1000)}</div>}
-      {!r.active.length&&!retry&&<div className="now-working"><Clock3 size={14}/>等待分派下一回合</div>}
+      {pausedForQuota&&<div className="now-working amber"><Clock3 size={14}/><span>{pausedForQuota}</span></div>}
+      {retry&&!pausedForQuota&&<div className="now-working amber"><RefreshCcw size={14}/>下次重试还需 {waitText((retry.retryAt-now)/1000)}</div>}
+      {!r.active.length&&!retry&&!pausedForQuota&&<div className="now-working"><Clock3 size={14}/>等待分派下一回合</div>}
       {notes>0&&!r.active.some(j=>j.kind==='triage')&&<span className="hint">有 {notes} 条新消息，当前回合结束后由 Leader 先处理</span>}
     </div>}
   </section>
 }
 function cardPhase(r:Room,c:Card){
   if(c.state==='done')return 'done'
+  if(!isTerminal(r)){
+    if(r.holds?.some(h=>h.task===c.id)||r.status==='waiting'&&r.gate?.task===c.id)return 'held'
+    if(localWaiting(r,c.id))return 'blocked'
+  }
   if(c.state==='review')return 'review'
   if(c.escalation)return 'mediate'
   if(waitingForPeer(r,c))return 'question'
@@ -69,17 +75,17 @@ function cardPhase(r:Room,c:Card){
   if(c.rounds>0)return 'redo'
   return 'todo'
 }
-const names={done:'已完成',doing:'执行中',mediate:'Leader 协调',review:'复核中',question:'待答复',blocked:'等前置',redo:'待返工',todo:'待开始'}
+const names={held:'待决定',done:'已完成',doing:'执行中',mediate:'Leader 协调',review:'复核中',question:'待答复',blocked:'等前置',redo:'待返工',todo:'待开始'}
 function CardStatus({r,c}:{r:Room;c:Card}) {
   const status=cardPhase(r,c)
-  const Icon={done:CircleCheck,review:Eye,doing:LoaderCircle,mediate:MessageSquareText,blocked:CircleDashed,redo:RefreshCcw,question:MessageSquareText,todo:Circle}[status]
+  const Icon={held:TriangleAlert,done:CircleCheck,review:Eye,doing:LoaderCircle,mediate:MessageSquareText,blocked:CircleDashed,redo:RefreshCcw,question:MessageSquareText,todo:Circle}[status]
   return <span className={'card-status '+status}><Icon size={15} className={status==='doing'?'spin':''}/>{names[status]}</span>
 }
 function Task({r,c,open,compact=false}:{r:Room;c:Card;open:()=>void;compact?:boolean}){
-  return <button onClick={open} className={'task '+(compact?'compact':'')} title={'打开 '+c.id+' '+c.title}>
+  return <button onClick={open} data-phase={cardPhase(r,c)} className={'task '+(compact?'compact':'')} title={'打开 '+c.id+' '+c.title}>
     <div className="row-top"><span className="card-id">{c.id}</span><strong>{c.title}</strong><div className="grow"/><CardStatus r={r} c={c}/>{!compact&&<ChevronRight size={15} className="arrow"/>}</div>
     {!compact&&<div className="taskbody">{short(c.brief,85)}</div>}
-    <div className="task-meta"><Person r={r} id={c.owner}/><ArrowRight size={13}/><Person r={r} id={c.reviewer}/>{!nameOf(r,c.reviewer).endsWith('复核')&&<span className="review-label">复核</span>}
+    <div className="task-meta"><span className="owner-label">执行</span><Person r={r} id={c.owner}/><ArrowRight size={13}/><Person r={r} id={c.reviewer}/>{!nameOf(r,c.reviewer).endsWith('复核')&&<span className="review-label">复核</span>}
       <div className="grow"/>
       {!!c.rounds&&<span className="with-icon amber"><RefreshCcw size={13}/>{c.rounds}</span>}
       {!compact&&c.deps.length>0&&<span className="with-icon"><GitBranch size={13}/>{c.deps.join(' · ')}</span>}
@@ -90,7 +96,7 @@ function Task({r,c,open,compact=false}:{r:Room;c:Card;open:()=>void;compact?:boo
 export function Board({r,open,files,goal}:{r:Room;open:(id:string)=>void;files:()=>void;goal:()=>void}){
   const [kind,change]=useState<'list'|'columns'|'graph'>('list')
   const check=r.checks.at(-1)
-  const columns=[{name:'待开始',is:['todo','blocked','redo']},{name:'进行中',is:['doing','question','mediate']},{name:'复核中',is:['review']},{name:'已完成',is:['done']}]
+  const columns=[{name:'待开始',is:['todo','blocked','redo']},{name:'进行中',is:['doing','held','question','mediate']},{name:'复核中',is:['review']},{name:'已完成',is:['done']}]
   const layers:Card[][]=[]
   const known=new Set<string>()
   while(known.size<r.cards.length) {
@@ -128,8 +134,8 @@ export function Board({r,open,files,goal}:{r:Room;open:(id:string)=>void;files:(
         <CardStatus r={r} c={c}/><small>{c.deps.length?'依赖 '+c.deps.join('、'):'可独立执行'}</small></button>)}</div>
     </div>)}</div>}
     {check&&<button className={'checkstrip '+(!check.passed?'fail':'')} onClick={files}>
-      {check.passed?<ShieldCheck size={22}/>:<TriangleAlert size={20}/>}<div><b>{check.name} {check.passed?check.tests?'通过':'已通过':'未通过'}{check.tests>0?' · '+check.tests+' 项测试通过':''}</b>
-      <small>文件版本 {check.revision}{!check.tests?' · 未执行程序测试':''}</small></div>
+      {check.passed?<ShieldCheck size={22}/>:<TriangleAlert size={20}/>}<div><b>{check.name} {check.passed?'已通过':'未通过'}</b>
+      <small>文件版本 {check.revision} · {testEvidence(check)}</small></div>
       <div className="grow"/><span>{r.status==='finished'?'查看交付物':'验收日志'}</span><ArrowUpRight size={16}/>
     </button>}
   </div>
@@ -187,7 +193,7 @@ export function GateBox({r,action,readonly,locked,members}:{r:Room;action:Action
   if(!g)return null
   const title=gateTitles[g.type]
   const btn={plan:'通过计划',error:'重试',decision:'答复并继续',recovery:'确认已停止，继续',budget:'追加 '+more+' 轮',repair:'追加 '+more+' 次返工'}[g.type]
-  return <div className="gate" tabIndex={-1} role="region" aria-label={title}><h3><TriangleAlert size={16}/>{title}</h3><Content text={g.reason} max={250} small/>
+  return <div className="gate" tabIndex={-1} role="region" aria-label={title}><h3><TriangleAlert size={16}/>{title}{g.type==='error'&&g.actor&&g.actor!=='system'&&' · '+nameOf(r,g.actor)}</h3><Content text={g.reason} max={250} small/>
     {!readonly&&<form onSubmit={async e=>{e.preventDefault();if(await action({op:'resolve',gate:g.id,body:answer,more:g.type==='budget'||g.type==='repair'?more:undefined}))setAnswer('')}}>
       <textarea value={answer} placeholder={g.type==='decision'?'请输入答复':'附加说明（选填）'} aria-label="决策答复" onChange={e=>setAnswer(e.target.value)} maxLength={4000} rows={2}/>
       <div className="flex end wrap">

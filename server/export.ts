@@ -2,7 +2,7 @@ import {evidence,proofs,methods,receiptLabels} from '../shared/journal.ts'
 import { createTwoFilesPatch } from 'diff'
 import { zipSync, strToU8 } from 'fflate'
 import type { Store } from './store.ts'
-import { changedFiles, nameOf, states, plainMessage, leaderOf, skillNames } from '../shared/types.ts'
+import { changedFiles, nameOf, states, plainMessage, testEvidence, leaderOf, skillNames } from '../shared/types.ts'
 import type { Room, Change } from '../shared/types.ts'
 import { insist } from './validate.ts'
 import { effortLabel,requestLabel } from '../shared/models.ts'
@@ -69,7 +69,7 @@ export function report(store:Store,r:Room) {
   }
   out.push('## 验收记录','')
   for(const c of r.checks) {
-    out.push(`### ${c.name} · ${c.passed?'通过':'失败'} · ${c.tests} 项测试通过 · 文件版本 ${c.revision}`,'',...c.log.split('\n').map(x=>'    '+x),'')
+    out.push(`### ${c.name} · ${c.passed?'通过':'失败'} · ${testEvidence(c)} · 文件版本 ${c.revision}`,'',...c.log.split('\n').map(x=>'    '+x),'')
   }
   if(!r.checks.length)out.push('暂无验收记录。','')
   out.push('## 变更清单','')

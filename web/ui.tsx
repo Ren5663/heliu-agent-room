@@ -6,14 +6,28 @@ import type { Member, Room, Status } from '../shared/types.ts'
 import { offline } from './api.ts'
 import { attachSheet } from './sheet.ts'
 
+// Scrolling can change which scrollbars are needed. Write on the next
+// frame so WebKit can finish delivering this round of layout measurements.
+export function afterResize(el:HTMLElement,update:()=>void){
+  let frame:number|undefined
+  const observer=new ResizeObserver(()=>{
+    if(frame===undefined)frame=requestAnimationFrame(()=>{frame=undefined;update()})
+  })
+  observer.observe(el)
+  return()=>{
+    observer.disconnect()
+    if(frame!==undefined)cancelAnimationFrame(frame)
+  }
+}
+
 export type Action=(data:Record<string,unknown>)=>Promise<boolean>
 export const waitText=(s:number)=>s<60?Math.max(0,Math.floor(s))+' 秒':s<3600?Math.floor(s/60)+' 分 '+Math.floor(s%60)+' 秒':Math.floor(s/3600)+' 小时 '+Math.floor((s%3600)/60)+' 分'
 export {date,clock} from './format.ts'
 export function short(s:string,n=120){return s.length>n?s.slice(0,n).trimEnd()+'…':s}
 export const titleFor=(r:Room)=>r.title+' · 合流'
 export function Brand(){return <div className="brand"><svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden>
-  <rect x="2" y="2" width="60" height="60" rx="17" fill="#106754"/>
-  <path d="M16 32V22c0-4 3-7 7-7h15c6 0 11 5 11 11v5" stroke="#bdf6cb" strokeWidth="6.5" strokeLinecap="round"/>
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="#496274"/>
+  <path d="M16 32V22c0-4 3-7 7-7h15c6 0 11 5 11 11v5" stroke="#d1ded4" strokeWidth="6.5" strokeLinecap="round"/>
   <path d="M48 32v10c0 4-3 7-7 7H26c-6 0-11-5-11-11v-5M25 37l14-10" stroke="white" strokeWidth="6.5" strokeLinecap="round"/>
 </svg><span>合流</span><small>Agent Room</small></div>}
 export function Avatar({a,size=30,person=false}:{a?:Member;size?:number;person?:boolean}) {

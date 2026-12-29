@@ -38,6 +38,7 @@ function Proof({r,item,refresh,canEdit,edit}:{r:Room;item:Requirement;refresh:()
   const current=item.confirmation
   const saveProof=(actionName:'confirm'|'reopen')=>act(()=>action(r,{op:'criterion',action:actionName,id:item.id,text,version:r.specVersion??0,revision:r.fileRevision}),async()=>{set('');await refresh()})
   const passed=['reviewed','tested','confirmed'].includes(state)
+  const canConfirm=r.status==='finished'&&!r.archived&&state!=='open'&&!passed
   return <details className="st-fold">
     <summary><span><b>{item.id} · {item.body}</b><small>{methods[item.method]} · 要求 v{item.revision}</small></span>
       <span className={'st-status '+(passed?'good':'pending')}>{state==='verify'&&item.method==='manual'?'待实测':proofs[state]}</span></summary>
@@ -50,12 +51,12 @@ function Proof({r,item,refresh,canEdit,edit}:{r:Room;item:Requirement;refresh:()
       {linked.map(hit=><small key={hit.path}>对应测试 · {hit.path} · 通过 {hit.count} 项</small>)}
       {!run&&item.method==='test'&&<small>未发现当前版本通过的程序用例。</small>}
       {!!current&&<div className="st-advice"><p>用户验收 · v{current.revision} · {stamp(current.at)}</p><Content text={current.text}/></div>}
-      {r.status==='finished'&&!r.archived&&state!=='open'&&!passed&&<label>实测环境和结果<textarea data-unsaved={!!text} maxLength={1200} rows={2} value={text} onChange={e=>set(e.target.value)} placeholder="写明设备、操作和观察到的结果"/></label>}
+      {canConfirm&&<label>实测环境和结果<textarea readOnly={busy} data-unsaved={!!text} maxLength={1200} rows={2} value={text} onChange={e=>set(e.target.value)} placeholder="写明设备、操作和观察到的结果"/></label>}
       {problem}
       <div className="st-actions">
         {canEdit&&<button className="textbtn" onClick={edit}>编辑要求</button>}
         {current&&!r.archived&&<button className="textbtn" disabled={busy} onClick={()=>void saveProof('reopen')}><Undo2 size={15}/>撤回验收</button>}
-        {text.trim()&&<button className="primary" disabled={busy} onClick={()=>void saveProof('confirm')}><CheckCircle2 size={16}/>登记通过</button>}
+        {canConfirm&&<button className="primary" disabled={busy||!text.trim()} onClick={()=>void saveProof('confirm')}><CheckCircle2 size={16}/>登记通过</button>}
       </div>
     </div>
   </details>

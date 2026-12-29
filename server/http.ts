@@ -295,9 +295,9 @@ export async function startServer(cfg:ServiceConfig) {
     }
     if(path==='/api/probe') {
       const latest=await inspect()
+      insist(current()&&(owner||devices.get(token,source)),'设备授权已失效',401)
       engine.config.sandbox=latest.sandbox
       refreshLogins(store,latest.cli)
-      insist(current()&&(owner||devices.get(token,source)),'设备授权已失效',401)
       store.events.emit('change','')
       return json(res,currentInfo())
     }
@@ -317,6 +317,10 @@ export async function startServer(cfg:ServiceConfig) {
           return json(res,around(store,data))
         }
         throw new ClientError('此操作需要完整控制权限',403)
+      }
+      if(data.op==='accountReviewed'){
+        await inspect()
+        insist(current()&&(owner||devices.get(token,source)),'设备授权已失效',401)
       }
       if(data.op==='claim')return json(res,store.atomic(()=>claimAlert(store)))
       if(data.op==='received'){

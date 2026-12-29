@@ -1,8 +1,7 @@
-import {launchUI,shots,touch} from './ui-engine.ts'
+import {auditUI,launchUI,shots,touch} from './ui-engine.ts'
 import {resolve} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
 import assert from 'node:assert/strict'
-import AxeBuilder from '@axe-core/playwright'
 import type {Page} from 'playwright-core'
 import {tempDir} from '../server/process.ts'
 import {startServer} from '../server/http.ts'
@@ -65,8 +64,7 @@ async function audit(p:Page,name:string,axe=false){
   const over=await p.evaluate(()=>[...document.querySelectorAll('html,body,.personal,.bot-stream,.bot-compose,.bot-line,.bot-outcome,.barhead,.brief-form,.sheet,.work,.work-inner,.mobile-nav,.modalcontent,.task,.composer,.chat,.overview,.bot-target')].filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+2).map(el=>[el.className,el.scrollWidth-el.clientWidth]))
   if(over.length)issues.push(name+' 水平溢出 '+JSON.stringify(over))
   if(axe&&!process.env.HELIU_SKIP_AXE){
-    const scan=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()
-    for(const v of scan.violations.filter(v=>v.impact==='serious'||v.impact==='critical')){
+    for(const v of await auditUI(p)){
       issues.push(name+' '+v.id+' '+v.nodes.slice(0,4).map(n=>n.target+' '+n.failureSummary?.slice(0,135)).join())
     }
   }
@@ -80,7 +78,12 @@ try{
   await desk.locator('.bot-hello').waitFor()
   await audit(desk,'desktop-empty',true)
   active=phone
-  await phone.getByLabel('发给主 Bot',{exact:true}).fill(goal)
+  await button(phone,'组队示例').click()
+  const input=phone.getByLabel('发给主 Bot',{exact:true})
+  assert.equal(await input.inputValue(),goal)
+  assert.equal(await button(phone,'组队示例').count(),0)
+  assert.equal(planners.length,0)
+  assert.equal(calls.length,0)
   await phone.getByTitle('协作设置').click()
   await phone.getByLabel('协作团队').selectOption('codex')
   await phone.getByLabel('会话数量').selectOption('3')
@@ -107,7 +110,10 @@ try{
   await audit(phone,'approval',true)
   await phone.locator('.bot-project').last().click()
   await button(phone,'通过计划').waitFor()
+  assert.match(await phone.locator('.proghint strong').innerText(),/待确认分工/)
+  assert.match(await phone.locator('.stages [aria-current="step"]').innerText(),/计划/)
   await audit(phone,'board-wait')
+  assert.equal(await phone.locator('.st-prompt').count(),0,'可直接处理的分工确认不应用相同提示遮住目标')
   await button(phone,'返回主 Bot').click()
   await button(phone,'查看分工').click()
   await phone.locator('.approval-details li').nth(1).waitFor()
@@ -115,6 +121,7 @@ try{
   await button(phone,'确认并执行').click()
   await phone.locator('.bot-project').last().click()
   await phone.locator('.working').waitFor()
+  assert.match(await phone.locator('.stages [aria-current="step"]').innerText(),/实施/)
   await audit(phone,'board-live')
   resumeWork()
   await until(service.store,room.id,r=>r.status==='finished')

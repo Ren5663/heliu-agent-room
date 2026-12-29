@@ -65,7 +65,10 @@ export class Drafts {
   marked=()=>this.#ids
   change(id:string,patch:Partial<ChatDraft>){
     if(this.#closed)return
-    const next={...this.current(id),pending:undefined,...patch,at:Date.now()}
+    const previous=this.current(id)
+    // Only an explicit recovery action or a new text revision may replace an in-flight receipt.
+    if(previous.pending&&!('pending' in patch)&&(!('body' in patch)||patch.body===previous.body))return
+    const next={...previous,pending:undefined,...patch,at:Date.now()}
     if(!hasText(next)){delete next.origin;delete next.restored;delete next.route}
     this.#drafts.set(id,next)
     if(this.#ids.has(id)!==hasText(next))this.#mark()
@@ -87,13 +90,15 @@ export class Drafts {
       const saved=await vault.read()
       if(this.#closed)return
       if(!saved){this.#update({loaded:true});return}
+      const edited=this.#drafts.size>0
+      let restored=0
       for(const {id,value} of saved){
         if(!value.at||value.at<Date.now()-lifetime||this.#drafts.has(id)||!hasText(value))continue
-        this.#drafts.set(id,{...value,restored:true})
+        this.#drafts.set(id,{...value,restored:true});restored++
       }
       this.#mark()
-      this.#update({loaded:true,enabled:true,restored:this.#ids.size})
-      if(saved.length!==this.#ids.size||this.#ids.size>0&&saved.length===0)await this.flush()
+      this.#update({loaded:true,enabled:true,restored})
+      if(edited||saved.length!==restored)await this.flush()
     }catch{this.#update({loaded:true,issue:'设备未能读取加密草稿。解锁设备后重试，当前仅保留在内存。'})}
   }
   async enable(on:boolean){
@@ -145,19 +150,20 @@ export class Drafts {
     return this.#queue
   }
   async markSending(id:string,expected:ChatDraft,key:string){
-    if(this.#closed||this.current(id)!==expected)throw new Error('输入已变化，请核对后再发送')
+    if(this.#closed||expected.pending||this.current(id)!==expected)throw new Error('输入已变化，请核对后再发送')
     const sent={...expected,pending:key}
     this.#drafts.set(id,sent)
     this.#notify()
     await this.flush()
     if(this.#closed)throw new Error('已退出，取消发送')
+    if(this.current(id)!==sent)throw new Error('草稿已更改，取消发送')
     return sent
   }
   unsent(id:string,expected:ChatDraft){
     if(!this.#closed&&this.current(id)===expected)this.change(id,{pending:undefined})
   }
-  async reconcile(received:(ids:string[])=>Promise<string[]>){
-    const pending=[...this.#drafts.entries()].filter(([,v])=>v.pending).slice(0,80)
+  async reconcile(received:(ids:string[])=>Promise<string[]>,only?:string){
+    const pending=[...this.#drafts.entries()].filter(([id,v])=>v.pending&&(!only||id===only)).slice(0,80)
     if(!pending.length)return
     const known=new Set(await received(pending.map(([,v])=>v.pending!)))
     let count=0

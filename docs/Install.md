@@ -72,7 +72,7 @@ export HELIU_CONCURRENCY=2
 
 ## 3. 安装客户端并配对
 
-**Android**　Android 8.0 或更高版本，使用较新的系统 WebView。校验 `Heliu-Android.apk` 后按系统提示安装。2.0 测试包沿用项目的 Android 发布密钥，可覆盖安装同一签名的 1.4。网络权限用于主机通信和检查或下载更新。只有使用「扫一扫」时才申请相机。拒绝相机权限仍可使用图片或粘贴。打开系统安装器时可能需要授权[安装此来源的应用](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls())，安装后可以撤回。
+**Android**　Android 8.0 或更高版本，使用较新的系统 WebView。校验 `Heliu-Android.apk` 后按系统提示安装。2.1 测试包沿用项目的 Android 发布密钥，可覆盖安装同一签名的 1.4 或 2.0。网络权限用于主机通信和检查或下载更新。只有使用「扫一扫」时才申请相机。拒绝相机权限仍可使用图片或粘贴。打开系统安装器时可能需要授权[安装此来源的应用](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls())，安装后可以撤回。
 
 **iPhone 和 iPad**　iOS / iPadOS 16 或更高版本。解压 `Heliu-iOS-Xcode.zip`，在 Mac 上打开 `Heliu.xcodeproj`，选择自己的签名团队和唯一的 Bundle Identifier，连接设备后运行。工程内含离线界面，无需安装 Node.js。个人签名与分发限制见工程内 README 及 [Apple 账号说明](https://developer.apple.com/help/account/basics/about-your-developer-account)。
 
@@ -92,7 +92,7 @@ export HELIU_CONCURRENCY=2
 
 ## 4. 验证第一次协作
 
-控制设备进入主 Bot 首页后点「看协作演示」，也可以在侧栏点「体验离线演示」。这是固定脚本，走真实的调度、存储和验收逻辑，不需要模型账号。正常会看到三张任务卡和群聊，约半分钟完成。返回主 Bot，把下面的小任务直接发给它。使用已有主机时也要升级主机端，详见[主 Bot 使用指南](Assistant.md)。
+控制设备进入主 Bot 首页后点「看演示」，也可以在侧栏点「体验离线演示」。这是固定脚本，走真实的调度、存储和验收逻辑，不需要模型账号。正常会看到三张任务卡和群聊，约半分钟完成。返回主 Bot，把下面的小任务直接发给它。使用已有主机时也要升级主机端，详见[主 Bot 使用指南](Assistant.md)。
 
 > 用 Python 写一个把 0 到 1439 的整数分钟格式化成 HH:MM 的函数，拒绝非整数、布尔值和越界，附 unittest 和简短使用说明。由一位成员完成，另一位独立复核。
 

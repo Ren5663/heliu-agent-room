@@ -104,7 +104,7 @@ try{
     assert.equal(actions.prompts.length,2)
     assert.equal(actions.scripts.length,1)
     const launch=readFileSync(actions.scripts[0],'utf8')
-    assert(launch.includes(join(cli,'claude')+"' auth login"))
+    assert(launch.includes(join(cli,'claude')+"' auth login --console"))
     assert(!launch.includes('must-not-be-inherited'))
     await shotUI('desktop-login')
     unlinkSync(marker)

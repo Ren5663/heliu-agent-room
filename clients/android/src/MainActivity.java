@@ -63,7 +63,7 @@ public final class MainActivity extends Activity implements Network.Callback {
 
         WebView.setWebContentsDebuggingEnabled(false);
         FrameLayout root=new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(250,251,249));
+        root.setBackgroundColor(Color.rgb(253,252,249));
         if(Build.VERSION.SDK_INT>=30){
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((v,insets)->{

@@ -1,21 +1,21 @@
 /* Host selection and native sharing. All illustrations and QR codes stay on device. */
 .host-home{height:100%;display:flex;overflow:auto;padding:40px 24px;background:var(--bg)}
 .host-window{margin:auto;display:grid;grid-template-columns:340px minmax(0,1fr);max-width:940px;width:100%;min-height:548px;border-radius:26px;overflow:hidden;box-shadow:var(--elev);border:1px solid var(--line);background:var(--surface)}
-.host-story{position:relative;isolation:isolate;background:#114d40;display:flex;flex-direction:column;justify-content:space-between;padding:36px;color:white;overflow:hidden}
-.host-story .brand{color:white}.host-story .brand small,.host-line p{color:#bee4d8}
+.host-story{position:relative;isolation:isolate;background:var(--selected);display:flex;flex-direction:column;justify-content:space-between;padding:36px;color:var(--deep);overflow:hidden}
+.host-story .brand{color:var(--text)}.host-story .brand small,.host-line p{color:var(--sub)}
 .host-line h2{font-size:24px;font-weight:600;letter-spacing:.02em;margin-bottom:11px}
 .host-line p{line-height:1.9;font-size:13px}
 .host-art{aspect-ratio:320/210;position:relative;margin:16px -25px 35px}
 .host-art>svg{position:absolute;inset:0;width:100%;height:100%}
-.host-node{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:53px;height:53px;border-radius:15px;background:#216451;color:#dcffeb;border:1px solid #8be3bc55}
+.host-node{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:53px;height:53px;border-radius:15px;background:var(--surface);color:var(--deep)}
 .n-cloud{left:23%;top:24%}.n-phone{left:79%;top:87%}.n-screen{left:76%;top:30%;width:61px;height:61px}
-.n-center{left:50.5%;top:62%;height:79px;width:79px;border-radius:24px;background:#bdf4cf}
+.n-center{left:50.5%;top:62%;height:79px;width:79px;border-radius:24px;background:var(--solid)}
 .n-center .brand span,.n-center .brand small{display:none}
 .n-center svg{width:62px;height:62px}
-.n-center svg rect{fill:transparent}.n-center svg path{stroke:#11503d}
+.n-center svg rect{fill:transparent}.n-center svg path{stroke:var(--on-solid)}
 .host-select{padding:60px 58px 38px;display:flex;flex-direction:column;gap:26px;justify-content:center;min-width:0}
 .host-mobile-brand{display:none}
-.host-title>span{display:flex;align-items:center;gap:6px;color:var(--green);font-size:12px;font-weight:600;letter-spacing:.05em}
+.host-title>span{display:flex;align-items:center;gap:6px;color:var(--brand);font-size:12px;font-weight:600;letter-spacing:.05em}
 .host-title h1{margin:10px 0 7px;font-size:32px}
 .host-title p{color:var(--muted);font-size:13px;line-height:1.7}
 .host-bottom{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;margin-top:15px}
@@ -31,14 +31,14 @@
 .host-row>button:first-child{flex:1;justify-content:flex-start;text-align:left;gap:15px;padding:17px 16px;min-width:0;border-radius:13px}
 .host-row.local{background:var(--soft);border-color:var(--tint)}
 .host-row.active,.host-row:hover{border-color:var(--accent);background:var(--soft)}
-.host-row.active>button:first-child{color:var(--green)}
+.host-row.active>button:first-child{color:var(--brand)}
 .host-row .grow>span,.host-row b,.current-host h3{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .host-row b{font-size:14px;font-weight:600}
-.host-row b small{font-size:12px;display:inline-block;vertical-align:2px;letter-spacing:.025em;background:var(--mint);padding:2px 6px 1px;margin-left:7px;font-weight:600;color:var(--green);border-radius:5px}
+.host-row b small{font-size:12px;display:inline-block;vertical-align:2px;letter-spacing:.025em;background:var(--selected);padding:2px 6px 1px;margin-left:7px;font-weight:600;color:var(--brand);border-radius:5px}
 .host-row .grow>span{font-size:12px;color:var(--muted);margin-top:5px}
 .host-row .icon{margin-right:9px}
 .host-glyph{width:41px;height:41px;display:grid;place-items:center;flex-shrink:0;color:var(--sub);background:var(--rail);border-radius:12px;border:1px solid var(--line)}
-.local .host-glyph{background:#106754;color:white;border-color:#106754}
+.local .host-glyph{background:var(--solid);color:var(--on-solid);border:0}
 .remote-list .host-glyph{height:34px;width:34px;border-radius:10px}
 .remote-list .host-row>button:first-child{padding:10px 12px;gap:12px}
 .remote-list .host-row b{font-size:13px}
@@ -46,12 +46,12 @@
 .host-action,.host-settings>[role=alert]{position:sticky;bottom:0;background:var(--surface);border-radius:12px;padding:12px;border:1px solid var(--line)}
 .host-settings>[role=alert]{background:var(--gold);border-color:var(--warm)}
 .host-action .loader{padding:0;display:flex;justify-content:center;gap:10px}
-.host-label{gap:6px;color:var(--green);background:var(--soft);border:1px solid var(--tint);border-radius:7px;padding:6px 9px;max-width:190px;flex-shrink:1;min-width:70px}
+.host-label{gap:6px;color:var(--brand);background:var(--soft);border:1px solid var(--tint);border-radius:7px;padding:6px 9px;max-width:190px;flex-shrink:1;min-width:70px}
 .host-label b{font-size:12px;font-weight:550;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
-.host-label:hover{background:var(--mint)}
+.host-label:hover{background:var(--selected)}
 .host-tabs{display:flex;gap:18px;position:sticky;top:0;z-index:3;background:var(--surface);padding:0 23px;border-bottom:1px solid var(--line)}
 .host-tabs button{padding:13px 0 11px;color:var(--muted);font-size:13px;font-weight:550;border-bottom:2px solid transparent}
-.host-tabs button[aria-pressed=true]{color:var(--green);border-color:var(--green)}
+.host-tabs button[aria-pressed=true]{color:var(--brand);border-color:var(--brand)}
 .current-host,.tool-row{display:flex;align-items:center;gap:8px}
 .current-host h3{margin-top:2px;font-size:16px}
 .host-settings .host-row>button:first-child{padding:13px}
@@ -63,7 +63,7 @@
 .host-settings .tool-row b{font-size:13px}
 .host-confirm{padding:14px;background:var(--gold);border:1px solid var(--warm);color:var(--alert);border-radius:11px;font-size:13px;line-height:1.7}
 .share-state{gap:11px;padding:13px;background:var(--soft);border-color:var(--tint)}
-.share-state .host-glyph{background:var(--mint);border:0;color:var(--green)}
+.share-state .host-glyph{background:var(--selected);border:0;color:var(--brand)}
 .share-state small{display:block;margin-top:3px}
 .share-start,.offer,.paired{padding:7px 0;font-size:13px}
 .share-start ol{padding:0 0 0 19px;margin:0;color:var(--sub);line-height:1.8}
@@ -73,7 +73,7 @@
 .share-start p{margin-top:1px}
 .share-perms{display:flex;gap:10px}
 .share-perms button{border:1px solid var(--edge);border-radius:11px;padding:11px;align-items:flex-start;justify-content:flex-start;flex:1;text-align:left;white-space:normal}
-.share-perms button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--green)}
+.share-perms button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--brand)}
 .share-perms small{display:block;margin-top:5px;font-size:12px}
 .invite{display:flex;gap:14px;align-items:center;margin:6px 0}
 .invite b,.paired b{font-size:13px;font-weight:600}
@@ -136,7 +136,7 @@
 .pair-methods{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .pair-methods .textbtn{flex:none}
 @media (max-width:540px){.login>section{padding:22px 19px}.login{padding:16px 13px}.login form .readqr{min-height:36px}.login .login-mark{margin-top:1px;width:47px;height:47px;border-radius:14px}.login .connection{font-size:12px;white-space:normal}.login form{gap:13px}}
-.avatar.claude{background:var(--mint);color:var(--green)}
+.avatar.claude{background:var(--selected);color:var(--brand)}
 
 .cli-onboarding,.cli-intro,.cli-guide{padding:14px 16px;border-radius:12px;background:var(--soft);color:var(--deep);font-size:13px;line-height:1.6}
 .cli-onboarding,.cli-action,.cmdline{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -178,12 +178,12 @@
  .pair-ready>section h1,.in-modal .login>section h1{font-size:18px}
  .in-modal .pair-where{padding:10px}
  .pair-ready form .peer{padding:10px;gap:6px}
- .login .pair-submit{position:sticky;bottom:0;z-index:1}
- .login form input{scroll-margin-bottom:64px}
+ /* Keep the submit action below both inputs and the host fingerprint. An
+    IME can reduce the viewport to less than the height of the form. */
+ .login form input{scroll-margin-block:16px}
 }
 @media(max-height:490px){
  .pair-ready .pair-methods{display:none}
  .pair-ready .connection{display:none}
- .pair-ready .pair-submit{position:static}
  .login .peer{scroll-margin:12px}
 }

@@ -8,10 +8,10 @@ import {Store} from '../server/store.ts'
 import {tempDir} from '../server/process.ts'
 import {verify,sandboxAvailable} from '../server/checks.ts'
 import {create} from '../server/flow.ts'
-import {makePatch,bundle,download,publicRoom} from '../server/export.ts'
+import {makePatch,bundle,download,publicRoom,report} from '../server/export.ts'
 import {safePath,safeContent,manifestGuard,member} from '../server/validate.ts'
 import {gitInput} from '../server/git.ts'
-import type { CheckMode } from '../shared/types.ts'
+import { testEvidence, type CheckMode } from '../shared/types.ts'
 const ready=await sandboxAvailable()
 function fixture(t:{after:(cb:()=>void)=>void},check:CheckMode='auto'){
   const tmp=tempDir()
@@ -167,4 +167,61 @@ class Maths(unittest.TestCase):
   assert.equal(evidence(r,r.requirements[0]).state,'verify')
   r.fileRevision++
   assert.equal(evidence(r,r.requirements[2]).state,'verify')
+})
+
+test('Python 验收只统计实际成功的用例，排除失败、报错、跳过与预期失败',{skip:!ready},async t=>{
+ const {edit,run}=fixture(t,'python')
+ edit('test_mixed.py',`import unittest
+class Mixed(unittest.TestCase):
+    def test_a_ok(self): self.assertTrue(True)
+    def test_b_fail(self): self.fail("expected-failure")
+    def test_c_error(self): raise ValueError("bad input")
+    @unittest.skip("not run")
+    def test_d_skip(self): pass
+    @unittest.expectedFailure
+    def test_e_expected(self): self.fail()
+`)
+ const bad=await run()
+ assert.equal(bad.passed,false)
+ assert.notEqual(bad.exit,null)
+ assert.match(bad.log,/expected-failure/)
+ assert.equal(bad.tests,1)
+ assert.equal(bad.examples,undefined)
+})
+test('只有 Python 预期失败的空成果不能通过验收，混合用例只计真实通过数',{skip:!ready},async t=>{
+ const {edit,run}=fixture(t)
+ const content=`import unittest
+class Expected(unittest.TestCase):
+    @unittest.expectedFailure
+    def test_expected(self): self.fail()
+`
+ edit('test_expected.py',content)
+ const empty=await run()
+ assert.equal(empty.passed,false)
+ assert.equal(empty.tests,0)
+ assert.equal(empty.exit,0)
+ assert.match(empty.log,/没有实际通过/)
+ edit('test_expected.py',content+'    def test_good(self): self.assertEqual(5+4,9)\n')
+ const valid=await run()
+ assert.equal(valid.passed,true,valid.log)
+ assert.equal(valid.tests,1)
+ assert.doesNotMatch(valid.log,/^HELIU_PASS /m)
+})
+
+test('验收摘要区分只检查文件、空测试组、执行报错和真实通过，兼容旧主机计数',async t=>{
+ assert.equal(testEvidence({passed:true,tests:0,exit:null}),'未执行程序测试')
+ assert.equal(testEvidence({passed:false,tests:0,exit:null}),'未执行程序测试')
+ assert.equal(testEvidence({passed:false,tests:0,exit:0}),'没有用例通过')
+ assert.equal(testEvidence({passed:false,tests:1,exit:0}),'部分测试组没有用例通过')
+ assert.equal(testEvidence({passed:false,tests:0,exit:1}),'用例失败或运行出错')
+ assert.equal(testEvidence({passed:false,tests:5,exit:1}),'用例失败或运行出错')
+ assert.equal(testEvidence({passed:true,tests:1,exit:0}),'1 项测试通过')
+ const {s,r,edit,run}=fixture(t)
+ edit('notes.md','说明')
+ const onlyFiles=await run()
+ r.checks.push(onlyFiles,{...onlyFiles,name:'Python',exit:1,tests:5,passed:false})
+ const output=report(s,r)
+ assert.match(output,/静态检查 · 通过 · 未执行程序测试/)
+ assert.match(output,/Python · 失败 · 用例失败或运行出错/)
+ assert.doesNotMatch(output,/5 项测试通过|0 项测试通过/)
 })

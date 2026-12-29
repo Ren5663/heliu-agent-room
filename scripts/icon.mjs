@@ -15,7 +15,7 @@ try{
     if(process.argv[3])writeFileSync(process.argv[3]+'/'+i+'.png',png)
   }
   if(process.argv[3]){
-    await page.locator('img').evaluate(img=>{img.style.background='#106754';img.width=img.height=1024})
+    await page.locator('img').evaluate(img=>{img.style.background='#496274';img.width=img.height=1024})
     writeFileSync(process.argv[3]+'/ios.png',await page.locator('img').screenshot({type:'png'}))
   }
 }finally{await browser.close()}

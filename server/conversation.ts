@@ -78,7 +78,9 @@ export function observe(store:Store,r:Room,m:Note) {
     const check=r.checks.at(-1)!
     const count=Object.keys(r.files).length,changes=changedFiles(r.original,r.files).length
     const summary=check.tests?check.name+' · '+check.tests+' 项用例通过':check.name+'通过，未运行程序测试'
-    say('delivery','第 '+r.cycle+' 期已交付，'+changes+' 处文件变更。'+summary+'。'+(incomplete(r)?'另有 '+incomplete(r)+' 项要求待验证。':'')+'\n'+a.report.message+(a.report.directory?'':'\n本机副本未生成，请从交付物下载。'),
+    // The receipt is permanent. The status next to it tracks later sign-off and reopening.
+    const pending=incomplete(r)
+    say('delivery','第 '+r.cycle+' 期已交付，'+changes+' 处文件变更。'+summary+'。'+(pending?'交付时有 '+pending+' 项要求待验证。':'')+'\n'+a.report.message+(a.report.directory?'':'\n本机副本未生成，请从交付物下载。'),
       {delivery:{count,changes,check:check.name,tests:check.tests,revision:r.fileRevision,actor:lead.name,report:a.report.message}})
   }
 }

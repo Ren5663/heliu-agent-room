@@ -55,6 +55,8 @@ export interface Routing {
 }
 export interface Availability {
   group:string;until:number;reason:'quota'|'login';provider:Provider
+  // A denial needs a separate acknowledgment, even if the CLI still has a login.
+  review?:string
 }
 export interface Workflow extends Entry,TeamSetup {
   name:string;goal:string;steps?:string;checklist:string;variables:string[]

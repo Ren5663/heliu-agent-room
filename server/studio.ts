@@ -6,7 +6,7 @@ import {alerts,brief,inbox,readBrief,updateAlerts} from './focus.ts'
 import {find,around} from './find.ts'
 import {library} from './library.ts'
 import {changeRule} from './rules.ts'
-import {routeRules,unavailable,saveRoutes} from './routing.ts'
+import {accountReviewed,routeRules,unavailable,saveRoutes} from './routing.ts'
 import {askAside} from './asides.ts'
 import {annotations} from './annotations.ts'
 import {workflows,changeWorkflow,tickWorkflows,dailyBrief} from './workflows.ts'
@@ -57,6 +57,7 @@ export function studio(e:Engine,data:Record<string,unknown>){
     case 'workflow':return changeWorkflow(e,data)
     case 'aside':return askAside(s,data)
     case 'annotate':return annotations(e,data)
+    case 'accountReviewed':return accountReviewed(s,data,e.config.capabilities!())
     case 'routes':return saveRoutes(s,data,e.config.capabilities!())
     default:insist(false,'未找到协作操作',404)
   }

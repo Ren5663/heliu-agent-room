@@ -2,7 +2,7 @@ import {protectedPath,protect,stopConflicts,userConstraints} from './boundaries.
 import {proposeRule} from './rules.ts'
 import {finishReceipt,beginReceipt,hold,installCriteria,localAnswer,markGate,queueReceipt,resetJournal,reviseSpec,stopReceipts,handoff} from './journal.ts'
 import {localWaiting} from '../shared/journal.ts'
-import { plainMessage, unresolved, waitingForPeer, nameOf, isTerminal, roles, leaderOf, membersByRole } from '../shared/types.ts'
+import { plainMessage, testEvidence, unresolved, waitingForPeer, nameOf, isTerminal, roles, leaderOf, membersByRole } from '../shared/types.ts'
 import type { Card, Room, Job, Gate, Question, PlanItem, Run, Manifest, CheckResult } from '../shared/types.ts'
 import type {Assignment} from '../shared/assistant.ts'
 import {materialize,prepareDirectory} from './workspace.ts'
@@ -283,7 +283,7 @@ export function applyTurn(store:Store,tx:Tx,run:Run,base:Manifest,input:unknown)
     const result=input as CheckResult
     insist(result.revision===r.fileRevision,'验收期间文件版本发生变化')
     r.checks.push(result)
-    const summary=result.name+(result.passed?'通过':'未通过')+(result.tests?'，'+result.tests+' 项通过':'，无已通过的程序用例')
+    const summary=result.name+(result.passed?'通过':'未通过')+'，'+testEvidence(result)
     tx.note({kind:'check',actor:'system',run:run.id,body:summary})
     if(result.passed) r.phase='audit'
     else addRepair(tx,summary+'\n'+result.log)

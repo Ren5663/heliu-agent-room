@@ -98,10 +98,13 @@ export function Environment({info,refresh,local=false,actions}:{info:Info;refres
       const c=info.cli[m.provider]
       return <section className="member-card" key={m.id}>
         <div className="flex"><Avatar a={m} size={35}/><div className="grow"><b>{providers[m.provider]}</b> <p>{c.version?'版本 '+c.version:c.installed?'版本未知':'未检测到'}</p></div>
-        <span className={c.signedIn?'green':'amber'}>{c.signedIn?'已登录':c.issue?'检测异常':c.installed?'待登录':'未安装 CLI'}</span></div>
-        {c.issue&&<p className="amber" role="status">{c.issue==='binary'?'找到了 CLI，但程序没有正常启动。请检查程序来源、执行权限和系统兼容性。':'暂时无法确认登录状态。请检查 CLI 版本、网络和账号授权，再重新检测。'}</p>}
+        <span className={c.signedIn?'green':'amber'}>{c.signedIn?'已登录':c.issue==='subscription'?'需 API 授权':c.issue?'检测异常':c.installed?'待登录':'未安装 CLI'}</span></div>
+        {c.issue&&<p className="amber" role="status">{c.issue==='subscription'?'当前是 Claude 个人订阅登录，合流不会使用它派工。重新登录可能影响该账号的其他工具，建议使用独立环境。':c.issue==='binary'?'找到了 CLI，但程序没有正常启动。请检查程序来源、执行权限和系统兼容性。':'暂时无法确认登录状态。请检查 CLI 版本、网络和账号授权，再重新检测。'}</p>}
         {c.signedIn&&c.models&&<p className="hint">{c.models.length} 个模型 · {c.models.filter(m=>m.levels.length).length} 个支持指定强度{c.catalogAt?' · '+stamp(c.catalogAt)+' 读取':''}</p>}
         {c.catalogNote&&<p className="hint">{c.catalogNote}</p>}
+        {m.provider==='codex'&&<p className="hint">自动化任务建议使用 API 密钥，按 API 用量另行收费。</p>}
+        {m.provider==='antigravity'&&<p className="hint">使用原版 CLI 执行分工。请本人使用，不要共享订阅。</p>}
+        {m.provider==='claude'&&<p className="hint">自动协作使用 Anthropic Console API 或受支持的云服务，费用单独结算。</p>}
         {actions?actions(m.provider):<SetupHelp info={info} provider={m.provider}/>}
       </section>
     })}

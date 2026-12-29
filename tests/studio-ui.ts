@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
-import AxeBuilder from '@axe-core/playwright'
 import type {Page} from 'playwright-core'
 import {tempDir} from '../server/process.ts'
 import {startServer} from '../server/http.ts'
 import {waitFor} from './studio-fixture.ts'
 import {catalogInfo} from './model-fixture.ts'
-import {launchUI,shots,touch} from './ui-engine.ts'
+import {auditUI,launchUI,shots,touch} from './ui-engine.ts'
 import type {Run} from '../shared/types.ts'
 import type {Watch} from '../shared/studio.ts'
 import {library} from '../server/library.ts'
+import {markUnavailable,unavailable} from '../server/routing.ts'
 
 const temp=tempDir(),issues:string[]=[],calls:Run[]=[]
 const divided='为手册更新封面并编写附录'
@@ -46,7 +46,10 @@ async function view(width:number,height:number){
   const ctx=await browser.newContext({viewport:{width,height},...(width<800?touch:{}),locale:'zh-CN',reducedMotion:'reduce'})
   const page=await ctx.newPage()
   page.setDefaultTimeout(7500)
-  page.on('pageerror',e=>issues.push(e.message))
+  page.on('pageerror',e=>{
+    console.error('Studio browser error',width,height,e.message)
+    issues.push(e.message)
+  })
   await page.route('**/*',route=>{
     if(new URL(route.request().url()).origin===service.base)return route.continue()
     issues.push('unexpected origin')
@@ -73,8 +76,7 @@ async function audit(name:string,axe=false){
   }
   if(await p.locator('.st-error:visible').count())issues.push(name+' 界面报错 '+await p.locator('.st-error:visible').first().innerText())
   if(axe&&!process.env.HELIU_SKIP_AXE){
-    const scan=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()
-    for(const v of scan.violations.filter(v=>v.impact==='serious'||v.impact==='critical')){
+    for(const v of await auditUI(p)){
       issues.push(name+' '+v.id+' '+v.nodes.slice(0,4).map(n=>n.target+' '+n.failureSummary?.slice(0,110)).join())
     }
   }
@@ -126,6 +128,10 @@ try{
   await close()
   p=phone
   await p.locator('.delivered').waitFor()
+  const receipt='交付时有 1 项要求待验证。'
+  assert((await p.locator('.delivered').last().innerText()).includes(receipt))
+  const pending=await p.locator('.bot-project').last().innerText()
+  assert(pending.includes('待验证')&&!pending.includes('100%'),'人工验收仍待确认，主 Bot 不显示全部完成')
   await p.locator('.bot-project').last().click()
   await p.locator('.st-links').waitFor()
   await audit('board',true)
@@ -133,9 +139,28 @@ try{
   await p.locator('.st-evidence .st-fold').nth(1).locator('summary').first().click()
   await p.getByRole('textbox',{name:'实测环境和结果'}).waitFor()
   await audit('proof',true)
-  await p.getByRole('textbox',{name:'实测环境和结果'}).fill('测试示例，窄屏上换行清晰')
+  const proofInput=p.getByRole('textbox',{name:'实测环境和结果'})
+  const size=p.viewportSize()!
+  await proofInput.focus()
+  await p.setViewportSize({width:390,height:490})
+  assert(await button('登记通过').isDisabled())
+  const beforeProof=(await proofInput.boundingBox())!
+  await proofInput.pressSequentially('API35 QA preview OK')
+  assert.equal(await proofInput.inputValue(),'API35 QA preview OK')
+  assert(Math.abs((await proofInput.boundingBox())!.height-beforeProof.height)<1)
+  await p.setViewportSize(size)
+  const result='API35 QA preview OK\n测试示例，窄屏上换行清晰'
+  await proofInput.press('End')
+  await proofInput.press('Enter')
+  await p.keyboard.insertText('测试示例，窄屏上换行清晰')
+  assert.equal(await proofInput.inputValue(),result)
   await button('登记通过').click()
   await p.getByText('已核对 2 / 2 项').waitFor()
+  assert.equal(room().requirements?.find(row=>row.method==='manual')?.confirmation?.text,result)
+  const reported=desktop.locator('.delivered').last()
+  await reported.locator('.bot-project').filter({hasText:'100%'}).waitFor({timeout:14000})
+  assert((await reported.innerText()).includes(receipt),'历史回执标注交付时的情况')
+  assert.equal(await reported.getByRole('button',{name:'核对证据'}).count(),0,'另一台设备同步最新验收状态')
   await close()
   await p.locator('.st-links').getByText('派工记录').click()
   await button('核对主 Bot 回执').click()
@@ -227,6 +252,38 @@ try{
     }
     await audit(name,['digest','routing','grant'].includes(name));await close()
   }
+  // A successful probe isn't the user's permission to resume after a denial.
+  const suspended=()=>service.store.atomic(()=>markUnavailable(service.store,'codex','restricted'))
+  suspended()
+  const priorJobs=calls.length
+  await open()
+  const quick=p.getByLabel('查找工作台功能')
+  await quick.fill('403 Codex')
+  await quick.press('Enter')
+  const check=button('核实 Codex CLI 授权')
+  await check.waitFor()
+  const billing=p.locator('details').filter({hasText:'账号使用与费用'}).last()
+  await billing.locator('summary').click()
+  assert.match(await billing.innerText(),/Codex.*API 密钥/)
+  assert.match(await billing.innerText(),/Claude Code.*费用另计/)
+  assert.equal(calls.length,priorJobs)
+  await billing.locator('summary').click()
+  await button('重新检测').click()
+  await check.click()
+  await audit('account-review',true)
+  await button('返回').click()
+  assert(unavailable(service.store).some(v=>v.provider==='codex'&&v.review))
+  await check.click()
+  suspended()
+  await button('已核实，恢复派工').click()
+  await top().getByText(/暂停状态已变化/).waitFor()
+  await button('返回').click()
+  await check.click()
+  await button('已核实，恢复派工').click()
+  await check.waitFor({state:'hidden'})
+  await waitFor(()=>!unavailable(service.store).length)
+  assert.equal(calls.length,priorJobs)
+  await close()
   await p.setViewportSize({width:390,height:844})
   p=desktop
   await p.locator('.bot-project').last().click()

@@ -56,7 +56,7 @@ const result=`<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>合流 · 工作台导览</title><style>
-*{box-sizing:border-box}html{scrollbar-gutter:stable;color-scheme:light dark;--ink:#17322b;--muted:#486359;--line:#cbdcd5;--accent:#006653;--paper:#fff;--bg:#f1f6f4}
+*{box-sizing:border-box}html{scrollbar-gutter:stable;color-scheme:light dark;--ink:#283238;--muted:#515f67;--line:#d6d6d0;--accent:#496274;--paper:#fff;--bg:#edf1f3}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
 a{color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;gap:12px}
 a:hover{text-decoration:underline}a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -78,10 +78,10 @@ nav{display:flex;gap:26px;align-items:center;margin-top:26px}
 img{display:block;max-width:100%;max-height:calc(100svh - 210px);width:auto;height:auto;object-fit:contain;margin:0 auto;border-radius:8px}
 figcaption{margin-top:12px}
 @media(max-width:760px){header{min-height:58px}.case{display:flex;flex-direction:column;align-items:stretch;gap:20px}nav{margin-top:12px}.copy p{margin-bottom:6px}figure{padding:10px}img{max-height:80svh}}
-@media(prefers-color-scheme:dark){html{--ink:#f2f7f4;--muted:#b6c6c1;--line:#344843;--accent:#77dcc4;--paper:#11211d;--bg:#233730}}
+@media(prefers-color-scheme:dark){html{--ink:#f1eee9;--muted:#bfc7cb;--line:#363d40;--accent:#aec7d7;--paper:#23282b;--bg:#2b383f}}
 @page{size:A5;margin:8mm}
 @media print{
- html{color-scheme:light;scrollbar-gutter:auto;--ink:#17322b;--muted:#486359;--line:#cbdcd5;--accent:#006653;--paper:#fff;--bg:#f1f6f4;print-color-adjust:exact}
+ html{color-scheme:light;scrollbar-gutter:auto;--ink:#283238;--muted:#515f67;--line:#d6d6d0;--accent:#496274;--paper:#fff;--bg:#edf1f3;print-color-adjust:exact}
  body{font-size:15px;line-height:1.55}main{padding:0}
  .step,.step:target,main:has(.step:target) #home{display:block}.step{break-before:page}
  header{min-height:42px;font-size:18px}header span,figcaption{font-size:12px}header a{min-height:37px}
