@@ -37,13 +37,16 @@ await p.locator('a.button[href="Heliu-Guide.html"]').click()
 // The navigation is visible before all chapters and embedded images have parsed.
 await p.waitForURL(new URL('Heliu-Guide.html',base).href,{waitUntil:'load'})
 await p.locator('nav a[href="#agents"]').waitFor()
-assert.equal(await p.locator('article h1').count(),12)
+assert.equal(await p.locator('article h1').count(),13)
 for(const link of links){
  const url=new URL(link)
  if(url.pathname.endsWith('/Heliu-Guide.html')&&url.hash)assert.equal(await p.locator(url.hash).count(),1,url.hash)
 }
 await p.goBack()
-await p.locator('a.button[href="heliu-preview.html#assistant"]').click()
+await p.locator('a.button[href="Heliu-Studio.html"]').click()
+await p.locator('#home .main').waitFor()
+await p.goBack()
+await p.locator('a[href="heliu-preview.html#assistant"]').click()
 await p.getByRole('button',{name:'发送示例需求'}).waitFor()
 await p.goBack()
 await p.locator('a[href="heliu-preview.html"]').click()

@@ -1,54 +1,22 @@
 import {request as http} from 'node:http'
 import {request as https} from 'node:https'
-import {connect,checkServerIdentity} from 'node:tls'
 import {randomUUID} from 'node:crypto'
 import {allowedRoute} from '../../shared/bridge.ts'
 import {checkedPair} from '../../shared/pair.ts'
-import {tailRange} from '../../server/devices.ts'
 import {ClientError,insist,limits,obj} from '../../server/validate.ts'
-import {verifiedLeaf} from './identity.ts'
+import {pinnedConnection,validateTarget} from '../../server/pinned.ts'
+import type {Target} from '../../server/pinned.ts'
+export {validateTarget} from '../../server/pinned.ts'
+export type {Target} from '../../server/pinned.ts'
 
-export interface Target {host:string;port:number;pin:string}
 export interface Credential extends Target{secret:string}
 export interface LocalAccess {port:number;master:string}
 export interface Message {path:string;body:string;key:string}
 export interface Packet extends Message {scope:string;id:string}
 export interface Frame {status:number;data:Buffer}
 export function addressOf(peer:Target){return peer.host+':'+peer.port}
-export function validateTarget(peer:Target) {
-  insist(tailRange(peer.host)&&Number.isInteger(peer.port)&&peer.port>=1024&&peer.port<=65535&&/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(peer.pin),'仅允许已固定证书的 Tailscale 地址')
-}
 export function validSecret(token:unknown):token is string {
   return typeof token==='string'&&/^[A-Za-z0-9_-]{43}$/.test(token)
-}
-// Heliu identities are pinned, self-signed end-entity certificates (CA=false).
-// BoringSSL and OpenSSL disagree about treating a leaf as a root CA. Do not
-// promote it to a CA or change any global trust settings. Authenticate this exact
-// TLS session against the out-of-band pin *before* creating an HTTP request.
-// Every request uses a new direct socket. No pool, proxy, redirect or TLS resumption.
-async function pinnedConnection(peer:Target,signal:AbortSignal){
-  signal.throwIfAborted()
-  return new Promise<import('node:tls').TLSSocket>((resolve,reject)=>{
-    const socket=connect({host:peer.host,port:peer.port,minVersion:'TLSv1.2',
-      rejectUnauthorized:false})
-    const onAbort=()=>socket.destroy(new Error('aborted'))
-    signal.addEventListener('abort',onAbort,{once:true})
-    const timer=setTimeout(()=>socket.destroy(new Error('timeout')),6500)
-    socket.once('error',reject)
-    socket.once('close',()=>{clearTimeout(timer);signal.removeEventListener('abort',onAbort);reject(new Error('closed'))})
-    socket.once('secureConnect',()=>{
-      clearTimeout(timer)
-      try{
-        signal.throwIfAborted()
-        socket.disableRenegotiation()
-        const cert=socket.getPeerCertificate()
-        insist(socket.encrypted&&socket.remoteAddress===peer.host&&cert?.raw?.length,'无法确认私网主机身份。')
-        verifiedLeaf(cert.raw,peer.host,peer.pin)
-        insist(!checkServerIdentity(peer.host,cert),'主机证书与配对地址不符。')
-        resolve(socket)
-      }catch(error){socket.destroy();reject(error)}
-    })
-  })
 }
 export async function transmit(target:Target|LocalAccess,secret:string,m:Message,abort?:AbortSignal):Promise<Frame>{
   const {path,body,key}=m

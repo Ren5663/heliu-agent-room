@@ -42,7 +42,7 @@ class TestPrivacy(unittest.TestCase):
 
     def test_signatures_and_redaction(self):
         dummy = b'Q' * 89
-        for prefix in (b'HL1-', b'gh' + b'o_', b'sk-' + b'proj-', b'tskey-' + b'auth-',
+        for prefix in (b'HL1-', b'HD1-', b'gh' + b'o_', b'sk-' + b'proj-', b'tskey-' + b'auth-',
                        b'Bearer ', b'#ticket=', b'ya29.', b'github_' + b'pat_'):
             for blob in (prefix + dummy, (prefix + dummy).decode().encode('utf-16-le')):
                 with self.assertRaises(audit.Review) as caught:

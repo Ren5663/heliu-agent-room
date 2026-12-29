@@ -1,6 +1,6 @@
 # 从协作产品到可验证的功能
 
-这份记录解释截至 1.4 的几个设计决定。外部资料用于核对公开功能和交互方式。合流独立实现服务、客户端、工作流和存储，运行时无需连接这些协作产品。
+这份记录解释截至 2.0 的几个设计决定。外部资料用于核对公开功能和交互方式。合流独立实现服务、客户端、工作流和存储，运行时无需连接这些协作产品。
 
 ## 按任务创建工作空间
 
@@ -57,7 +57,7 @@
 
 [Paperclip 的阻塞收件箱](https://docs.paperclip.ing/guides/day-to-day/blocked-inbox/)和[统一决策队列](https://docs.paperclip.ing/guides/day-to-day/decisions/)启发了「协作总览」。打开后先看等待最久的请求，区分确认计划、成员提问、错误、预算、返工和恢复。每项只有摘要，进入原群才确认，提交携带对应的任务周期和决策编号。另一台设备已经处理过的旧请求会被拒绝。
 
-常用团队由控制端共享。新版客户端编辑成员时会记录当时的成员版本和编辑目的。服务端在同一次写入事务中检查版本、保存修改。如果某台设备已添加第三位成员，另一台仍在填写的入群表单可以按更新后的名单调整序号，不能变成修改第三位成员的表单。草稿和未上传的附件只在当前窗口内存中保留，不会因为切换协作室交给另一群。需要优先关注某项任务时，可以把它移到后续任务队首，自动执行仍需用户显式选择。
+常用团队由控制端共享。新版客户端编辑成员时会记录当时的成员版本和编辑目的。服务端在同一次写入事务中检查版本、保存修改。如果某台设备已添加第三位成员，另一台仍在填写的入群表单可以按更新后的名单调整序号，不能变成修改第三位成员的表单。草稿和未上传的附件默认保留在当前窗口。开启持久化后按设备配对分开加密保存，切换协作室不会交给另一群。需要优先关注某项任务时，可以把它移到后续任务队首，自动执行仍需用户显式选择。
 
 ## 可核对的实现
 
@@ -72,3 +72,11 @@
 | 前端预演和草稿 | `web/projection.tsx`、`web/drafts.ts` | `tests/screens.ts`、`tests/models-ui.ts`、`tests/routing.test.ts` |
 
 真实调用测试必须显式开启，使用自建者的模型额度。其余测试可使用固定响应和独立临时数据库。
+
+## 2.0 的协作工作台
+
+参考 [Mira 的协作与多机](https://mira.pro/docs/team)、[Cindy 的项目任务](https://cindy.cn/docs/zh-cn/work/tasks/)和[常见问题](https://github.com/makecindy/cindy/blob/main/docs/faq.zh-CN.md)。将多机使用、任务选择、确认和持续跟进落实为可检查的授权。完整交互见[工作台指南](Studio.md)。
+
+- 一次任务始终只有一个有效负责人。只有明确选择对比时才对同一起点发出多份独立任务。
+- 用设备、工作空间、协作室、期次、任务和交付版本区分上下文。默认在前台提示数量，原文由设备主动打开。
+- 交件、验收、构建、签名和发布各自有证据。发布跟进参考 GitHub 的[拉取请求状态](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request)、[审查意见](https://docs.github.com/en/rest/pulls/reviews#list-reviews-for-a-pull-request)和[按标签查提交](https://docs.github.com/en/rest/commits/commits#get-a-commit)接口。审查按当前提交去重，评论不能代替批准，审批统计不代表仓库分支保护规则已满足。GitHub 的 [REST API 变更记录](https://docs.github.com/en/rest/about-the-rest-api/breaking-changes)说明部分响应已移除合并提交字段。合流会核对该 PR 的[合并事件](https://docs.github.com/en/rest/using-the-rest-api/issue-event-types#merged)及时间，缺少唯一依据时保留未核实。

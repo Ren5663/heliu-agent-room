@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 import re
+import json
 import stat
 import sys
 
@@ -54,12 +55,19 @@ def check(folder,expected=None):
     if expected is not None:
         ensure(expected.lower()==hashes[bundle],'Bundle checksum differs from the supplied value')
     required={'START.html','heliu-preview.html','Heliu-Guide.html','Heliu-Source.zip','Heliu-Android.apk','Heliu-iOS-Xcode.zip'}
+    if int(bundle[len('Heliu-'):].split('.')[0])>=2:
+        required.update({'Heliu-Studio.html','docs/Studio.md'})
     for cpu in ('x64','arm64'):
         required.update({'Heliu-Setup-Windows-'+cpu+'.exe','Heliu-Windows-'+cpu+'.zip',
                          'Heliu-macOS-'+cpu+'.zip','Heliu-Server-linux-'+cpu+'.tar.gz'})
     ensure(required<=files.keys(),'Missing distribution components')
     for name,claimed in hashes.items():
         ensure(digest(files[name].open('rb'))==claimed,'File changed: '+name)
+    with ZipFile(files['Heliu-Source.zip']) as source:
+        info=source.getinfo('heliu/package.json')
+        ensure(info.file_size<100000,'Invalid source package metadata')
+        version=json.loads(source.read(info))['version']
+        ensure(bundle=='Heliu-'+version+'.zip','Version does not match the source')
     print(len(hashes),'loose files verified, bundle SHA-256',hashes[bundle],flush=True)
     with ZipFile(files[bundle]) as z:
         members=z.infolist()

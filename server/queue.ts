@@ -1,3 +1,5 @@
+import {userConstraints} from './boundaries.ts'
+import {readSpec,resetJournal} from './journal.ts'
 import type { Room } from '../shared/types.ts'
 import { leaderOf } from '../shared/types.ts'
 import type { Store,Tx } from './store.ts'
@@ -10,6 +12,8 @@ export function following(tx:Tx,body:unknown) {
   insist(r.cycle<100,'协作室已达到 100 期，请从交付物另开一群')
   r.goal=str(body,'任务目标',12000)
   r.cycle++
+  resetJournal(r)
+  if(r.assistant?.program?.checklist)r.requirements=readSpec(r.assistant.program.checklist)
   if(r.assistant){delete r.assistant.audit;delete r.assistant.report}
   r.cycleStartedAt=Date.now()
   delete r.finishedAt
@@ -33,6 +37,7 @@ export function following(tx:Tx,body:unknown) {
   if(r.initialLimits)Object.assign(r.options,r.initialLimits)
   r.draft=r.plan=r.conclusion=''
   tx.note({kind:'goal',actor:'user',body:r.goal})
+  userConstraints(tx,r.goal,false)
   tx.system('第 '+r.cycle+' 期开始，沿用上次交付文件。Leader '+leaderOf(r).name+' 将先回应任务。')
 }
 function take(tx:Tx,s:Store){

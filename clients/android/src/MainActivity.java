@@ -57,7 +57,7 @@ public final class MainActivity extends Activity implements Network.Callback {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         try {
             updates=new AndroidUpdates(this,pool);
-            network=new Network(new HostBook(new SecretStore(getApplicationContext())),updates);
+            network=new Network(new HostBook(new SecretStore(getApplicationContext())),updates,new DraftStore(getApplicationContext()));
         }
         catch(Exception e){toast("设备安全存储或内置证书不可用，无法启动");finish();return;}
 

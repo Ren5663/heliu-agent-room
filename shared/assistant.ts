@@ -6,6 +6,8 @@ export interface Assignment {
   space:Space
   request:string
   origin?:number
+  program?:{id:string;node:string;checklist?:import('./studio.ts').Checkpoint[]}
+  requirements?:import('./journal.ts').Requirement[]
   usage?:{input:number;output:number}
   reason:string
   category:Skill
@@ -25,6 +27,7 @@ export interface AssistantMessage {
   cycle?:number
   request?:string
   parent?:number
+  program?:string
   clarification?:boolean
   space?:Space
   leader?:string

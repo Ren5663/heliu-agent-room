@@ -34,6 +34,9 @@ const usage=`合流 · Agent Room
   ./room start                         独立后台运行并打印一次性登录链接
   ./room start --tailscale [--setup]   同时只在 tailscale0 上提供私网访问
   ./room pair [--qr] [--viewer|--setup] [--ip 100.x.x.x]   为通用客户端生成独立配对码
+  ./room spaces                        列出工作空间编号
+  ./room pair --space 编号 --rights view,comment --hours 12  限项目、限时配对，可用 link
+  --rights                             view、download、comment、approve、delegate，以逗号分隔
   --setup                              仅限本人设备。配对后 10 分钟内可安装缺失的官方 CLI
   ./room devices | revoke 设备ID         查看已配对设备或撤销其权限
   ./room serve [--tailscale [--wait-network]]  前台运行，私网模式可等待 tailscale0
@@ -85,7 +88,7 @@ const config=()=>{
   return value
 }
 const flags=parseArgs({allowPositionals:true,options:{
-  download:{type:'string'},setup:{type:'boolean'},tailscale:{type:'boolean'},'wait-network':{type:'boolean'},viewer:{type:'boolean'},ip:{type:'string'},qr:{type:'boolean'},auto:{type:'boolean'},
+  space:{type:'string',multiple:true},rights:{type:'string'},hours:{type:'string'},download:{type:'string'},setup:{type:'boolean'},tailscale:{type:'boolean'},'wait-network':{type:'boolean'},viewer:{type:'boolean'},ip:{type:'string'},qr:{type:'boolean'},auto:{type:'boolean'},
   title:{type:'string'},to:{type:'string'},check:{type:'string'},dispatch:{type:'string'},json:{type:'boolean'},git:{type:'string'},
   agent:{type:'string'},count:{type:'string'},room:{type:'string'},kind:{type:'string'},
   before:{type:'string'},'reply-to':{type:'string'},'space-name':{type:'string'},
@@ -112,7 +115,9 @@ async function running(){
 async function printLink(remote=false){
   const host=remote?config().tail:'127.0.0.1'
   insist(host,'此服务仅在本机监听。需要私网访问时执行 ./room stop 再执行 ./room start --tailscale')
-  const {ticket,code,setup}=await api<{ticket:string;code?:string;setup?:boolean}>('link',{viewer:opt.viewer,remote,ip:opt.ip,setup:opt.setup})
+  const scope=opt.space?.length?{spaces:opt.space,rights:opt.rights?.split(',')??['view'],hours:Number(opt.hours??24)}:undefined
+  const {ticket,code,setup,restricted}=await api<{ticket:string;code?:string;setup?:boolean;restricted?:boolean}>('link',{viewer:!!scope||opt.viewer,remote,ip:opt.ip,setup:opt.setup,scope})
+  if(scope)insist(restricted,'服务未确认项目限制，请先升级主机。')
   if(opt.setup){
     insist(setup,'当前服务没有确认安装授权。请检查是否已升级。')
     console.log('仅限自己的设备。配对后的 10 分钟内，可以安装缺失的官方 CLI。授权不会允许远程登录账号。')
@@ -121,7 +126,7 @@ async function printLink(remote=false){
     insist(code,'请升级服务端后重新生成配对码')
     console.log('配对服务器 · https://'+host+':'+config().port)
     console.log('证书 SHA-256 · '+config().fingerprint)
-    console.log('请在十分钟内将下方配对码填入一个客户端，只能使用一次。'+(opt.viewer?'（只读）':'（控制权限）'))
+    console.log('请在十分钟内将下方配对码填入一个客户端，只能使用一次。'+(scope?'（项目授权 · '+scope.rights.join(',')+'）':opt.viewer?'（只读）':'（控制权限）'))
     console.log('配对码包含登录凭据，请勿分享、上传或发到群聊。')
     if(opt.qr)console.log(qr(code).createASCII(1,4))
     console.log(code)
@@ -162,6 +167,12 @@ async function main(){
       throw e
     }
     console.log('已生成用户级服务配置。尚未注册或启动服务。')
+    return
+  }
+  if(opt.space||opt.rights||opt.hours)insist(opt.space?.length&&['pair','link'].includes(command)&&!opt.setup&&!opt.viewer,'项目授权仅在 pair 或 link 中与 --space 一起使用，不兼容 --viewer 或 --setup')
+  if(command==='spaces'){
+    const rooms=await api<Summary[]>('rooms')
+    console.log([...new Map(rooms.filter(x=>x.space).map(x=>[x.space!.id,x.space!])).values()])
     return
   }
   if(opt.setup)insist(!opt.viewer&&['start','link','pair'].includes(command),'--setup 只能用于 start、link 或 pair，且不能与 --viewer 同用。')

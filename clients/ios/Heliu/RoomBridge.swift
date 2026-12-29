@@ -12,6 +12,8 @@ final class RoomBridge {
     private let save: (String,Data) throws -> Void
     typealias Update = ([String:Any], @escaping Done) throws -> Void
     private let update: Update?
+    typealias Drafts = (SavedHost, [String:Any]) throws -> String
+    private let drafts: Drafts?
     private let scan: Scan
     private var book: Directory?
     private var scope = UUID().uuidString
@@ -20,12 +22,16 @@ final class RoomBridge {
     private var switching = false
 
     init(read: @escaping () throws -> Directory, write: @escaping (Directory) throws -> Void,
-         send: @escaping Send, digest: @escaping (Data) -> Data, save: @escaping (String,Data) throws -> Void, scan: @escaping Scan, update: Update? = nil) {
+         send: @escaping Send, digest: @escaping (Data) -> Data, save: @escaping (String,Data) throws -> Void, scan: @escaping Scan, update: Update? = nil, drafts: Drafts? = nil) {
+        self.drafts = drafts
         self.update = update
         self.read = read; self.write = write; self.send = send; self.digest = digest; self.save = save; self.scan = scan
     }
     private func commit(_ next: Directory, rotate: Bool) throws {
         try write(next)
+        for saved in book?.hosts ?? [] where !next.hosts.contains(where:{ $0.id == saved.id && $0.peer == saved.peer }) {
+            _ = try? drafts?(saved,["action":"clear"])
+        }
         book = next
         if rotate {
             scope = UUID().uuidString
@@ -51,6 +57,12 @@ final class RoomBridge {
             guard packet.scope == scope, !switching, calls.count < 20, calls[packet.id] == nil,
                   !packet.control || writes.isEmpty else {
                 done(409,"{\"error\":\"连接已切换或正在提交其他操作。\"}")
+                return
+            }
+            if path == "local/drafts" {
+                guard let drafts, let active = current.current, !active.viewer,
+                      active.expires > Int64(Date().timeIntervalSince1970 * 1000) else { throw RoomError.invalid("请先连接授权有效、可控制的主机。") }
+                done(200,try drafts(active,object(packet.body)))
                 return
             }
             let data: [String: Any] = packet.control ? try object(packet.body) : [:]

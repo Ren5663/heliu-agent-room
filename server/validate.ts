@@ -1,3 +1,4 @@
+import {containsCredential,unsafeToRemember} from '../shared/secrets.ts'
 import { randomUUID, createHash } from 'node:crypto'
 import { defaults, demoGoal, teamDefault, skillNames } from '../shared/types.ts'
 import { allowedModel, levels } from '../shared/models.ts'
@@ -17,11 +18,16 @@ export function obj(x:unknown):Record<string,unknown> {
   insist(x!==null && typeof x==='object' && !Array.isArray(x),'需要 JSON 对象')
   return x as Record<string,unknown>
 }
-const sensitive=/(?:HL1-[a-zA-Z0-9_-]{88}|#ticket=[A-Za-z0-9_-]{24,}|-----BEGIN [^-\n]*PRIVATE KEY-----|\b(?:sk-[A-Za-z0-9_-]{24,}|gh[opsu]_[\w]{30,}|github_pat_[\w]{36,}|AKIA[A-Z0-9]{16}|AIza[\w-]{34,}|Bearer\s+[\w.-]{30,}))/m
 export function str(x:unknown, name:string, max=3000, min=1) {
   insist(typeof x==='string' && x.trim().length>=min && x.length<=max && !x.includes('\0'),`${name} 需要 ${min}–${max} 个字符`)
-  insist(!sensitive.test(x),'检测到疑似登录链接、配对码或密钥，请移除凭据后重试')
+  insist(!containsCredential(x),'检测到疑似登录链接、配对码或密钥，请移除凭据后重试')
   return x.trim()
+}
+// Extra checks for long-lived text and data forwarded to another machine.
+// General source-code files have different rules and keep the normal validator.
+export function reusable(text:string){
+  insist(!unsafeToRemember(text),'检测到疑似凭据或带授权的链接，请移除后重试')
+  return text
 }
 export function num(x:unknown, min:number, max:number, name:string) {
   insist(typeof x==='number' && Number.isInteger(x) && x>=min && x<=max,`${name} 必须在 ${min}–${max} 之间`)
@@ -43,7 +49,7 @@ export function safePath(input: unknown, scope=false):string {
 }
 export function safeContent(content:unknown):string {
   insist(typeof content==='string' && !content.includes('\0') && Buffer.byteLength(content)<=limits.single,'仅支持不超过 384 KiB 的 UTF-8 文本文件')
-  insist(!sensitive.test(content),'文件疑似包含凭据，请清理后重试')
+  insist(!containsCredential(content),'文件疑似包含凭据，请清理后重试')
   return content
 }
 export function manifestGuard(files:Manifest, size:(sha:string)=>number) {
@@ -148,7 +154,8 @@ export function validatePlan(x:unknown, room:Room):PlanItem[] {
     const actor=room.team.find(a=>a.id===owner)!
     insist(!actor.avoid?.includes(category),actor.name+' 设置为不接手'+skillNames[category]+'，请调整分工')
     const reason=str(t.reason??('符合 '+actor.name+' 的职责 · '+actor.role),'分工依据',400)
-    return {id,title:str(t.title,'任务名',100),brief:str(t.brief,'任务说明',2400),owner,category,reason,acceptance:str(t.acceptance,'验收标准',1600),paths:[...new Set(t.paths.map(p=>safePath(p,true)))],deps:[...new Set(t.deps.map(d=>str(d,'依赖',8)))]}
+    const criteria=Array.isArray(t.criteria)?[...new Set(t.criteria.map(k=>str(k,'验收项',12)))].slice(0,32):undefined
+    return {id,...(criteria?.length?{criteria}:{}),title:str(t.title,'任务名',100),brief:str(t.brief,'任务说明',2400),owner,category,reason,acceptance:str(t.acceptance,'验收标准',1600),paths:[...new Set(t.paths.map(p=>safePath(p,true)))],deps:[...new Set(t.deps.map(d=>str(d,'依赖',8)))]}
   })
   const keys=new Set(items.map(t=>t.id))
   insist(keys.size===items.length,'计划中任务号重复')

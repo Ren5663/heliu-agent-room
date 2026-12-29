@@ -1,6 +1,7 @@
 export type Platform='macOS'|'Windows'|'Android'|'iOS'|'Linux'
 export type HostEntry={id:string;name:string;address:string;pin:string;viewer?:boolean;expires?:number}
 export interface PairedDevice {
+  scope?:import('./studio.ts').Scope
   id:string
   name:string
   peer:string
@@ -8,7 +9,7 @@ export interface PairedDevice {
   created:number
   expires:number
 }
-export interface PendingInvite {code:string;expires:number;viewer:boolean;ip?:string}
+export interface PendingInvite {code:string;expires:number;viewer:boolean;ip?:string;restricted?:boolean}
 export type ToolName='codex'|'agy'|'claude'
 export type Software={version:string;site:string;size?:number}
 export type SetupProgress={
@@ -50,4 +51,4 @@ export function activeLabel(d:HostDirectory){
 export const desktopOps=['local/share','local/unshare','local/offer','local/cancel','local/revoke','local/preferences','local/stop','local/cli',
   'local/install','local/cancel-install','local/login','local/backup','local/restore'] as const
 export const commonOps=['local/select','local/rename','local/forget'] as const
-export type LocalPath='local/update'|'local/hosts'|'local/scan'|typeof desktopOps[number]|typeof commonOps[number]
+export type LocalPath='local/drafts'|'local/update'|'local/hosts'|'local/scan'|typeof desktopOps[number]|typeof commonOps[number]

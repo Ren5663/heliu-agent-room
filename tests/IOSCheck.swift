@@ -63,6 +63,8 @@ func digest(_ data: Data) -> Data {
         var api = [String]()
         var names = [String]()
         var failSave = true
+        var draftHosts:[String:String] = [:]
+        var expired = false
         let bridge = RoomBridge(read:{store},write:{
             if failSave { throw RoomError.invalid("Test Keychain locked") }
             store = $0
@@ -71,12 +73,17 @@ func digest(_ data: Data) -> Data {
             if path == "session" {
                 let first = peer.secret == v["a"]
                 precondition(!body.contains("HL1-"))
-                done(.success((200, Data(try jsonText(["key":v[first ? "key1" : "key2"]!, "expires":2212434112000,"viewer":first]).utf8))))
+                done(.success((200, Data(try jsonText(["key":v[first ? "key1" : "key2"]!, "expires":expired ? 1 : 2212434112000,"viewer":first]).utf8))))
             } else if path == "logout" { done(.success((200,Data("{}".utf8)))) }
             else if path.contains("/download") { done(.success((200,Data("output".utf8)))) }
             else { done(.success((200,Data("[]".utf8)))) }
             return {}
-        },digest:digest,save:{ name,_ in names.append(name) },scan:{ $0(v["first"]) },update:{ _,done in done(200,try jsonText(found)) })
+        },digest:digest,save:{ name,_ in names.append(name) },scan:{ $0(v["first"]) },update:{ _,done in done(200,try jsonText(found)) }, drafts:{ h,request in
+            if request["action"] as? String == "clear" { draftHosts.removeValue(forKey:h.id); return "{}" }
+            precondition(!h.viewer)
+            if let text = request["text"] as? String { draftHosts[h.id] = text }
+            return try jsonText(["text":draftHosts[h.id] ?? ""])
+        })
         var scope = ""
         func packet(_ path:String,_ body:[String:Any]?=nil) throws -> Packet {
             serial += 1
@@ -115,12 +122,22 @@ func digest(_ data: Data) -> Data {
         let view = try await directory()
         let id = view["active"] as! String
         precondition(store.current?.viewer == true && store.hosts.count == 1)
+        _ = try await request("local/drafts",["action":"read"],expected:503)
+        precondition((try? packet("local/drafts")) == nil)
         _ = try await request("session",["ticket":v["second"]!,"alias":"VPS"])
         _ = try await request("rooms",[:],expected:409)
         _ = try await request("assistant",["text":"过期主机"],expected:409)
         _ = try await directory()
         precondition(store.current?.viewer == false && store.hosts.count == 2)
-        let routes = ["assistant","assistant?before=15","assistant?after=3"]
+        let privateHost = store.current!.id
+        let beforeDraft = api
+        let draftBody = String(repeating:"本机草稿",count:460)
+        _ = try await request("local/drafts",["action":"write","text":draftBody])
+        let latestDraft = try object(await request("local/drafts",["action":"read"]))
+        precondition(latestDraft["text"] as? String == draftBody && api == beforeDraft)
+        _ = try await request("studio",["op":"search","query":"提交"])
+        precondition(api.last == "studio")
+        let routes = ["studio","assistant","assistant?before=15","assistant?after=3"]
         for route in routes {
             _ = try await request(route)
             precondition(api.last == route)
@@ -135,7 +152,19 @@ func digest(_ data: Data) -> Data {
         precondition(store.current?.name == "家里的 Mac" && names == ["heliu-12345678-files.zip"])
         _ = try await request("local/forget",["id":id,"revoke":true])
         precondition(store.hosts.count == 1 && store.active.isEmpty && api.last == "logout")
+        _ = try await directory()
+        precondition(draftHosts[privateHost] != nil)
         let stored = try JSONDecoder().decode(Directory.self,from:try JSONEncoder().encode(store))
+        _ = try await request("local/forget",["id":privateHost])
+        precondition(draftHosts.isEmpty)
+        expired = true
+        _ = try await directory()
+        _ = try await request("session",["ticket":v["second"]!,"alias":"测试连接"])
+        _ = try await directory()
+        _ = try await request("local/drafts",["action":"read"],expected:503)
+        _ = try await request("local/drafts",["action":"write","text":draftBody],expected:503)
+        precondition(draftHosts.isEmpty)
+        print("iOS draft isolation, local-only payload, expiry, viewer restrictions and deletion on forget passed")
         try stored.validate()
         print("iOS Swift · pairing, negative vectors, native scope, Keychain payload, switching, viewer, rename, export and revoke passed")
     }

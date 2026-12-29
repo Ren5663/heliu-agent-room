@@ -6,13 +6,20 @@ import {basename} from 'node:path'
 import assert from 'node:assert/strict'
 
 const chapters=[
-  ['README','先选一种用法'],['Assistant','把需求交给主 Bot'],
+  ['README','先选一种用法'],['Assistant','把需求交给主 Bot'],['Studio','用工作台跟进协作'],
   ['Install','安装与配对'],['Agents','安装 CLI 和登录'],['Models','模型与分工'],
   ['Operations','升级、迁移与维护'],['Security','连接安全与授权'],
   ['Verification','测试和适用范围'],['Build','从源码构建'],
   ['PLAN','协作流程与计划'],['DesignNotes','产品设计依据'],['Orca','Orca 群聊入口']
 ]
 const screenshots={
+  'studio-0':[['studio-mobile','主 Bot 首页打开工作台，先看待决定、进展和搜索。'],['studio-decision','从手机查看阻塞范围，核对问题后答复。']],
+  'studio-1':[['studio-proof','查看每条要求对应的证据。手工验证需要单独登记。'],['studio-receipts','按任务查看派工、交件、复核和汇报。']],
+  'studio-2':[['studio-digest','查看离开后的交付与异常。'],['studio-annotations','把同一版的多条意见一起发送。']],
+  'studio-3':[['studio-memory','选择约定的适用范围。'],['studio-routing','额度和数据去向需要分别核对。']],
+  'studio-4':[['studio-comparison-full','模拟两个 Codex 会话协作，比较共用同一起点的两个候选。']],
+  'studio-5':[['studio-grant','在主机上给指定工作空间授权。'],['studio-drafts','在个人设备上按需开启加密草稿。']],
+  'studio-6':[['studio-peer','只读检查限定文件和接收主机。'],['studio-publish','手动关联公开仓库，按提交跟进各阶段。']],
   'assistant-0':[['bot-mobile-empty','只需描述目标。点击下方的团队名称可调整分工偏好。'],['bot-settings','同一引擎可创建多个独立会话。此处为三个 Codex 会话的模拟案例。']],
   'assistant-1':[['tour-desktop','离线示例中，三个 Codex 会话完成两项工作。主 Bot 收回报告，给出看板、文件和群聊入口。']],
   'assistant-2':[['bot-approval','如选择先确认计划，在主 Bot 的消息下点「查看分工」。'],['bot-review','核对每项工作的责任人、复核者和验收标准。']],
@@ -52,7 +59,7 @@ function plates(id){
   for(const [name,desc] of screenshots[id]){
     const webkit=name.startsWith('ios-')
     const dir=webkit?'.tmp/webkit-screens/':'.tmp/screens/'
-    const size=webkit||/install-[56]|assistant-[023]|agents-3|models-3/.test(id)?'phones':'wide'
+    const size=webkit||id.startsWith('studio-')&&name!=='studio-comparison-full'||/install-[56]|assistant-[023]|agents-3|models-3/.test(id)?'phones':'wide'
     groups[size].push('<figure>'+image(dir+name+'.png',desc)+'<figcaption>'+html(desc)+'</figcaption></figure>')
   }
   return Object.entries(groups).filter(([,items])=>items.length).map(([size,items])=>

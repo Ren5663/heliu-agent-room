@@ -17,6 +17,11 @@ function format(lo:number,hi:number) {
   }
   return '约 '+label(lo)+'–'+label(hi)
 }
+export function cooldown(r:Room,now:number){
+  if(r.status!=='running'||r.active.length||!r.quotaUntil||r.quotaUntil<=now)return ''
+  const minutes=Math.ceil((r.quotaUntil-now)/60000)
+  return '共享额度冷却，约 '+minutes+' 分钟后重试。服务商实际恢复时间未知。'
+}
 /** Progress is milestone-based. Time alone never moves an acceptance gate forward. */
 export function forecast(r:Room,now:number):Forecast {
   const total=r.cards.length
@@ -28,8 +33,11 @@ export function forecast(r:Room,now:number):Forecast {
   const progress={draft:round(2),discuss:round(6+6*discussing),plan:13,work:15+70*units/Math.max(1,total),check:85,audit:r.assistant?.audit?98:95,done:100}[r.phase]
   const percent=r.phase==='done'||r.status==='finished'?100:Math.min(99,Math.round(progress))
   const result={percent,done,total}
-  if(r.phase==='done'||r.status==='finished')return {...result,left:'已完成',seconds:0,basis:'分工、实施、复核与本轮验收均完成。追问不会改变交付进度。'}
+  if(r.phase==='done'||r.status==='finished')return {...result,left:'已完成',seconds:0,basis:'本期文件已交付。单项验证结果请查看验收清单。追问不会改变交付进度。'}
   if(r.status!=='running')return {...result,left:r.status==='waiting'?'等待处理':r.status==='paused'?'已暂停':'已取消',basis:'恢复协作后重新估计。'}
+  if(r.holds?.length)return {...result,left:'部分待处理',basis:'仍有 '+r.holds.length+' 个问题影响进度。无关任务可以继续，答复后再估计总用时。'}
+  const blocked=cooldown(r,now)
+  if(blocked)return {...result,left:'额度冷却',basis:blocked}
   if(!total)return {...result,left:'规划中',basis:'生成任务依赖和分工后开始估算。'}
   const count=Object.values(r.usage).reduce((n,u)=>n+(u.samples??u.received),0)
   function seconds(actor:string){

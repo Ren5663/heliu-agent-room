@@ -1,3 +1,6 @@
+import {takeAside,stopAside} from './asides.ts'
+import {capacityFor,markUnavailable} from './routing.ts'
+import {finishReceipt,handoff,hold} from './journal.ts'
 import { next, start, applyTurn, create, gate, control } from './flow.ts'
 import {roomDirectory,sessionDirectory} from './workspace.ts'
 import {plan,receive,ready,recover,outstanding} from './intake.ts'
@@ -11,7 +14,7 @@ import { simulate } from './demo.ts'
 import { alive, RunError, redact } from './process.ts'
 import type { Execution } from './process.ts'
 import { insist } from './validate.ts'
-import type { Run, Room, CheckResult, Info } from '../shared/types.ts'
+import type { Run, Room, CheckResult, Info, Provider } from '../shared/types.ts'
 import { chooseRequest } from '../shared/models.ts'
 
 export interface EngineConfig {
@@ -25,7 +28,7 @@ export interface EngineConfig {
   verify?:(store:Store,room:Room,exec:Execution)=>Promise<CheckResult>
   backoff?:number
 }
-type Ticket={roomId:string;ctrl:AbortController;promise:Promise<void>}
+type Ticket={roomId:string;inspection?:boolean;aside?:boolean;provider?:Provider;ctrl:AbortController;promise:Promise<void>}
 export class Engine {
   store: Store
   config:EngineConfig
@@ -45,10 +48,15 @@ export class Engine {
       if(r.active.length) {
         const pids=r.active.filter(j=>j.pid&&alive(j.pid)).map(j=>j.pid)
         store.update(s.id,tx=>{
+          for(const run of tx.room.active){
+            const m=tx.room.team.find(v=>v.id===run.actor)
+            if(m)handoff(tx.room,m,m.provider+' / '+(m.model||'默认'),'服务中断，核实后恢复')
+          }
           gate(tx,{type:'recovery',reason:pids.length?'服务重启。上次的工作进程组可能仍在运行（'+pids.join(', ')+'），请核实其退出后继续。':'上次服务在回合期间停止。已保留写入的变更，请确认是否继续未结回合。'})
         })
       } else if(s.status==='running')this.#queue.push(s.id)
     }
+    stopAside(store)
     recover(store)
     if(ready(store))this.#queue.push('')
     store.events.on('change',this.#change)
@@ -56,14 +64,14 @@ export class Engine {
   }
   #change=(id:string)=>{
     if(!id){
-      for(const [key,ticket] of this.running)if(!ticket.roomId&&!outstanding(this.store,key))ticket.ctrl.abort()
+      for(const [key,ticket] of this.running)if(!ticket.roomId&&!ticket.inspection&&!outstanding(this.store,key))ticket.ctrl.abort()
       if(ready(this.store)&&!this.#queue.includes(''))this.#queue.push('')
       this.pump()
       return
     }
     const r=this.store.get(id)
     for(const [key,ticket] of this.running) {
-      if(ticket.roomId===id&&!r.active.some(j=>j.id===key))ticket.ctrl.abort()
+      if(ticket.roomId===id&&(ticket.aside?r.archived||r.status==='cancelled':!r.active.some(j=>j.id===key)))ticket.ctrl.abort()
     }
     if(r.status==='running'&&!this.#queue.includes(id))this.#queue.push(id)
     this.pump()
@@ -103,19 +111,37 @@ export class Engine {
     clearTimeout(this.#timer)
     let left=this.#queue.length
     let wakeAt=Infinity
+    if(this.running.size<this.concurrency&&![...this.running.values()].some(v=>v.aside)){
+      const item=takeAside(this.store,this.config,[...this.running.values()].map(t=>t.provider))
+      if(item?.until)wakeAt=item.until
+      else if(item?.key){
+        const {key,ctrl,provider,roomId}=item
+        const ticket:Ticket={roomId,ctrl,provider,aside:true,promise:Promise.resolve()}
+        this.running.set(key,ticket)
+        ticket.promise=item.process().finally(()=>{this.running.delete(key);this.pump()})
+      }
+    }
     while(left>0&&this.#queue.length&&this.running.size<this.concurrency){
       left--
       const id=this.#queue.shift()!
+      const router=capacityFor(this.store,Array.from(this.running.values(),t=>t.provider),this.config.capabilities?.())
       if(!id){
         const key=ready(this.store)
         if(!key)continue
         // One coordinator at a time, sharing the host's worker limit with rooms.
         if([...this.running.values()].some(t=>!t.roomId)){this.#queue.push('');continue}
+        const provider=this.store.db.prepare("SELECT json_extract(data,'$.planner.provider') AS provider FROM intake WHERE id=?").get(key)?.provider as Provider
+        const available=router.route(provider,false)
+        if(available.until){wakeAt=Math.min(wakeAt,available.until);this.#queue.push('');continue}
         const ctrl=new AbortController()
-        const ticket:Ticket={roomId:'',ctrl,promise:Promise.resolve()}
+        const ticket:Ticket={roomId:'',provider,ctrl,promise:Promise.resolve()}
         this.running.set(key,ticket)
         const call=this.config.intake??(this.config.invoke?async()=>{throw new Error('没有提供主 Bot 模拟响应')}:invoke)
-        ticket.promise=plan(this.store,key,this.#host,call,ctrl.signal)
+        ticket.promise=plan(this.store,key,this.#host,async request=>{
+          if(available.problem)throw new RunError(available.problem,false)
+          try{return await call(request)}
+          catch(e){if(e instanceof RunError&&e.fault&&!ctrl.signal.aborted)this.store.atomic(()=>markUnavailable(this.store,provider,e.fault!));throw e}
+        },ctrl.signal)
           .catch(e=>console.error('无法处理主 Bot 请求',redact(String(e)).slice(0,100)))
           .finally(()=>{this.running.delete(key);this.pump()})
         left=this.#queue.length
@@ -129,14 +155,28 @@ export class Engine {
       }
       const r=this.store.get(id)
       if(r.status!=='running')continue
-      const {job,block,wakeAt:retry}=next(r)
-      if(block) {
-        this.store.update(id,tx=>gate(tx,{type:block,reason:block==='budget'?'本轮预算用完。请查看当前进度，确认是否追加回合。':'暂时没有可执行任务，请核对依赖或重新规划。'}))
+      const {job,block,wakeAt:retry,waiting,reserved}=next(r,Date.now(),router.wait,router.reserve)
+      if(waiting){
+        this.store.update(id,tx=>{tx.room.status='waiting';tx.room.gate=waiting})
+      }else if(block) {
+        this.store.update(id,tx=>gate(tx,{type:block,reason:reserved?'剩余回合已预留给复核和汇报。请追加预算或调整预留。':block==='budget'?'本轮预算用完。请查看当前进度，确认是否追加回合。':'暂时没有可执行任务，请核对依赖或重新规划。'}))
       } else if(job) {
         let request:Run['request']
         if(r.engine==='live'&&job.actor!=='system'){
           const agent=r.team.find(m=>m.id===job.actor)!
-          try{request=chooseRequest(r,job,agent,this.config.capabilities?.()[agent.provider])}
+          const route=router.route(agent.provider)
+          if(route.problem){
+            this.store.update(id,tx=>{
+              const details={type:'error' as const,runKey:job.key,task:job.task,actor:job.actor,reason:route.problem!}
+              if(!hold(tx,details,'task'))gate(tx,details)
+            })
+            continue
+          }
+          const selected=route.backup?{...agent,...route.backup}:agent
+          try{
+            request=chooseRequest(r,job,selected,this.config.capabilities?.()[selected.provider])
+            if(route.backup)request.backupFor=agent.provider
+          }
           catch(e){
             this.store.update(id,tx=>gate(tx,{type:'error',runKey:job.key,task:job.task,actor:job.actor,reason:e instanceof Error?e.message:'请检查成员模型选择'}))
             continue
@@ -145,7 +185,7 @@ export class Engine {
         const updated=this.store.update(id,tx=>start(tx,job,request))
         const run=updated.active.at(-1)!
         const ctrl=new AbortController()
-        const ticket:Ticket={roomId:id,ctrl,promise:Promise.resolve()}
+        const ticket:Ticket={roomId:id,provider:request?.provider,ctrl,promise:Promise.resolve()}
         this.running.set(run.id,ticket)
         ticket.promise=this.#run(updated,run,ctrl.signal)
           .catch(e=>{console.error('无法记录回合结果',id,redact(String(e)).slice(0,180))})
@@ -153,7 +193,11 @@ export class Engine {
         left=this.#queue.length
       } else {
         if(retry)wakeAt=Math.min(wakeAt,retry)
-        this.#queue.push(id)
+        // One update per change of state, including rooms that share a
+        // depleted account but have never called it themselves.
+        const until=retry&&!r.active.length&&router.cooldowns.has(retry)?retry:undefined
+        if(r.quotaUntil!==until)this.store.update(id,tx=>{tx.room.quotaUntil=until})
+        else this.#queue.push(id)
       }
     }
     if(wakeAt!==Infinity&&this.running.size<this.concurrency)this.#timer=setTimeout(()=>this.pump(),Math.max(1,wakeAt-Date.now()))
@@ -192,7 +236,7 @@ export class Engine {
       }else if(snapshot.engine==='demo')output=await simulate(snapshot,run,signal,this.config.demoMs)
       else {
         const actor=snapshot.team.find(a=>a.id===run.actor)!
-        const agent=run.request?{...actor,model:run.request.model,effort:run.request.effort}:actor
+        const agent=run.request?{...actor,provider:run.request.provider,model:run.request.model,effort:run.request.effort}:actor
         const prompt=promptFor(s,snapshot,run,agent)
         const record=snapshot.sessions[agent.id]
         const session=snapshot.options.sessions==='thread'?{dir:sessionDirectory(s.dir,snapshot,record.id),thread:record.external}:undefined
@@ -209,6 +253,7 @@ export class Engine {
         settle(tx.room)
         delete tx.room.failures[run.key]
         applyTurn(s,tx,run,snapshot.files,output!.data)
+        finishReceipt(tx.room,run)
       })
     } catch(error) {
       if(!current())return
@@ -217,12 +262,18 @@ export class Engine {
         const r=tx.room
         settle(r)
         const reason=redact(error instanceof Error?error.message:String(error)).slice(0,650)
+        finishReceipt(r,run,'failed',reason)
         const count=(r.failures[run.key]?.count||0)+1
-        const retry=count<3&&(!(error instanceof RunError)||error.retry)
+        const fault=error instanceof RunError?error.fault:undefined
+        if(fault&&run.request)markUnavailable(s,run.request.provider,fault)
+        const retry=count<3&&(!(error instanceof RunError)||error.retry||fault==='quota')
         const ms=(this.config.backoff??2500)*Math.pow(3,count-1)
-        r.failures[run.key]={reason,count,retryAt:Date.now()+ms}
-        tx.note({actor:'system',kind:'error',body:(r.team.find(a=>a.id===run.actor)?.name||'验收')+' · '+reason+(retry?'。将在 '+Math.ceil(ms/1000)+' 秒后重试。':''),task:run.task,run:run.id})
-        if(!retry)gate(tx,{type:'error',actor:run.actor,reason,task:run.task,runKey:run.key})
+        r.failures[run.key]={reason,count,retryAt:fault?0:Date.now()+ms}
+        tx.note({actor:'system',kind:'error',body:(r.team.find(a=>a.id===run.actor)?.name||'验收')+' · '+reason+(fault==='quota'&&retry?'。等待共享额度恢复或用已授权的备用模型。':retry?'。将在 '+Math.ceil(ms/1000)+' 秒后重试。':''),task:run.task,run:run.id})
+        if(!retry){
+          const details={type:'error' as const,actor:run.actor,reason,task:run.task,runKey:run.key}
+          if(!fault||!hold(tx,details,'task'))gate(tx,details)
+        }
       })
     }
   }

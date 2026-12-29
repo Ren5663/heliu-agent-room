@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { EventEmitter } from 'node:events'
+import {stopReceipts} from './journal.ts'
 import {observe} from './conversation.ts'
 import { summarize } from '../shared/types.ts'
 import type { Note, Message, Room, Summary } from '../shared/types.ts'
@@ -31,6 +32,7 @@ export class Store {
     this.db.exec(`
       PRAGMA journal_mode=WAL;
       PRAGMA synchronous=FULL;
+      PRAGMA temp_store=MEMORY;
       PRAGMA foreign_keys=ON;
       PRAGMA busy_timeout=2000;
       CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY, updated INTEGER NOT NULL, summary TEXT NOT NULL, data TEXT NOT NULL);
@@ -47,6 +49,8 @@ export class Store {
         summary TEXT GENERATED ALWAYS AS (json_object('seq',data->'$.seq','at',data->'$.at',
           'title',data->'$.title','planner',data->'$.planner','reason',data->'$.reason')) STORED,
         data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS studio(kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(kind,id));
+      CREATE TABLE IF NOT EXISTS local_state(id TEXT PRIMARY KEY,data TEXT NOT NULL);
       PRAGMA user_version=1;
     `)
     this.events.setMaxListeners(0)
@@ -77,6 +81,15 @@ export class Store {
   }
   history(id:string,limit=-1):Message[] {
     return this.db.prepare('SELECT seq,data FROM events WHERE room=? ORDER BY seq DESC LIMIT ?').all(id,limit)
+      .reverse().map(x=>({...JSON.parse(String(x.data)),seq:Number(x.seq)}))
+  }
+  // A guest comment can be read in the timeline or explicitly quoted by
+  // the owner. Never feed it to agents as ambient context. Excluding before
+  // LIMIT also prevents a burst of comments displacing real instructions.
+  modelHistory(id:string,limit:number):Message[] {
+    return this.db.prepare(`SELECT seq,data FROM events WHERE room=?
+      AND NOT (json_extract(data,'$.actor')='system' AND json_extract(data,'$.kind')='note')
+      ORDER BY seq DESC LIMIT ?`).all(id,limit)
       .reverse().map(x=>({...JSON.parse(String(x.data)),seq:Number(x.seq)}))
   }
   page(id:string,bound:'after'|'before',cursor:number,size=300) {
@@ -150,10 +163,16 @@ export class Store {
       const note=(e:Note)=>{
         if(e.kind!=='start'&&(e.actor!=='system'||['finish','check','decision','error'].includes(e.kind)))room.posts=(room.posts??0)+1
         const event:Omit<Message,'seq'>={...e,at:Date.now(),room:room.id,cycle:room.cycle}
-        this.db.prepare('INSERT INTO events(room,data) VALUES(?,?)').run(id,JSON.stringify(event))
+        const seq=Number(this.db.prepare('INSERT INTO events(room,data) VALUES(?,?)').run(id,JSON.stringify(event)).lastInsertRowid)
+        if(e.run&&e.kind!=='start'){
+          const entry=room.receipts?.find(row=>row.id===e.run)
+          if(entry)entry.sequence=seq
+        }
         observe(this,room,e)
       }
       fn({room,note,system:(body,task)=>note({kind:'system',actor:'system',body,task})})
+      if(room.status!=='running')delete room.quotaUntil
+      stopReceipts(room)
       room.rev++
       room.updatedAt=Date.now()
       this.db.prepare('UPDATE rooms SET updated=?,summary=?,data=? WHERE id=?').run(room.updatedAt,JSON.stringify(summarize(room)),JSON.stringify(room),id)

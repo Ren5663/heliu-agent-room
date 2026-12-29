@@ -136,3 +136,35 @@ test('Git 取样只读 HEAD，补丁和 ZIP 可恢复实际文件',t=>{
   assert.equal(strFromU8(archive[p]),s.read(r.id,sha))
  }
 })
+
+test('验收只关联指明要求的成功用例，跳过、未标记及不在本版的测试不作证据',{skip:!ready},async t=>{
+  const {edit,r,run}=fixture(t)
+  r.requirements=['K1','K2','K3'].map(id=>({id,body:'验证 '+id,revision:1,method:'test',tasks:['T1'],source:'bot'}))
+  edit('math.test.mjs',`import test from 'node:test'
+import assert from 'node:assert/strict'
+test('[K1] one',()=>assert.equal(1+1,2))
+test('[K1] two',()=>assert.equal(2+2,4))
+test.skip('[K2] not run',()=>{})
+test.todo('[K2] todo')
+test('unrelated',()=>{})
+test('[K7] not present',()=>{})`)
+  edit('unit/test_light.py',`import unittest
+class Maths(unittest.TestCase):
+    def test_K3_sum(self):
+        self.assertEqual(11+12,23)
+    @unittest.skip("fixture")
+    def test_K2_skipped(self): pass
+`)
+  const result=await run()
+  assert(result.passed,result.log)
+  assert.deepEqual(result.examples,[{id:'K1',path:'math.test.mjs',count:2},{id:'K3',path:'unit/test_light.py',count:1}])
+  const {evidence}=await import('../shared/journal.ts')
+  r.checks.push(result)
+  const changed=Object.entries(r.files).map(([path,after])=>({path,before:null,after}))
+  r.cards=[{id:'T1',state:'done',changes:changed} as typeof r.cards[number]]
+  assert.deepEqual(r.requirements.map(q=>evidence(r,q).state),['tested','verify','tested'])
+  r.cards[0].changes=changed.slice(1)
+  assert.equal(evidence(r,r.requirements[0]).state,'verify')
+  r.fileRevision++
+  assert.equal(evidence(r,r.requirements[2]).state,'verify')
+})

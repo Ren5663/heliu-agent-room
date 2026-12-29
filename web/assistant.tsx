@@ -4,19 +4,20 @@ import type {AssistantFeed,AssistantMessage,PendingRequest} from '../shared/assi
 import {mergeFeed} from '../shared/assistant.ts'
 import {checkNames,nameOf,summaryState,providers} from '../shared/types.ts'
 import type {Summary,Info,Room} from '../shared/types.ts'
-import type {Drafts} from './drafts.ts'
+import type {Drafts,FollowKind,FollowTarget,RoutingDraft} from './drafts.ts'
 import {requestLabel} from '../shared/models.ts'
 import {clock,date,IconBtn,Content,short,Loader,Modal} from './ui.tsx'
 import {handheld} from './native.ts'
-import {Settings,initialBrief,submission,briefLabel,spaceOptions} from './brief.tsx'
-import {conversation,requestId,save,view} from './api.ts'
+import {Settings,initialBrief,submission,briefRevisions,briefLabel,spaceOptions} from './brief.tsx'
+import {DraftNotice,SameWork,useStudio} from './panel.tsx'
+import {DuplicateError,RequestError,conversation,requestId,save,view} from './api.ts'
 import {attachText} from './attachments.ts'
 import './assistant.css'
 
-type Target={id:string;cycle:number;title:string;gate?:string}|{parent:number;title:string}
+type Target=FollowTarget
 type Route='board'|'files'|'chat'
 const labels={update:'补充需求',suggestion:'建议',question:'提问',next:'下一期任务',resolve:'答复决定'}
-type Follow=keyof typeof labels
+type Follow=FollowKind
 type Props={
   visible:boolean;rooms:Summary[];info:Info;drafts:Drafts
   open:(id:string,destination:Route)=>void
@@ -46,6 +47,7 @@ function Approval({room,close,approve,busy}:{room:Room;close:()=>void;approve:()
   </div></Modal>
 }
 function Line({m,room,latest,open,onReply,review}:{review:(room:Summary,gate:string)=>void;m:AssistantMessage;room?:Summary;latest:boolean;open:Props['open'];onReply:(t:Target,kind?:Follow)=>void}){
+  const portal=useStudio()
   const me=m.actor==='user'
   const p=room?.progress
   const continuing=room&&room.engine==='live'&&!room.archived&&room.status!=='cancelled'&&room.cycle===m.cycle&&room.space
@@ -68,6 +70,7 @@ function Line({m,room,latest,open,onReply,review}:{review:(room:Summary,gate:str
         </button>}
         <div className="bot-controls">
           {currentGate&&m.gate?.type==='plan'&&<button type="button" onClick={()=>review(room,m.gate!.id)}><ClipboardList size={16}/>查看分工</button>}
+          {portal&&m.kind==='delivery'&&room.cycle===m.cycle&&!!room.proof?.pending&&<button type="button" onClick={()=>portal.open({page:'evidence',room:room.id})}><ClipboardList size={16}/>核对证据</button>}
           {m.kind==='delivery'&&room.cycle===m.cycle&&<button type="button" onClick={()=>open(room.id,'files')}><FileText size={16}/>查看交付物</button>}
           {m.kind==='delivery'&&room.cycle!==m.cycle&&<button type="button" onClick={()=>open(room.id,'board')}><Check size={16}/>第 {m.cycle} 期已交付</button>}
           {latest&&<button type="button" onClick={()=>open(room.id,'chat')}><MessageCircle size={16}/>群聊</button>}
@@ -75,7 +78,8 @@ function Line({m,room,latest,open,onReply,review}:{review:(room:Summary,gate:str
             decision?'resolve':room.status==='finished'?'question':'update')}><Reply size={16}/>{decision?'答复':'跟进'}</button>}
         </div>
       </div>}
-      {m.kind==='reply'&&!room&&!me&&<button type="button" className="textbtn reply-bot" onClick={()=>onReply({parent:m.seq,title:short(m.body,36)})}><Reply size={16}/>继续对话</button>}
+      {portal&&m.program&&<button type="button" className="textbtn reply-bot" onClick={()=>portal.open({page:'program',id:m.program})}><ClipboardList size={16}/>查看协作方案</button>}
+      {m.kind==='reply'&&!room&&!me&&!m.program&&<button type="button" className="textbtn reply-bot" onClick={()=>onReply({parent:m.seq,title:short(m.body,36)})}><Reply size={16}/>继续对话</button>}
     </div>
   </article>
 }
@@ -83,6 +87,8 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
   const [feed,setFeed]=useState<AssistantFeed>()
   const [problem,issue]=useState('')
   const [settings,configure]=useState(false)
+  const [similar,showSimilar]=useState<DuplicateError>()
+  const portal=useStudio()
   const [approval,inspect]=useState<Room>()
   const clarification=useRef(0)
   const [brief,apply]=useState(initialBrief)
@@ -104,9 +110,27 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
   onError.current=error
   const draft=useSyncExternalStore(drafts.subscribe,()=>drafts.current('assistant'))
   const {body,files}=draft
+  const initialized=useRef(false)
+  useLayoutEffect(()=>{
+    if(!draft.restored||initialized.current)return
+    initialized.current=true
+    if(draft.route){
+      select(draft.route.target)
+      mode(draft.route.kind)
+      apply(draft.route.brief)
+    }
+  },[draft])
+  const plan=briefRevisions(info,brief)
+  const configurationChanged=!target&&(plan.invalid||!!draft.route&&(
+    draft.route.presetId!==plan.presetId||draft.route.profileRev!==plan.profileRev||draft.route.presetRev!==plan.presetRev||
+    !!brief.space&&brief.space!=='new'&&!rooms.some(r=>r.space?.id===brief.space)))
+  function routing(next:Target|undefined=target,way=kind,settings=brief):RoutingDraft{
+    const config=briefRevisions(info,settings)
+    return {target:next,kind:way,brief:settings,presetId:config.presetId,presetRev:config.presetRev,profileRev:config.profileRev}
+  }
   const focused=target&&'id' in target?target:undefined
   const current=focused&&rooms.find(r=>r.id===focused.id)
-  const stale=focused&&(!current||current.cycle!==focused.cycle||current.archived||current.status==='cancelled'||
+  const stale=configurationChanged||draft.restored||draft.pending||draft.missing||focused&&(!current||current.cycle!==focused.cycle||current.archived||current.status==='cancelled'||
     kind==='resolve'&&current.status!=='waiting'||kind==='next'&&current.status!=='finished'||current.status==='finished'&&!['next','question'].includes(kind))
   const firstProvider=(Object.keys(providers) as (keyof typeof providers)[]).find(id=>info.cli[id]?.signedIn)
   const ready=!!firstProvider
@@ -118,10 +142,11 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
   const last=messages.at(-1)?.seq
   const latest=new Map<string,number>()
   for(const m of messages)if(m.room&&m.actor==='assistant')latest.set(m.room,m.seq)
-  const change=(patch:Partial<typeof draft>)=>{key.current='';drafts.change('assistant',patch)}
+  const change=(patch:Partial<typeof draft>)=>{key.current='';drafts.change('assistant',{route:draft.route??routing(),...patch,hint:target?'原跟进 · '+target.title:brief.structure==='project'?'多协作室草稿':brief.structure==='compare'?'对比草稿':'主 Bot'})}
   const reply=(next?:Target,kind?:Follow)=>{
     key.current=''
     select(next);mode(kind??'update')
+    if(body||files.length)change({route:{...routing(next,kind??'update'),target:next},hint:next?'原跟进 · '+next.title:'主 Bot'})
     field.current?.focus()
   }
   useEffect(()=>{
@@ -201,23 +226,30 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
     }catch(e){error(e)}
     finally{inspect(undefined);lock(false);guard.current=false}
   }
-  async function send(op='send',id?:string){
+  async function send(op='send',id?:string,separate=false){
     if(disabled||guard.current||op==='send'&&(!body.trim()||stale||body.length>maxlength))return
     guard.current=true;lock(true);issue('')
+    let sent=draft
     try{
       const data=op!=='send'?{op,id}:focused?{op:'follow',kind,room:focused.id,cycle:focused.cycle,gate:focused.gate,body,files}:
-        {op,body,files,parent:target&&'parent' in target?target.parent:undefined,...submission(info,brief)}
-      await save('assistant',data,op==='send'?(key.current||=requestId()):undefined)
+        {op,body,files,guard:!!portal&&!separate&&!brief.structure,parent:target&&'parent' in target?target.parent:undefined,...submission(info,brief)}
+      const identifier=op==='send'?(key.current||=requestId()):undefined
+      if(portal&&identifier)sent=await drafts.markSending('assistant',draft,identifier)
+      await save('assistant',portal&&identifier?{...data,track:true}:data,identifier)
       if(op==='send'){
-        if(drafts.clear('assistant',draft)){
+        if(drafts.clear('assistant',sent)){
           select(undefined)
-          if(brief.space==='new')apply({...brief,name:'',space:''})
+          if(brief.structure||brief.space==='new')apply({...brief,structure:undefined,...(brief.space==='new'?{name:'',space:''}:{})})
         }
         key.current=''
       }
       atEnd.current=true;showJump(false)
       await refresh()
-    }catch(e){error(e)}finally{lock(false);guard.current=false}
+    }catch(e){
+      if(e instanceof DuplicateError||e instanceof RequestError){drafts.unsent('assistant',sent);key.current=''}
+      if(e instanceof DuplicateError)showSimilar(e)
+      else error(e)
+    }finally{lock(false);guard.current=false}
   }
   async function add(chosen:FileList|null){
     if(!chosen?.length)return
@@ -250,19 +282,20 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
       {behind&&<button type="button" className="jump-latest" onClick={()=>{if(box.current)box.current.scrollTop=box.current.scrollHeight;showJump(false)}}><ArrowDown size={16}/>最新消息</button>}
       {problem&&<div role="alert" className="bot-error"><span className="grow">{problem}</span>
         <button className="textbtn" onClick={()=>{issue('');void refresh().catch(error)}}>重试</button></div>}
-      {stale&&<p role="status" className="bot-error">任务状态已变化。请重新选择跟进目标，草稿仍保留。</p>}
+      {portal&&<DraftNotice drafts={drafts} id="assistant" draft={draft} disabled={working}/>}
+      {configurationChanged?<p role="status" className="bot-error">团队、主 Bot 或工作空间已变更。请打开协作设置重新核对。</p>:stale&&!draft.restored&&!draft.pending&&!draft.missing&&<p role="status" className="bot-error">任务状态已变化。请重新选择跟进目标，草稿仍保留。</p>}
       {target&&<div className="bot-target">
         <Reply size={16}/><span className="grow cut">{target.title}</span>
-        {focused&&current&&<select aria-label="跟进方式" value={kind} onChange={e=>{key.current='';mode(e.target.value as Follow)}}>
+        {focused&&current&&<select aria-label="跟进方式" value={kind} onChange={e=>{key.current='';mode(e.target.value as Follow);change({route:routing(target,e.target.value as Follow)})}}>
           {(Object.keys(labels) as Follow[]).filter(v=>v==='resolve'?!!focused.gate:v==='question'||(current.status==='finished'?v==='next':v!=='next')).map(v=><option value={v} key={v}>{labels[v]}</option>)}
         </select>}
         <IconBtn title="取消跟进" onClick={()=>reply()}><X size={16}/></IconBtn>
       </div>}
       {!focused&&brief.space&&<div className="bot-target"><Folder size={16}/><span className="grow cut">{brief.space==='new'?brief.name:spaceOptions(rooms).find(s=>s.id===brief.space)?.name}</span>
-        <IconBtn title="改为自动创建空间" onClick={()=>{apply({...brief,space:''});key.current=''}}><X size={16}/></IconBtn></div>}
+        <IconBtn title="改为自动创建空间" onClick={()=>{const b={...brief,space:''};apply(b);change({route:routing(undefined,kind,b)});key.current=''}}><X size={16}/></IconBtn></div>}
       <form className="bot-compose" onSubmit={e=>{e.preventDefault();void send()}}>
         {!!files.length&&<div className="bot-file-list">{files.map(f=><button type="button" key={f.path} onClick={()=>change({files:files.filter(x=>x!==f)})}><span className="cut">{f.path}</span><X size={16}/></button>)}</div>}
-        <textarea ref={field} aria-label="发给主 Bot" rows={1} value={body} maxLength={maxlength} placeholder={focused?labels[kind]+'…':target?'继续和主 Bot 对话…':'发给主 Bot…'}
+        <textarea ref={field} readOnly={!!draft.pending} aria-label="发给主 Bot" rows={1} value={body} maxLength={maxlength} placeholder={focused?labels[kind]+'…':target?'继续和主 Bot 对话…':'发给主 Bot…'}
           onChange={e=>change({body:e.target.value})} onKeyDown={e=>{
             if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229&&(!handheld&&!matchMedia('(pointer:coarse)').matches||e.metaKey||e.ctrlKey)){
               e.preventDefault();void send()
@@ -272,7 +305,7 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
           <input hidden type="file" ref={upload} multiple onChange={e=>void add(e.target.files)}/>
           {(!focused||!['next','resolve'].includes(kind))&&<IconBtn disabled={disabled} title="添加附件" onClick={()=>upload.current?.click()}><Paperclip size={18}/></IconBtn>}
           {!focused&&<button type="button" disabled={disabled} className="bot-settings" aria-label={'协作设置 · '+briefLabel(info,brief)} title="协作设置" onClick={()=>configure(true)}>
-            <SlidersHorizontal size={16}/><span className="cut">{briefLabel(info,brief)}</span></button>}
+            <SlidersHorizontal size={16}/><span className="cut">{brief.structure==='project'?'多协作室':brief.structure==='compare'?'对比方案':briefLabel(info,brief)}</span></button>}
           {focused&&current&&<button type="button" className="bot-settings" onClick={()=>open(current.id,'board')}>查看看板<ArrowUpRight size={16}/></button>}
           <div className="grow"/>
           {body.length>maxlength-80&&<small>{body.length}/{maxlength}</small>}
@@ -287,9 +320,12 @@ export function Assistant({saveProfile,visible,rooms,info,drafts,open,refresh,re
         <button disabled={disabled} onClick={demo}><Play size={16}/>看协作演示</button>
       </div>}
     </div>
+    {similar&&<SameWork matches={similar.matches} close={()=>showSimilar(undefined)} busy={disabled}
+      open={id=>{showSimilar(undefined);open(id,'board')}} separate={()=>{showSimilar(undefined);void send('send',undefined,true)}}
+      follow={row=>{showSimilar(undefined);if(row.room&&row.cycle)reply({id:row.room,title:row.title,cycle:row.cycle},row.delivered?'next':'update')}}/>}
     {approval&&<Approval room={approval} busy={disabled} approve={()=>void approve()} close={()=>inspect(undefined)}/>}
     {settings&&<Settings saveProfile={saveProfile} initial={brief} info={info} rooms={rooms} close={()=>configure(false)} refresh={refreshModels}
-      manual={config=>{configure(false);manual(config)}} apply={b=>{key.current='';configure(false);apply(b)}}/>}
+      manual={config=>{configure(false);manual(config)}} apply={(b,profileRev)=>{key.current='';configure(false);apply(b);if(body||files.length)change({route:{...routing(target,kind,b),profileRev}})}}/>}
   </main>
 }
 

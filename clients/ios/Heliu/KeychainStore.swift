@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import CryptoKit
 
 enum KeychainStore {
     private static var query: [String: Any] {
@@ -41,5 +42,64 @@ enum KeychainStore {
         guard result == errSecSuccess else {
             throw RoomError.invalid("钥匙串保存失败。若刚完成配对，请在主机上撤销该授权。")
         }
+    }
+}
+
+// WKWebView stays ephemeral. Only encrypted draft content is stored outside
+// the view. Keychain holds a device-only key per pairing, never the document.
+extension KeychainStore {
+    static func drafts(_ host: SavedHost, _ request: [String:Any]) throws -> String {
+        guard UUID(uuidString: host.id) != nil else { throw RoomError.invalid("连接已变化") }
+        let manager = FileManager.default
+        let base = try manager.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor:nil, create:true)
+        let file = base.appendingPathComponent("unsent-"+host.id)
+        var key = query
+        key[kSecAttrAccount as String] = "unsent-v1-" + host.id
+        let action = request["action"] as? String
+        if action == "clear" {
+            let result = SecItemDelete(key as CFDictionary)
+            guard result == errSecSuccess || result == errSecItemNotFound else { throw RoomError.invalid("无法清理草稿密钥。") }
+            if manager.fileExists(atPath:file.path) { try manager.removeItem(at:file) }
+            return "{}"
+        }
+        guard let scope = request["scope"] as? String, scope.matches("[a-f0-9]{64}"), action == "read" || action == "write" else {
+            throw RoomError.invalid("无效的草稿操作。")
+        }
+        let context = Data(("heliu:unsent:v1:"+host.id+":"+scope).utf8)
+        var lookup = key
+        lookup[kSecReturnData as String] = true
+        lookup[kSecMatchLimit as String] = kSecMatchLimitOne
+        var found: CFTypeRef?
+        let status = SecItemCopyMatching(lookup as CFDictionary,&found)
+        let aes: SymmetricKey
+        if status == errSecItemNotFound {
+            if action == "read" { return "{}" }
+            let fresh = SymmetricKey(size:.bits256)
+            key[kSecValueData as String] = fresh.withUnsafeBytes { Data($0) }
+            key[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            guard SecItemAdd(key as CFDictionary,nil) == errSecSuccess else { throw RoomError.invalid("无法创建草稿密钥。") }
+            aes = fresh
+        } else {
+            guard status == errSecSuccess, let bytes = found as? Data, bytes.count == 32 else { throw RoomError.invalid("请解锁设备。") }
+            aes = SymmetricKey(data:bytes)
+        }
+        if action == "read" {
+            guard manager.fileExists(atPath:file.path) else { return try jsonText(["text":"[]"]) }
+            let attributes = try manager.attributesOfItem(atPath:file.path)
+            guard let size = attributes[.size] as? NSNumber, size.intValue <= 5*1024*1024 else { throw RoomError.invalid("草稿超限。") }
+            if let modified = attributes[.modificationDate] as? Date, Date().timeIntervalSince(modified) >= 72*3600 {
+                try manager.removeItem(at:file)
+                return try jsonText(["text":"[]"])
+            }
+            let box = try AES.GCM.SealedBox(combined:Data(contentsOf:file))
+            let decrypted = try AES.GCM.open(box,using:aes,authenticating:context)
+            return try jsonText(["text":String(decoding:decrypted,as:UTF8.self)])
+        }
+        guard let text = request["text"] as? String, text.utf8.count <= 4*1024*1024,
+              let sealed = try AES.GCM.seal(Data(text.utf8),using:aes,authenticating:context).combined else {
+            throw RoomError.invalid("草稿未能写入。")
+        }
+        try sealed.write(to:file,options:[.atomic,.completeFileProtection])
+        return "{}"
     }
 }

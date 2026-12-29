@@ -22,9 +22,9 @@ assert f"roomVersion='{version}'" in Path('shared/types.ts').read_text()
 assert f'android:versionName="{version}"' in Path('clients/android/AndroidManifest.xml').read_text()
 assert json.loads((dist/'desktop/package.json').read_text())['version']==version
 assert 'VIProductVersion ${VERSION}.0' in Path('clients/windows/installer.nsi').read_text()
-assert f'Heliu-{version}.zip' in Path('scripts/distribute.py').read_text()
+assert json.loads(Path('scripts/update-notes.json').read_text())['version']==version
 assert version in Path('scripts/start.html').read_text()
-assert len({p.name for p in (base/'docs').glob('*.md')})==11
+assert {p.stem for p in (base/'docs').glob('*.md')}==set('Agents Assistant Build DesignNotes Install Models Operations Orca PLAN Security Studio Verification'.split())
 assert set(p.name for p in out.glob('Heliu-*') if not p.name.endswith('.idsig')) == {
    'Heliu-Android.apk','Heliu-iOS-Xcode.zip',
    *('Heliu-'+target+'-'+arch+'.zip' for target in ('macOS','Windows') for arch in ('arm64','x64')),
@@ -45,7 +45,7 @@ def check_content(name,data):
     assert (b'/mnt'+b'/data/heliu-') not in data,name
     if ip:assert ip not in data and ip.decode().encode('utf-16-le') not in data,'local address in '+name
     assert (b'/root'+b'/projects/') not in data,name
-    assert not re.search(rb'HL1-[A-Za-z0-9_-]{88}|#ticket=[A-Za-z0-9_-]{24,}|-----BEGIN [^-\n]*PRIVATE KEY-----\r?\n[A-Za-z0-9+/=]{16,}',data),name
+    assert not re.search(rb'H[LD]1-[A-Za-z0-9_-]{88}|#ticket=[A-Za-z0-9_-]{24,}|-----BEGIN [^-\n]*PRIVATE KEY-----\r?\n[A-Za-z0-9+/=]{16,}',data),name
 
 def verify_apk():
     tools=Path('.tmp/tools')
@@ -164,7 +164,7 @@ for target in ['x64','arm64']:
             data=server.extractfile(member).read()
             assert ref.read_bytes()==data,name
             check_content(name,data)
-        assert {'heliu/room','heliu/runtime/bin/node','heliu/runtime/LICENSE','heliu/dist/app.mjs','heliu/dist/web/app.js','heliu/docs/Security.md'}<=items
+        assert {'heliu/room','heliu/runtime/bin/node','heliu/runtime/LICENSE','heliu/dist/app.mjs','heliu/dist/web/app.js','heliu/docs/Security.md','heliu/docs/Studio.md'}<=items
         print(target,'verified.',len(items),'regular files.')
 with zipfile.ZipFile(dist/'Heliu-Source.zip') as src:
     assert src.testzip() is None
@@ -201,9 +201,14 @@ assert b'window.HELIU_SAMPLES=' in preview and b'window.HELIU_EXAMPLE_SETUP=' in
 check_content('preview',preview)
 manual=(dist/'Heliu-Guide.html').read_bytes()
 assert b"default-src 'none'" in manual and b'<script' not in manual.lower()
-assert manual.count(b'<article id=')==12 and manual.count(b'data:image/png;base64,')>=20
+assert manual.count(b'<article id=')==13 and manual.count(b'data:image/png;base64,')>=20
 assert version.encode() in manual
 check_content('manual',manual)
+tour=(dist/'Heliu-Studio.html').read_bytes()
+assert b"default-src 'none'" in tour and b'<script' not in tour.lower()
+assert tour.count(b'<section class="step"')==tour.count(b'data:image/png;base64,')==21
+assert version.encode() in tour
+check_content('tour',tour)
 for path in ('desktop','desktop-home','desktop-login','desktop-settings','mobile-install','pair-phone','w390'):
     png=Path('.tmp/screens/'+path+'.png').read_bytes()
     assert png.startswith(b'\x89PNG\r\n\x1a\n')

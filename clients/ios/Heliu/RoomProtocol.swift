@@ -45,8 +45,8 @@ struct Packet: Decodable {
         guard text.utf8.count <= 24*1024*1024 else { throw RoomError.invalid("请求过大") }
         let p = try JSONDecoder().decode(Packet.self, from: Data(text.utf8))
         guard p.id.matches("[0-9]{1,15}"), p.key.matches("[a-f0-9]{32}"), p.scope.count <= 64,
-              p.path.utf8.count <= 220, p.body.utf8.count <= (p.control ? 2048 : 20*1024*1024),
-              (p.path == "local/hosts" && !p.post) || (p.control && p.post)
+              p.path.utf8.count <= 220, p.body.utf8.count <= (p.path == "local/drafts" ? 6*1024*1024 : (p.control ? 2048 : 20*1024*1024)),
+              (p.path == "local/hosts" && !p.post) || (p.path == "local/drafts" && p.post) || (p.control && p.post)
                 || p.path.matches(p.post ? Profile.POST : Profile.GET)
         else { throw RoomError.invalid("未允许的操作") }
         return p

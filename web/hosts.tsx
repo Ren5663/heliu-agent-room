@@ -117,10 +117,15 @@ function InviteQR({code}:{code:string}){
   for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(qr.isDark(r,c))path+='M'+c+' '+r+'h1v1h-1z'
   return <svg className="invite-qr" role="img" aria-label="一次性配对二维码" viewBox={'-4 -4 '+(size+8)+' '+(size+8)} shapeRendering="crispEdges"><path fill="#fff" d={'M-4 -4h'+(size+8)+'v'+(size+8)+'h-'+(size+8)+'z'}/><path fill="#071914" d={path}/></svg>
 }
+import {useStudio} from './panel.tsx'
+import {ScopeFields,grants} from './scope.tsx'
 function Share({local,busy,act,enabled}:{local:LocalState;busy:boolean;act:Run;enabled:boolean}){
   const [port,changePort]=useState('47831')
   const [ip,address]=useState('')
   const [viewer,setViewer]=useState(true)
+  const studio=useStudio()
+  const [project,restrict]=useState(false)
+  const [grant,setGrant]=useState<import('./scope.tsx').Grant>({spaces:[],rights:['view'],hours:24})
   const [invite,show]=useState<PendingInvite>()
   const [now,tick]=useState(Date.now)
   const [copy,copied]=useState('')
@@ -131,7 +136,7 @@ function Share({local,busy,act,enabled}:{local:LocalState;busy:boolean;act:Run;e
   const active=local.share
   const valid=!!invite&&invite.expires===local.ticket&&invite.expires>now
   const issue=async()=>{
-    const result=await act('local/offer',{ip:ip.trim(),viewer})
+    const result=await act('local/offer',{ip:ip.trim(),viewer:project||viewer,scope:project?grant:undefined})
     if(result){tick(Date.now());copied('');show(result as unknown as PendingInvite)}
   }
   const copyCode=async()=>{
@@ -162,7 +167,7 @@ function Share({local,busy,act,enabled}:{local:LocalState;busy:boolean;act:Run;e
       {valid?<div className="invite">
         <InviteQR code={invite.code}/>
         <div className="grow">
-          <b>{invite.viewer?'只读观察':'查看与控制'} · {Math.max(0,Math.ceil((invite.expires-now)/1000))} 秒后失效</b>
+          <b>{invite.restricted?'指定项目':invite.viewer?'只读观察':'查看与控制'} · {Math.max(0,Math.ceil((invite.expires-now)/1000))} 秒后失效</b>
           <p className="hint">{invite.ip?'只允许 '+invite.ip+' 配对。':''}仅限自己的设备使用，请勿发到群聊。</p>
           <textarea rows={4} readOnly spellCheck="false" aria-label="一次性配对码" ref={area} value={invite.code} onFocus={e=>e.currentTarget.select()}/>
           <div className="flex wrap"><button className="textbtn" onClick={()=>void copyCode()}><Copy size={14}/>{copy||'复制配对码'}</button>
@@ -171,12 +176,13 @@ function Share({local,busy,act,enabled}:{local:LocalState;busy:boolean;act:Run;e
       </div>:<div className="offer">
         <h3><KeyRound size={16}/>配对新设备</h3>
         {invite&&!local.ticket&&<p className="hint">上一份配对码已使用或失效。</p>}
-        <div className="share-perms">{[true,false].map(v=><button key={String(v)} aria-pressed={viewer===v} onClick={()=>setViewer(v)}>
+        {!!studio?.info.hostOwner&&<label className="st-consent"><input type="checkbox" role="switch" checked={project} onChange={e=>restrict(e.target.checked)}/>限定工作空间、权限和有效期</label>}
+        {project&&studio?<ScopeFields rooms={studio.rooms} value={grant} change={setGrant}/>:<div className="share-perms">{[true,false].map(v=><button key={String(v)} aria-pressed={viewer===v} onClick={()=>setViewer(v)}>
           {v?<Eye size={17}/>:<UsersRound size={17}/>}<div><b>{v?'只读观察':'查看与控制'}</b><small>{v?'查看群聊、进度与文件':'允许派发任务、调用 CLI'}</small></div>
-        </button>)}</div>
+        </button>)}</div>}
         <label>限制接收设备的 Tailscale IPv4 <small>可选</small><input autoComplete="off" maxLength={15} placeholder="例如 100.88.20.5" value={ip} onChange={e=>address(e.target.value)}/></label>
         <div className="flex wrap">
-          <button className="primary" disabled={busy} onClick={()=>void issue()}>{local.ticket?'作废旧码并重新生成':'生成配对码'}</button>
+          <button className="primary" disabled={busy||project&&(!grant.spaces.length||grant.hours<1||grant.hours>720)} onClick={()=>void issue()}>{local.ticket?'作废旧码并重新生成':'生成配对码'}</button>
           {local.ticket?<button className="outline" disabled={busy} onClick={()=>void act('local/cancel',{})}>作废现有码</button>:<small>10 分钟内有效 · 仅可使用一次</small>}
         </div>
       </div>}
@@ -185,9 +191,9 @@ function Share({local,busy,act,enabled}:{local:LocalState;busy:boolean;act:Run;e
     <div className="paired"><h3><Smartphone size={16}/>已授权的设备 <small>{local.devices.length}</small></h3>
       {!local.devices.length&&<p className="hint">还没有设备获得访问权限。</p>}
       {local.devices.map(d=><div key={d.id}>
-        <div className="flex between"><div className="grow"><b>{d.name} · {d.viewer?'只读':'可控制'}</b><p className="hint">{d.peer} · {stamp(d.created)} 配对 · {stamp(d.expires)} 到期</p></div>
+        <div className="flex between"><div className="grow"><b>{d.name} · {d.scope?'指定项目 · '+d.scope.rights.map(x=>grants[x]).join('、'):d.viewer?'只读':'可控制'}</b><p className="hint">{d.peer} · {stamp(d.created)} 配对 · {stamp(d.expires)} 到期</p></div>
           <button className="textbtn danger" onClick={()=>select(drop===d.id?'':d.id)}>{drop===d.id?'取消':'撤销'}</button></div>
-        {drop===d.id&&<div className="flex between"><small>设备需重新配对才能连接。</small><button disabled={busy} className="outline danger" onClick={()=>void act('local/revoke',{id:d.id})}>确认撤销</button></div>}
+        {drop===d.id&&<div className="flex between"><small>设备需重新配对才能连接。已保存的副本无法远程收回。</small><button disabled={busy} className="outline danger" onClick={()=>void act('local/revoke',{id:d.id})}>确认撤销</button></div>}
       </div>)}
     </div>
   </div>

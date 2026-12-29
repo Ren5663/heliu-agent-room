@@ -1,3 +1,4 @@
+import {evidence,proofs,methods,receiptLabels} from '../shared/journal.ts'
 import { createTwoFilesPatch } from 'diff'
 import { zipSync, strToU8 } from 'fflate'
 import type { Store } from './store.ts'
@@ -51,6 +52,20 @@ export function report(store:Store,r:Room) {
     if(t.reason)out.push(skillNames[t.category??'other']+' · '+md(t.reason),'')
     if(t.guidance)out.push('Leader 协调 · '+md(t.guidance.reason)+' '+md(t.guidance.message),'')
     out.push('验收标准 · '+md(t.acceptance),'',md(t.submission),'',md(t.verdict||'尚未通过'), '')
+  }
+  if(r.requirements?.length){
+    out.push('## 验收清单','')
+    for(const req of r.requirements){
+      const entry=evidence(r,req)
+      out.push('- '+req.id+' · '+md(req.body)+' · '+methods[req.method]+' · '+proofs[entry.state],
+        '  - '+(req.tasks.join('、')||'整体')+' · 文件版本 '+r.fileRevision+(req.confirmation?' · 用户记录 '+md(req.confirmation.text):''))
+    }
+    out.push('')
+  }
+  if(r.receipts?.length){
+    out.push('## 派工与核收','')
+    for(const row of r.receipts)out.push('- '+reportTime(row.at)+' · '+md(who(row.actor))+' · '+(row.task||row.stage)+' · '+receiptLabels[row.status]+' · '+row.id)
+    out.push('')
   }
   out.push('## 验收记录','')
   for(const c of r.checks) {

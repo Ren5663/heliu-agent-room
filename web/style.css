@@ -446,7 +446,7 @@ dialog.drawer{width:min(480px,96vw);margin:0 0 0 auto;border-radius:18px 0 0 18p
   .recipient,.replan{min-height:32px}
   .send{min-width:35px;min-height:34px}
   .toast{width:max-content;bottom:80px}
-  dialog .toast{bottom:18px}
+  dialog .toast{top:max(12px,env(safe-area-inset-top));bottom:auto;max-height:22dvh;overflow:auto}
   .welcome{padding:26px 18px}
   .tools{padding:20px 0 12px}
   .tools>.textbtn{font-size:14px;color:var(--text)}

@@ -20,7 +20,7 @@ input[type=checkbox][role=switch]:disabled{opacity:.55;cursor:not-allowed}
 .with-bot .room-item .grow>div{gap:5px}
 .unread{background:var(--blue)}
 .roster-total{display:none}
-.back-bot .unread:before{content:attr(data-badge)}
+.back-bot .unread:before,.mobile-nav .unread:before{content:attr(data-badge)}
 .with-bot .room-item .grow>div .grow+span:not(.unread){display:none}
 @media(min-width:1350px){.with-bot .room-item .grow>div .grow+span:not(.unread){display:inline}}
 .with-bot .need-help{margin-top:6px;border-color:transparent}

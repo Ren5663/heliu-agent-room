@@ -37,7 +37,7 @@ async function dispatch(c:Command):Promise<Reply>{
   switch(c.op){
     case 'attach':await admin.attach(c.host,c.port,material(c.identity,c.host));break
     case 'detach':await admin.detach();break
-    case 'offer':return {invite:admin.offer(c.viewer,c.ip),status:current()}
+    case 'offer':return {invite:admin.offer(c.viewer,c.ip,c.scope),status:current()}
     case 'cancel':admin.cancelPair();break
     case 'revoke':admin.revoke(c.id);break
     case 'cli':

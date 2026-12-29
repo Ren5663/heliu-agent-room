@@ -72,7 +72,7 @@ export HELIU_CONCURRENCY=2
 
 ## 3. 安装客户端并配对
 
-**Android**　Android 8.0 或更高版本，使用较新的系统 WebView。校验 `Heliu-Android.apk` 后按系统提示安装。1.4 沿用同一发布密钥，可覆盖安装相同签名的 1.1 至 1.3。网络权限用于主机通信和检查或下载更新。只有使用「扫一扫」时才申请相机。拒绝相机权限仍可使用图片或粘贴。打开系统安装器时可能需要授权[安装此来源的应用](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls())，安装后可以撤回。
+**Android**　Android 8.0 或更高版本，使用较新的系统 WebView。校验 `Heliu-Android.apk` 后按系统提示安装。2.0 测试包沿用项目的 Android 发布密钥，可覆盖安装同一签名的 1.4。网络权限用于主机通信和检查或下载更新。只有使用「扫一扫」时才申请相机。拒绝相机权限仍可使用图片或粘贴。打开系统安装器时可能需要授权[安装此来源的应用](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls())，安装后可以撤回。
 
 **iPhone 和 iPad**　iOS / iPadOS 16 或更高版本。解压 `Heliu-iOS-Xcode.zip`，在 Mac 上打开 `Heliu.xcodeproj`，选择自己的签名团队和唯一的 Bundle Identifier，连接设备后运行。工程内含离线界面，无需安装 Node.js。个人签名与分发限制见工程内 README 及 [Apple 账号说明](https://developer.apple.com/help/account/basics/about-your-developer-account)。
 

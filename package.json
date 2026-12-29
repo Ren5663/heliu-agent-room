@@ -1,6 +1,6 @@
 {
   "name": "heliu-agent-room",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,10 +14,11 @@
     "test:signing": "node tests/signing.mjs",
     "test:updates": "npm run build && node tests/updates-ui.ts",
     "test:sheets": "npm run preview && node tests/sheets.ts",
-    "test:ui": "npm run build && node tests/assistant-ui.ts && node tests/browser.ts && node tests/pair-ui.ts && node tests/models-ui.ts && node tests/setup-ui.ts && node tests/ios-ui.ts && node tests/updates-ui.ts",
-    "test:webkit": "npm run build && node tests/assistant-ui.ts --webkit && node tests/browser.ts --webkit && node tests/pair-ui.ts --webkit && node tests/models-ui.ts --webkit && node tests/setup-ui.ts --webkit && node tests/ios-ui.ts --webkit && node tests/updates-ui.ts --webkit",
+    "test:ui": "npm run build && node tests/assistant-ui.ts && node tests/browser.ts && node tests/pair-ui.ts && node tests/models-ui.ts && node tests/setup-ui.ts && node tests/ios-ui.ts && node tests/updates-ui.ts && node tests/studio-ui.ts && node tests/programs-ui.ts",
+    "test:webkit": "npm run build && node tests/assistant-ui.ts --webkit && node tests/browser.ts --webkit && node tests/pair-ui.ts --webkit && node tests/models-ui.ts --webkit && node tests/setup-ui.ts --webkit && node tests/ios-ui.ts --webkit && node tests/updates-ui.ts --webkit && node tests/studio-ui.ts --webkit && node tests/programs-ui.ts --webkit",
     "preview": "npm run build && node scripts/sample.ts",
-    "manual": "node scripts/manual.mjs && node tests/manual.mjs",
+    "manual": "node scripts/manual.mjs && node scripts/studio-tour.mjs && node tests/manual.mjs && node tests/studio-tour.mjs",
+    "demo": "python3 -B scripts/demo.py",
     "screens": "npm run preview && node tests/screens.ts",
     "pack:server": "npm run build && ./scripts/package-server.sh",
     "pack:android": "npm run build && ./scripts/android.sh",

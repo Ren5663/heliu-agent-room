@@ -42,7 +42,7 @@ packages = [
     ('项目源代码', '服务端、客户端、测试和示例', 'Heliu-Source.zip'),
 ]
 documents = [
-    ('Assistant', '主 Bot 使用指南'), ('Install', '安装与配对'), ('Agents', '安装 CLI 和登录'), ('Operations', '命令行与迁移'), ('Security', '安全边界'),
+    ('Assistant', '主 Bot 使用指南'), ('Studio', '工作台和 21 项协作功能'), ('Install', '安装与配对'), ('Agents', '安装 CLI 和登录'), ('Operations', '命令行与迁移'), ('Security', '安全边界'),
     ('Models', '模型、分工与常用团队'), ('DesignNotes', '同类产品与设计取舍'),
     ('PLAN', '协作方案'), ('Build', '编译指南'), ('Verification', '验证记录'), ('Orca', 'Orca 群聊入口'),
 ]
@@ -110,6 +110,7 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
         copy(stage,manifest,manifest.name)
     copy(stage,dist/'heliu-preview.html','heliu-preview.html')
     copy(stage,dist/'Heliu-Guide.html','Heliu-Guide.html')
+    copy(stage,dist/'Heliu-Studio.html','Heliu-Studio.html')
     copy(stage,project/'README.md','README.md')
     copy(stage,project/'examples/ranges.md','example-report.md')
     copy(stage,project/'examples/ranges.zip','example-output.zip')
@@ -119,6 +120,8 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
                  'desktop','w390','night','leader','handoff','discussion','diff','adaptive','model-setup',
                  'desktop-home','desktop-settings','desktop-login','mobile-install','pair-phone','member-settings','member-add','phone-model','phone-attention','phone-team','team-trial','trial-phone','attention','phone-sheet','update-Android']:
         copy(stage,screens/(shot+'.png'),shot+'.png')
+    for shot in '''studio-mobile studio-drafts studio-recovery studio-decision studio-board studio-proof studio-receipts studio-aside studio-duplicates studio-original studio-memory studio-digest studio-accounts studio-routing studio-peer studio-publish studio-grant studio-goals studio-desktop studio-workflow studio-annotations studio-comparison-draft studio-comparison-full studio-comparison studio-project-edit studio-scoped studio-local studio-handover studio-thread'''.split():
+        copy(stage,screens/(shot+'.png'),shot+'.png')
     for shot,_ in windows_shots:
         copy(stage,screens/(shot+'.png'),shot+'.png')
     for shot,_ in mobile_shots:
@@ -127,7 +130,7 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
     entries=sorted(p.relative_to(stage).as_posix() for p in stage.rglob('*') if p.is_file())
     manifest=''.join(sha(stage/n)+'  '+n+'\n' for n in entries)
     write(stage,'SHA256SUMS.txt',manifest)
-    bundle=stage/'Heliu-1.4.0.zip'
+    bundle=stage/('Heliu-'+json.loads((project/'package.json').read_text())['version']+'.zip')
     with zipfile.ZipFile(bundle,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as z:
         for name in entries+['SHA256SUMS.txt']:
             mode=zipfile.ZIP_DEFLATED if name.endswith(('.txt','.md','.html')) else zipfile.ZIP_STORED

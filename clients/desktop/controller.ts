@@ -259,7 +259,7 @@ export class Controller {
       case 'local/offer':{
         insist(typeof data.viewer==='boolean','请选择设备权限')
         const ip=data.ip?str(data.ip,'IP',16):undefined
-        const value=await this.#command({op:'offer',viewer:data.viewer,ip})
+        const value=await this.#command({op:'offer',viewer:data.viewer,ip,scope:data.scope})
         return value.invite
       }
       case 'local/cancel':await this.#command({op:'cancel'});return

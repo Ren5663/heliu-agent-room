@@ -7,6 +7,11 @@ export const tour=samples.find(item=>item.view.preview?.length)?.view
 export const sample=samples[0]
 export const offline=!!sample
 
+export class DuplicateError extends Error {
+  matches:import('../shared/studio.ts').Duplicate[]
+  constructor(message:string,matches:import('../shared/studio.ts').Duplicate[]){super(message);this.matches=matches}
+}
+export class RequestError extends Error {}
 export class LoginError extends Error {}
 let key=native?'':sessionStorageSafe()
 const client=native?native+' 客户端':'浏览器'
@@ -27,9 +32,11 @@ async function load(url:string,data?:unknown,id?:string,signal?:AbortSignal) {
     body:data===undefined?undefined:JSON.stringify(data)
   })
   if(!response.ok){
-    const message=(await response.json().catch(()=>null))?.error||'访问失败'
+    const payload=await response.json().catch(()=>null)
+    const message=payload?.error||'访问失败'
+    if(response.status===409&&Array.isArray(payload?.matches))throw new DuplicateError(message,payload.matches)
     if(response.status===401){forget();throw new LoginError(message)}
-    throw new Error(message)
+    throw response.status<500?new RequestError(message):new Error(message)
   }
   return response
 }
@@ -47,6 +54,12 @@ export async function forgetPeer(){
   if(!native)return
   await load('local/forget',{})
   forget()
+}
+export async function desk<T=import('../shared/studio.ts').Dashboard>(data?:Record<string,unknown>,signal?:AbortSignal):Promise<T>{
+  return (await load('studio',data,requestId(),signal)).json()
+}
+export async function received(keys:string[]):Promise<string[]>{
+  return keys.length?(await desk<{keys:string[]}>({op:'received',keys})).keys:[]
 }
 export async function rooms():Promise<Summary[]> {return (await load('rooms')).json()}
 export async function view(id:string,cycle?:number,cursor=0):Promise<View> {
@@ -123,3 +136,4 @@ export async function stream(signal:AbortSignal,onChange:(id?:string)=>void) {
     }
   }
 }
+export const dashError=(e:unknown)=>e instanceof TypeError?'网络暂时不可用，已保留当前内容。':e instanceof Error?e.message:'操作暂时不可用'

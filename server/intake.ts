@@ -4,6 +4,12 @@ import type {PendingRequest,Space} from '../shared/assistant.ts'
 import {categoryLabels} from '../shared/assistant.ts'
 import {skillNames,leaderOf} from '../shared/types.ts'
 import type {Room,Skill} from '../shared/types.ts'
+import {draft,outlinePrompt} from './programs.ts'
+import {briefText} from './focus.ts'
+import {memories} from './rules.ts'
+import {duplicates,DuplicateRequest} from './duplicates.ts'
+import {readSpec} from './journal.ts'
+import {isGate} from '../shared/journal.ts'
 import {create} from './flow.ts'
 import {post,thread,roomPost,statusLine} from './conversation.ts'
 import {botMember,chooseLeader,intakePrompt,saveProfile,selectTeam,spaceFor,validateSelection} from './dispatch.ts'
@@ -17,6 +23,7 @@ interface Waiting extends Omit<PendingRequest,'state'> {
   locked?:string
   context:string[]
   auto:boolean
+  structure?:'project'|'compare'
 }
 type State=PendingRequest['state']
 
@@ -102,6 +109,11 @@ export function receive(store:Store,host:Host,data:Record<string,unknown>,contro
     }
     const body=op==='progress'?'查看进度':str(op==='create'?data.goal:data.body,'发给主 Bot 的内容',12000)
     const hasFiles=data.files!==undefined&&(!Array.isArray(data.files)||data.files.length>0)
+    if(op==='send'&&!hasFiles&&/^(今日简报|工作简报|离开后进展|昨天的进展|日报|早报|晚报|\/brief)$/.test(body)){
+      const parent=post(store,{actor:'user',kind:'request',body})
+      const seq=post(store,{actor:'assistant',kind:'status',parent,body:briefText(store,Date.now(),!['离开后进展','/brief'].includes(body))})
+      return {id:'',rev:seq}
+    }
     if(op==='progress'||!hasFiles&&!data.fork&&(op==='send'||op==='follow'&&data.kind==='question')&&progress.test(body.replace(/\s+/gu,''))){
       const r=data.room?store.get(str(data.room,'协作室',36,36)):undefined
       return query(store,body,r)
@@ -112,10 +124,14 @@ export function receive(store:Store,host:Host,data:Record<string,unknown>,contro
       insist(data.cycle===r.cycle,'任务已切换，请重新选择跟进目标',409)
       const kind=oneOf(data.kind,['update','suggestion','question','next','resolve'] as const,'跟进方式')
       if(kind==='next'||kind==='resolve')insist(!hasFiles,'此操作不能附加资料')
-      if(kind==='resolve')insist(r.gate?.type==='decision'&&r.gate.id===data.gate,'请回到看板确认最新操作',409)
+      if(kind==='resolve')insist(typeof data.gate==='string'&&isGate(r,data.gate)&&(r.holds?.find(d=>d.id===data.gate)??r.gate)?.type==='decision','请回到看板确认最新操作',409)
       if(kind==='next')capacity(store)
       const changed=control(r.id,{op:kind==='next'||kind==='resolve'?kind:'message',kind,cycle:r.cycle,gate:data.gate,body,files:data.files})
-      if(kind!=='next')roomPost(store,changed,{actor:'assistant',kind:'followup',body:kind==='resolve'?'已转交你的答复，团队将继续工作。':
+      const blocked=changed.limits?.filter(p=>!r.limits?.includes(p))
+      if(kind!=='next')roomPost(store,changed,{actor:'assistant',kind:'followup',body:blocked?.length?
+        (blocked.includes('*')?'已阻止全部后续写入。请打开看板核对保护范围，确认后再恢复。':
+          '已保护 '+blocked.slice(0,4).join('、')+(blocked.length>4?' 等 '+blocked.length+' 处':'')+'。已提交的修改仍保留，可在看板核对。'):
+        kind==='resolve'?'已转交你的答复，团队将继续工作。':
         '已转交给 Leader '+leaderOf(changed).name+'。'+(changed.status==='running'?'收到答复后我会告诉你。':'协作恢复后处理。')})
       return {id:r.id,rev:changed.rev}
     }
@@ -123,6 +139,10 @@ export function receive(store:Store,host:Host,data:Record<string,unknown>,contro
     const {context,goal}=prior(store,parent)
     const {input,locked,planner,auto}=selectTeam(store,host,data,goal+body)
     const space=spaceFor(store,data.space,data.spaceName)
+    if(data.guard===true&&!input.fork&&!parent){
+      const matches=duplicates(store,input.goal,input.files,space?.id)
+      if(matches.length)throw new DuplicateRequest(matches)
+    }
     const id=uid()
     if(op==='create'){
       capacity(store)
@@ -133,7 +153,8 @@ export function receive(store:Store,host:Host,data:Record<string,unknown>,contro
     insist(!data.fork,'沿用交付文件请使用指定团队的方式创建协作室')
     insist(Number(store.db.prepare('SELECT count(*) AS n FROM intake').get()!.n)<16,'主 Bot 待处理请求已满，请先处理或撤回旧请求。',429)
     const seq=post(store,{actor:'user',kind:'request',request:id,parent,body,files:input.files.slice(0,12).map(f=>f.path)})
-    save(store,{id,seq,title:input.title,at:Date.now(),planner,context,space,locked,input,auto},'queued')
+    const structure=data.structure?oneOf(data.structure,['project','compare'] as const,'任务结构'):undefined
+    save(store,{id,seq,title:input.title,at:Date.now(),planner,context,space,locked,input,auto,structure},'queued')
     return {id,rev:seq}
   })
 }
@@ -159,11 +180,18 @@ export async function plan(store:Store,id:string,host:()=>Host,invoke:(input:Inv
     const agent=botMember(planner)
     const clean=setup(input)
     validateSelection(host(),[agent,...clean.team],clean.options.check)
-    const out=await invoke({kind:'intake',agent,prompt:intakePrompt(clean.goal,clean.team,item.auto,locked,clean.files.map(f=>f.path),context),
+    const out=await invoke({kind:item.structure?'outline':'intake',agent,prompt:item.structure?outlinePrompt(item.structure,clean.goal,clean.files.map(f=>f.path),memories(store,undefined,item.space?.id)):intakePrompt(clean.goal,clean.team,item.auto,locked,clean.files.map(f=>f.path),context,memories(store,undefined,item.space?.id)),
       timeout:Math.min(180,clean.options.timeoutSec)*1000,signal})
     if(!owns())return
     store.atomic(()=>{
       const result=obj(out.data)
+      if(item.structure){
+        if(item.auto)clean.team=clean.team.slice(0,2)
+        const p=draft(store,result,item.structure,clean,clean.goal,clean.files,item.space)
+        post(store,{actor:'assistant',kind:'reply',request:id,program:p.id,body:'我把「'+p.title+'」整理成 '+p.nodes.length+(p.mode==='compare'?' 个独立方案':' 个关联协作室')+'。请核对工作范围、资料和预算后再启动。',parent:item.seq,model:planner,usage:out.usage})
+        clear(store,id)
+        return
+      }
       const action=oneOf(result.action,['reply','clarify','dispatch','progress'] as const,'接待方式')
       if(action==='progress'){
         insist(!clean.files.length,'带附件的请求应交给协作室，请重试')
@@ -186,7 +214,7 @@ export async function plan(store:Store,id:string,host:()=>Host,invoke:(input:Inv
         const title=str(result.title||clean.title,'协作室名称',72)
         const space=item.space??{id:uid(),name:str(result.space||categoryLabels[skill]+' · '+title.slice(0,40),'工作空间名称',60)}
         const lead=chooseLeader(clean.team,skill,str(result.leader??'','建议的 Leader',16,0),locked)
-        create(store,{...clean,title,leader:lead},{space,request:id,origin:item.seq,category:skill,reason:message,planner,usage:out.usage})
+        create(store,{...clean,title,leader:lead},{space,request:id,origin:item.seq,requirements:readSpec(result.criteria),category:skill,reason:message,planner,usage:out.usage})
       }
       clear(store,id)
     })

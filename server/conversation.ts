@@ -1,3 +1,4 @@
+import {incomplete} from '../shared/journal.ts'
 import {changedFiles,leaderOf,summaryState} from '../shared/types.ts'
 import type {Room,Note,Summary} from '../shared/types.ts'
 import type {AssistantMessage,AssistantFeed,PendingRequest} from '../shared/assistant.ts'
@@ -66,8 +67,9 @@ export function observe(store:Store,r:Room,m:Note) {
     }
     return
   }
-  if(m.kind==='decision'&&m.actor==='system'&&r.gate){
-    say('decision',r.gate.reason,{gate:{id:r.gate.id,type:r.gate.type,at:r.gate.at}})
+  const gate=(m.link?r.holds?.find(h=>h.id===m.link):undefined)??r.gate
+  if(m.kind==='decision'&&m.actor==='system'&&gate){
+    say('decision',gate.reason+(gate.recommendation?'\n建议 · '+gate.recommendation:''),{gate:{id:gate.id,type:gate.type,at:gate.at}})
   }else if(m.kind==='answer'&&m.to==='user'){
     say('reply',(r.team.find(t=>t.id===m.actor)?.name||lead.name)+' 回复\n'+m.body)
   }else if(m.kind==='plan'&&m.actor===lead.id&&!r.options.askPlan){
@@ -76,7 +78,7 @@ export function observe(store:Store,r:Room,m:Note) {
     const check=r.checks.at(-1)!
     const count=Object.keys(r.files).length,changes=changedFiles(r.original,r.files).length
     const summary=check.tests?check.name+' · '+check.tests+' 项用例通过':check.name+'通过，未运行程序测试'
-    say('delivery','第 '+r.cycle+' 期已交付，'+changes+' 处文件变更。'+summary+'。\n'+a.report.message+(a.report.directory?'':'\n本机副本未生成，请从交付物下载。'),
+    say('delivery','第 '+r.cycle+' 期已交付，'+changes+' 处文件变更。'+summary+'。'+(incomplete(r)?'另有 '+incomplete(r)+' 项要求待验证。':'')+'\n'+a.report.message+(a.report.directory?'':'\n本机副本未生成，请从交付物下载。'),
       {delivery:{count,changes,check:check.name,tests:check.tests,revision:r.fileRevision,actor:lead.name,report:a.report.message}})
   }
 }

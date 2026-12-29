@@ -72,7 +72,7 @@ async function exercise(arch:'x64'|'arm64'){
         assert.equal(peer.pin,configData().fingerprint)
       }
       const state=JSON.parse(command(['status']))
-      assert.equal(state.version,'1.4.0')
+      assert.equal(state.version,'2.0.0')
       assert.equal(state.cliSetup,true)
       assert.equal(state.cli.claude.installed,false)
       assert.equal(state.cli.codex.installed,false)
@@ -88,7 +88,8 @@ async function exercise(arch:'x64'|'arm64'){
     assert.equal((await fetch(local+'/')).status,200)
     assert.equal((await fetch(local+'/api/rooms')).status,401)
     assert.deepEqual(await (await api('rooms')).json(),[])
-    const capabilities=await (await api('info')).json() as {sandbox:boolean}
+    const capabilities=await (await api('info')).json() as {sandbox:boolean;studio?:number}
+    assert.equal(capabilities.studio,2)
     const {id}=await (await api('assistant',{op:'demo'})).json() as {id:string}
     let v:View|undefined
     for(let i=0;i<110;i++){
@@ -103,6 +104,17 @@ async function exercise(arch:'x64'|'arm64'){
     assert.equal(((await (await api('assistant')).json()) as AssistantFeed).messages.at(-1)?.kind,'delivery')
     if(capabilities.sandbox)assert.equal(r.checks[0].tests,4)
     assert.ok(r.checks[0].passed)
+    // The demo deliberately returns T2 for a missing negative case.
+    // A second submission for that revision is legitimate and traceable.
+    const submitted=r.receipts!.filter(v=>v.stage==='work'&&v.status==='submitted')
+    assert.deepEqual(submitted.map(v=>v.task).sort(),['T1','T2','T2','T3'])
+    assert.equal(new Set(submitted.map(v=>v.id)).size,4)
+    assert.deepEqual(r.receipts?.filter(v=>v.stage==='review'&&v.status==='returned').map(v=>v.task),['T2'])
+    assert.equal(r.receipts?.filter(v=>v.stage==='review'&&v.status==='accepted').length,3)
+    const digest=await (await api('studio',{op:'brief'})).json() as {items:{room:string;kind:string}[]}
+    assert.ok(digest.items.some(v=>v.room===id&&v.kind==='delivery'))
+    const page=await (await api('studio',{op:'search',room:id,query:r.title})).json() as {hits:{room:string}[]}
+    assert.ok(page.hits.some(v=>v.room===id))
     assert.ok((await (await api('rooms/'+id+'/download?type=files')).arrayBuffer()).byteLength>300)
     if(arch===process.arch){
       const path=join(tmp.dir,'out.sqlite')
@@ -124,7 +136,7 @@ async function exercise(arch:'x64'|'arm64'){
       chmodSync(join(bin,'codex'),0o700)
       command(['start'])
       console.log('正在检查打包服务的模拟 CLI、分工和交付。')
-      const intake=JSON.parse(command(['ask','制作安装指南','--agent','codex','--count','3','--space-name','安装文档','--json']))
+      const intake=JSON.parse(command(['ask','制作安装指南。Android 真机操作由我验证。','--agent','codex','--count','3','--space-name','安装文档','--json']))
       let page:AssistantFeed|undefined
       for(let i=0;i<75;i++){
         page=await (await api('assistant')).json() as AssistantFeed
@@ -137,6 +149,7 @@ async function exercise(arch:'x64'|'arm64'){
       const {room}=await (await api('rooms/'+delivery.room)).json() as View
       assert.equal(room.assistant?.space.name,'安装文档')
       assert.equal(room.team.length,3)
+      assert.ok(room.requirements?.some(q=>q.method==='manual'&&q.body.includes('Android')&&!q.confirmation))
       assert(room.team.every(m=>m.provider==='codex'))
       assert(Object.values(room.sessions).every(s=>!s.external),'客户端不应获取 CLI 私有会话编号')
       const ids=Object.values(room.sessions).map(s=>s.id)
@@ -169,6 +182,11 @@ async function exercise(arch:'x64'|'arm64'){
       assert.equal(new Set(allIds).size,5,'两间协作室不得复用同一会话编号')
       assert.deepEqual(Object.keys(pair.files).sort(),['SETUP.md','VERIFY.md'])
       assert.deepEqual(pair.cards.map(c=>c.owner).sort(),['a2','a3'])
+      const work=pair.receipts!.filter(v=>v.stage==='work')
+      assert.equal(work.length,2)
+      assert.equal(new Set(work.map(v=>v.id)).size,2)
+      assert.ok(work.every(v=>v.status==='submitted'&&v.sequence&&v.ended))
+      assert.equal(pair.receipts?.filter(v=>v.status==='reported').length,1)
       assert.equal(delivered.delivery?.actor,pair.team[0].name)
       assert.match(delivered.body,/先安装再验证/)
       console.log('小任务仅 2 个会话参与，复杂任务的 3 个 Codex 会话在独立进程内完成讨论、分工与交付。')

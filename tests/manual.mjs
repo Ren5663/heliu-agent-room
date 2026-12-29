@@ -14,8 +14,8 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto(url.href)
- assert.equal(await page.locator('article').count(),12)
- assert.equal(await page.locator('article h1').count(),12)
+ assert.equal(await page.locator('article').count(),13)
+ assert.equal(await page.locator('article h1').count(),13)
  assert.equal(await page.locator('script,iframe,object,form,embed').count(),0)
  const report=await page.evaluate(()=>{
    const targets=Array.from(document.querySelectorAll('[id]'),n=>n.id)

@@ -9,7 +9,7 @@ export type Command=
   | {op:'transfer';mode:'backup'|'restore';dir:string;file:string}
   | {op:'close'|'status'|'detach'|'cancel'|'rescan'}
   | {op:'attach';host:string;port:number;identity:SecretIdentity}
-  | {op:'offer';viewer:boolean;ip?:string}
+  | {op:'offer';viewer:boolean;ip?:string;scope?:unknown}
   | {op:'revoke';id:string}
   | {op:'cli';tool:Tool;path?:string}
 export type Reply={count?:number;status?:LocalState;invite?:PendingInvite;access?:LocalAccess;error?:string}

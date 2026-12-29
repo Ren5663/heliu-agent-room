@@ -1,6 +1,8 @@
+import type {Journal} from './journal.ts'
+import {decisions,incomplete,priority} from './journal.ts'
 import {forecast} from './progress.ts'
 
-export const roomVersion='1.4.0'
+export const roomVersion='2.0.0'
 export type Provider = 'codex' | 'antigravity' | 'claude'
 export const providerIds=['codex','antigravity','claude'] as const
 export const binaries={codex:'codex',antigravity:'agy',claude:'claude'} as const
@@ -28,6 +30,7 @@ export interface ModelRequest {
   provider:Provider
   model:string
   effort?:Effort
+  backupFor?:Provider
   adaptive?:boolean
   reason?:string
 }
@@ -89,6 +92,7 @@ export interface PlanItem {
   category?: Skill
   reason?: string
   serialized?: string[]
+  criteria?:string[]
 }
 export interface Card extends PlanItem {
   state: 'todo' | 'review' | 'done'
@@ -143,6 +147,10 @@ export interface Run {
 export type Job = Omit<Run, 'id' | 'startedAt' | 'pid' | 'request'>
 export interface Failure { reason: string; count: number; retryAt: number }
 export interface Gate {
+  recommendation?:string
+  readAt?:number
+  snoozeUntil?:number
+  version?:number
   at?:number
   id: string
   type: GateType
@@ -167,11 +175,13 @@ export interface CheckResult {
   duration: number
   passed: boolean
   tests: number
+  /** Only real, successful named cases reported by the isolated runner. */
+  examples?:{id:string;path:string;count:number}[]
   exit: number | null
   log: string
   revision: number
 }
-export interface Room extends Setup {
+export interface Room extends Setup, Journal {
   assistant?:import('./assistant.ts').Assignment
   id: string
   createdAt: number
@@ -200,6 +210,7 @@ export interface Room extends Setup {
   notices: string[]
   active: Run[]
   failures: Record<string, Failure>
+  quotaUntil?: number
   checks: CheckResult[]
   repairs: number
   turns: number
@@ -220,14 +231,17 @@ export interface Message {
   body: string
   task?: string
   to?: string
+  replyTo?:number
   link?: string
   run?: string
   request?:ModelRequest
   cycle: number
 }
-export type Note = Pick<Message,'kind'|'actor'|'body'> & Partial<Pick<Message,'task'|'to'|'link'|'run'|'request'>>
+export type Note = Pick<Message,'kind'|'actor'|'body'> & Partial<Pick<Message,'task'|'to'|'link'|'run'|'request'|'replyTo'>>
 export interface Summary extends Pick<Room,'id'|'title'|'rev'|'cycle'|'status'|'phase'|'engine'|'updatedAt'|'archived'> {
   posts?: number
+  decisions?:{count:number;blocked:number;rank:number}
+  proof?:{count:number;pending:number}
   reporting?:boolean
   space?:import('./assistant.ts').Space
   leader?:string
@@ -253,6 +267,10 @@ export interface Capability {
   catalogNote?:string
 }
 export interface Info {
+  studio?:number
+  scope?:import('./studio.ts').Scope
+  hostOwner?:boolean
+  draftScope?:string
   assistant?:boolean
   assistantProfile?:import('./assistant.ts').AssistantProfile
   cliSetup?:boolean
@@ -302,8 +320,10 @@ export function nameOf(r: Pick<Room,'team'>, id: string) {
 }
 export function isTerminal(r: Pick<Room,'status'>) { return ['finished','cancelled'].includes(r.status) }
 export function summaryState(r:Summary){
+  if(r.status==='finished'&&r.proof?.pending)return '已交付 · 待验证 '+r.proof.pending+' 项'
   if(r.status!=='running')return states[r.status]
   if(r.phase==='done')return '回复追问'
+  if(r.progress?.left==='额度冷却')return '等待额度'
   return r.reporting?'Leader 汇报':phases[r.phase]
 }
 export function summarize(r: Room): Summary {
@@ -311,10 +331,13 @@ export function summarize(r: Room): Summary {
   const {percent,left,done}=forecast(r,updatedAt)
   const progress={percent,left,turns:r.turns,limit:r.options.maxTurns,queued:r.queue?.length??0,
     active:r.active.map(j=>nameOf(r,j.actor)+' · '+roles[j.kind]+(j.task?' '+j.task:''))}
-  const g=r.gate
-  const attention=status==='waiting'&&g?{type:g.type,at:g.at??updatedAt,reason:g.reason.length>160?g.reason.slice(0,159)+'…':g.reason,
+  const requests=decisions(r).sort((a,b)=>priority(b)-priority(a)||(a.at??0)-(b.at??0))
+  const g=status==='waiting'?r.gate:r.holds?.[0]
+  const attention=g?{type:g.type,at:g.at??updatedAt,reason:g.reason.length>160?g.reason.slice(0,159)+'…':g.reason,
     task:g.task,actor:g.actor?nameOf(r,g.actor):undefined}:undefined
-  return {id,title,rev,cycle,status,phase,engine,updatedAt,archived,...(r.assistant?{space:r.assistant.space,leader:leaderOf(r).name,reporting:!!r.assistant.audit&&r.phase==='audit'}:{}),posts:r.posts??0,count:r.cards.length,done,busy:r.active.length,progress,attention}
+  return {id,title,rev,cycle,status,phase,engine,updatedAt,archived,...(r.assistant?{space:r.assistant.space,leader:leaderOf(r).name,reporting:!!r.assistant.audit&&r.phase==='audit'}:{}),posts:r.posts??0,count:r.cards.length,done,busy:r.active.length,progress,attention,
+    ...(requests.length?{decisions:{count:requests.length,blocked:requests[0].blocked.length,rank:priority(requests[0])}}:{}),
+    ...(r.requirements?.length?{proof:{count:r.requirements.length,pending:incomplete(r)}}:{})}
 }
 export function unresolved(r: Room, c: Card) {
   return c.deps.filter(k => !r.cards.some(d=>d.id===k && d.state==='done'))

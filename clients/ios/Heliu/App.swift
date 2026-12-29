@@ -82,7 +82,7 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
         },update:{ [weak self] data,done in
             guard let self else { done(409,"{}");return }
             try self.updates.run(data,done)
-        })
+        },drafts:KeychainStore.drafts)
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground

@@ -1,19 +1,12 @@
 import 'reflect-metadata'
-import {X509Certificate,createPrivateKey,randomBytes} from 'node:crypto'
+import {createPrivateKey,randomBytes} from 'node:crypto'
 import {BasicConstraintsExtension,ExtendedKeyUsageExtension,ExtendedKeyUsage,KeyUsageFlags,KeyUsagesExtension,SubjectAlternativeNameExtension,X509CertificateGenerator} from '@peculiar/x509'
 import {tailRange} from '../../server/devices.ts'
 import {insist} from '../../server/validate.ts'
 
 export interface SecretIdentity {cert:string;key:string}
-export function verifiedLeaf(raw:Buffer|string,address:string,pin?:string){
-  const cert=new X509Certificate(raw)
-  insist(tailRange(address)&&(!pin||cert.fingerprint256===pin)&&cert.checkIP(address)===address,
-    '主机地址或证书指纹不匹配，已阻止连接。请在主机上核对证书。')
-  insist(!cert.ca&&cert.keyUsage?.includes(ExtendedKeyUsage.serverAuth)&&cert.verify(cert.publicKey),
-    '主机没有提供有效的合流服务器证书。')
-  insist(Date.parse(cert.validFrom)<=Date.now()&&Date.now()<Date.parse(cert.validTo),'证书时间无效，请核对设备时钟及证书有效期。')
-  return cert
-}
+import {verifiedLeaf} from '../../server/pinned.ts'
+export {verifiedLeaf}
 export function material(value:SecretIdentity,address:string){
   const cert=verifiedLeaf(value.cert,address)
   insist(cert.checkPrivateKey(createPrivateKey(value.key)),'本机共享密钥与证书不匹配。')

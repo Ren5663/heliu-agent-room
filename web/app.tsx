@@ -1,10 +1,14 @@
+import {localVault} from './locker.ts'
+import {Portal,SameWork} from './panel.tsx'
+import type {Panel,Studio} from './panel.tsx'
+import {Workspace,RoomLinks,NoticeCenter,ScopedTools} from './studio.tsx'
 import {Assistant,AssistantTour} from './assistant.tsx'
 import {spaceOptions} from './brief.tsx'
 import {Drafts} from './drafts.ts'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import { Activity, Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Bot, CalendarClock, Check, ChevronDown, ChevronRight, CircleStop, CircleX, Ellipsis, Files, FolderKanban, History as HistoryIcon, Inbox, Kanban, Menu, MessageCircleMore, MonitorCog, Moon, PanelLeft, Pause, Play, Plus, Search, Server, Settings2, SquareTerminal, Sun, UsersRound, X, Zap } from 'lucide-react'
+import { PanelsTopLeft, Activity, Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Bot, CalendarClock, Check, ChevronDown, ChevronRight, CircleStop, CircleX, Ellipsis, Files, FolderKanban, History as HistoryIcon, Inbox, Kanban, Menu, MessageCircleMore, MonitorCog, Moon, PanelLeft, Pause, Play, Plus, Search, Server, Settings2, SquareTerminal, Sun, UsersRound, X, Zap } from 'lucide-react'
 import { summaryState, summarize } from '../shared/types.ts'
 import { newer, previous } from '../shared/feed.ts'
 import type { Summary, Info, View, Room, Change, CreateInput } from '../shared/types.ts'
@@ -24,6 +28,7 @@ import { Queue, QueueLink } from './queue.tsx'
 import {Attention} from './attention.tsx'
 import './style.css'
 import './simple.css'
+import './studio.css'
 
 const tabs=[{id:'board',label:'任务看板',Icon:Kanban},{id:'files',label:'交付物',Icon:Files},{id:'history',label:'运行记录',Icon:HistoryIcon}] as const
 type Tab=typeof tabs[number]['id']
@@ -64,6 +69,8 @@ function App({initial}:{initial?:HostDirectory}){
   const [version,reload]=useState(0)
   const [setup,openSetup]=useState(false)
   const [custom,planTeam]=useState<import('./brief.tsx').ManualSetup>()
+  const [stack,setStack]=useState<Panel[]>([])
+  const [similar,showSimilar]=useState<{data:CreateInput;matches:import('../shared/studio.ts').Duplicate[]}>()
   const [popup,pop]=useState<Popup>(offline&&fragment==='#team'?'trial':'')
   const [more,menu]=useState(false)
   const [card,detail]=useState('')
@@ -117,11 +124,14 @@ function App({initial}:{initial?:HostDirectory}){
   useEffect(()=>{if(!waiting)filterWaiting(false)},[waiting])
   const readonly=offline||!!info?.viewer
   const personal=!!info?.assistant&&!readonly
+  const enhanced=personal&&!!info?.studio
+  const searchOnly=!offline&&!!info?.studio&&!!info.viewer
   const replay=api.tour&&rooms.find(s=>s.id===api.tour?.room.id)
   const assistantNav=personal||!!replay&&(home||r?.id===replay.id)
   const ended=r?.status==='finished'||r?.status==='cancelled'
   const noPopup=()=>pop('')
   const resetIdentity=()=>{
+    setStack([]);showSimilar(undefined)
     if(hosts){drafts.close();location.reload();return}
     ++request.current;++selection.current;++settingsRead.current
     composing.current=false;drafts.close();replaceDrafts(new Drafts())
@@ -258,6 +268,22 @@ function App({initial}:{initial?:HostDirectory}){
     window.addEventListener('keydown',handler)
     return()=>window.removeEventListener('keydown',handler)
   },[readonly])
+  useEffect(()=>{
+    if(!enhanced||!info?.draftScope)return
+    let live=true
+    const lost=()=>{if(document.visibilityState!=='visible')void drafts.flush()}
+    const check=async()=>{
+      const total=await drafts.reconcile(api.received)
+      if(live&&total)notify('已核实 '+total+' 条消息送达')
+    }
+    void drafts.attach(localVault(info.draftScope)).then(check).catch(()=>{})
+    document.addEventListener('visibilitychange',lost)
+    window.addEventListener('pagehide',lost)
+    return()=>{live=false;document.removeEventListener('visibilitychange',lost);window.removeEventListener('pagehide',lost)}
+  },[drafts,enhanced,info?.draftScope])
+  useEffect(()=>{
+    if(online&&enhanced)void drafts.reconcile(api.received).then(n=>{if(n)notify('已核实 '+n+' 条消息送达')}).catch(()=>{})
+  },[online,enhanced,drafts])
   function toAssistant(){
     ++selection.current
     current.current=assistantId
@@ -302,13 +328,13 @@ function App({initial}:{initial?:HostDirectory}){
     page(id);showChat(false)
     body.current?.scrollTo(0,0)
   }
-  async function mutate(value:Record<string,unknown>|CreateInput,create=false) {
+  async function mutate(value:Record<string,unknown>|CreateInput,create=false,separate=false) {
     if(active.current||readonly||(!create&&!r))return false
     active.current=true
     lock(true)
     try {
       const sendToBot=create&&personal
-      const output=sendToBot?await api.save('assistant',{...value,op:value.engine==='demo'?'demo':'create'}):await api.save(create?'rooms':'rooms/'+r!.id+'/actions',value)
+      const output=sendToBot?await api.save('assistant',{...value,guard:enhanced&&!separate,op:value.engine==='demo'?'demo':'create'}):await api.save(create?'rooms':'rooms/'+r!.id+'/actions',value)
       if(create) {
         noPopup();detail('');archive(false);filterWaiting(false);finding(false)
         if(sendToBot&&home&&value.engine!=='demo')drafts.clear('assistant',drafts.current('assistant'))
@@ -316,13 +342,16 @@ function App({initial}:{initial?:HostDirectory}){
       }
       await refresh()
       return true
-    }catch(e){fail(e);return false}
-    finally{lock(false);active.current=false}
+    }catch(e){
+      if(create&&e instanceof api.DuplicateError)showSimilar({data:value as CreateInput,matches:e.matches})
+      else fail(e)
+      return false
+    }finally{lock(false);active.current=false}
   }
   const submit=(x:CreateInput)=>mutate(popup==='custom'&&custom?{...x,space:custom.space,spaceName:custom.spaceName}:x,true)
   const demo=()=>submit({engine:'demo',goal:''})
   const logout=async()=>{
-    try{await api.logout()}catch{}
+    try{if(drafts.state().enabled)await drafts.enable(false);await api.logout()}catch{}
     resetIdentity();loginError('')
   }
   const spaces=spaceOptions(rooms)
@@ -341,13 +370,25 @@ function App({initial}:{initial?:HostDirectory}){
   const action=(value:Record<string,unknown>)=>mutate({...value,cycle:r?.cycle})
   const focus=r?.cards.find(t=>t.id===card)
   const drawerOpen=drawer?' expanded':''
-  return <div className={'workspace'+(assistantNav?' with-bot':'')+(home?' bot-home':'')+(compact?' slim':'')+(mobileChat?' chat-active':'')+(offline?' offline':'')}>
+  const closeDesk=()=>setStack([])
+  const openPanel=(p:Panel,replace=false)=>{
+    showDrawer(false);menu(false);noPopup();inspect(undefined);detail('');tell('')
+    if(!replace&&stack.length>=12){notify('请先返回上一级');return}
+    setStack(old=>[...(replace?old.slice(0,-1):old),p])
+  }
+  const context:Studio|undefined=enhanced||searchOnly?{info:info!,rooms,drafts,room:r,online,open:openPanel,close:closeDesk,back:()=>setStack(old=>old.slice(0,-1)),
+    go:(id,dest)=>{closeDesk();filterSpace('');void select(id,dest)},bot:()=>{closeDesk();toAssistant()},sync:()=>syncInfo(true),
+    refresh,notify,setup:()=>{closeDesk();openSetup(true)},machine:()=>{closeDesk();pop('machine')}}:undefined
+  const pendingCount=rooms.reduce((sum,row)=>sum+(row.archived?0:row.decisions?.count??0),0)
+  return <Portal.Provider value={context}><div className={'workspace'+(assistantNav?' with-bot':'')+(home?' bot-home':'')+(compact?' slim':'')+(mobileChat?' chat-active':'')+(offline?' offline':'')}>
     {drawer&&<button className="scrim" aria-label="收起侧栏" onClick={()=>showDrawer(false)}/>}
     <aside className={'sidebar'+drawerOpen}>
       <div className="brand-wrap"><Brand/><IconBtn title="关闭侧栏" extra="closeSide" onClick={()=>showDrawer(false)}><X size={18}/></IconBtn></div>
       {personal&&<button className="assistant-link" aria-current={home?'page':undefined} onClick={toAssistant}>
         <Bot size={18}/>主 Bot<span className="grow"/>{unsent.has('assistant')&&<small>草稿</small>}{!!botUnread&&<span className="unread">{botUnread}</span>}
       </button>}
+      {searchOnly&&<button className="st-side" onClick={()=>openPanel({page:'search'})}><Search size={17}/>跨群搜索</button>}
+      {enhanced&&<button className="st-side" onClick={()=>openPanel({page:'home'})}><PanelsTopLeft size={17}/>工作台<span className="grow"/>{!!pendingCount&&<small>{pendingCount} 待决定</small>}</button>}
       {!readonly&&!personal&&<button className="primary new" onClick={()=>{showDrawer(false);pop('new')}}><Plus size={17}/>新建协作室<kbd>N</kbd></button>}
       {replay&&<button className="assistant-link" aria-current={home?'page':undefined} onClick={toAssistant}><Bot size={18}/>主 Bot 演示</button>}
       {offline&&window.HELIU_EXAMPLE_SETUP&&<button className="outline new" onClick={()=>{showDrawer(false);pop('trial')}}><UsersRound size={16}/>试配团队</button>}
@@ -364,7 +405,7 @@ function App({initial}:{initial?:HostDirectory}){
       {find&&<div className="search roomsearch"><Search size={14}/><input autoFocus aria-label="查找协作室" placeholder="输入名称" value={query} onChange={e=>search(e.target.value)}/></div>}
       <div className="room-list">
         {shown.map(s=><button key={s.id} aria-current={!home&&s.id===current.current?'page':undefined} onClick={()=>void select(s.id)} className="room-item">
-          {s.status==='finished'?<Check size={16} className="room-done"/>:<i className={'dot '+s.status}/> }<div className="grow"><b>{unsent.has(s.id)&&<span className="draft-label" title="草稿保存在当前窗口，退出或刷新时清除">草稿</span>}{s.title}</b><div><span>{summaryState(s)}</span>{s.count>0&&<span>{s.done}/{s.count} 项</span>}<span className="grow"/>{unread(s)>0?<span className="unread">{unread(s)>99?'99+':unread(s)}</span>:<span>{date(s.updatedAt)}</span>}</div></div>
+          {s.status==='finished'?<Check size={16} className="room-done"/>:<i className={'dot '+s.status}/> }<div className="grow"><b>{unsent.has(s.id)&&<span className="draft-label" title={drafts.state().enabled?'草稿保存在本机':'退出或刷新时清除'}>草稿</span>}{s.title}</b><div><span>{summaryState(s)}</span>{s.count>0&&<span>{s.done}/{s.count} 项</span>}<span className="grow"/>{unread(s)>0?<span className="unread">{unread(s)>99?'99+':unread(s)}</span>:<span>{date(s.updatedAt)}</span>}</div></div>
         </button>)}
         {!shown.length&&<div className="sideempty">{archived?'暂无归档':!rooms.length&&personal?'派工后在这里查看进度':'没有匹配的协作室'}</div>}
       </div>
@@ -384,6 +425,7 @@ function App({initial}:{initial?:HostDirectory}){
         {assistantNav&&home&&<strong className="bot-title">{offline?'主 Bot 演示':'主 Bot'}</strong>}
         {hosts?<HostLabel d={hosts} open={()=>pop('machine')}/>:!assistantNav&&<span className="crumb">协作室</span>}{r&&<><ChevronRight size={14} className="crumb-icon"/><span className="crumb-room">{r.title}</span></>}
         <div className="grow"/>
+        {enhanced&&home&&<IconBtn title={pendingCount?`打开工作台，${pendingCount} 项待决定`:'打开工作台'} extra="st-entry" onClick={()=>openPanel({page:'home'})}><PanelsTopLeft size={18}/>{pendingCount>0&&<b>{pendingCount}</b>}</IconBtn>}
         {rooms.length>0&&<button className={'overview-trigger'+(waiting?' pending':'')} title="查看协作总览" aria-label={'查看协作总览'+(waiting?' · '+waiting+' 项待处理':'')} onClick={()=>pop('attention')}>
           {waiting?<><ClockBadge/>{waiting}</>:<Activity size={16}/>}</button>}
         {(!personal||!online)&&<Connection online={online}/>}
@@ -395,6 +437,7 @@ function App({initial}:{initial?:HostDirectory}){
           {ended&&<button className="outline act" onClick={()=>pop(r.engine==='live'&&r.status==='finished'&&!r.archived?'queue':'new')}><Plus size={14}/>新任务</button>}
           <div className="moremenu"><IconBtn title="更多操作" active={more} onClick={()=>menu(!more)}><Ellipsis size={20}/></IconBtn>
             {more&&<><button className="dimmer" aria-label="关闭菜单" onClick={()=>menu(false)}/><div className="popover" onClick={()=>menu(false)}>
+              {enhanced&&<button onClick={()=>openPanel({page:'home',room:r.id})}><PanelsTopLeft size={16}/>工作台</button>}
               <button onClick={()=>pop('goal')}><FolderKanban size={16}/>目标与计划</button>
               <button onClick={()=>pop('members')}><UsersRound size={16}/>管理成员</button>
               {r.engine==='live'&&r.status!=='cancelled'&&!r.archived&&<button onClick={()=>pop('queue')}><CalendarClock size={16}/>后续任务</button>}
@@ -415,6 +458,8 @@ function App({initial}:{initial?:HostDirectory}){
         <main className="work" ref={body}>
           <div className="work-inner">
             <Overview r={r} goal={()=>pop('goal')} clockSkew={skew}/>
+            {enhanced&&r.engine==='live'&&<RoomLinks r={r}/>}
+            {info?.scope&&<ScopedTools r={r} scope={info.scope} refresh={refresh} notify={notify}/>}
             <GateBox key={r.gate?.id} r={r} members={()=>pop('members')} action={action} readonly={readonly} locked={locked}/>
             <nav className="tabs" aria-label="任务视图">{tabs.map(t=>
               <button key={t.id} onClick={()=>switchPage(t.id)} aria-current={tab===t.id?'page':undefined}><t.Icon size={16}/>{t.label}{t.id==='files'&&!!Object.keys(r.files).length&&<span className="count">{Object.keys(r.files).length}</span>}</button>)}
@@ -427,7 +472,7 @@ function App({initial}:{initial?:HostDirectory}){
         <Chat drafts={drafts} view={view} preview={inspect} readOnly={readonly} action={action} members={()=>pop('members')} openCard={detail} openFull={()=>switchPage('history')} locked={locked} earlier={earlier} loadingEarlier={loadingEarlier}/>
         <nav className="mobile-nav" aria-label="移动端导航">
           <button aria-pressed={!mobileChat&&tab==='board'} onClick={()=>switchPage('board')}><Kanban size={19}/>看板</button>
-          <button aria-label="群聊" aria-pressed={mobileChat} onClick={()=>showChat(true)}><MessageCircleMore size={19}/>群聊{unread(r)>0&&<span className="unread" aria-hidden>{unread(r)>99?'99+':unread(r)}</span>}</button>
+          <button aria-label="群聊" aria-description={unread(r)?'未读 '+unread(r)+' 条':undefined} aria-pressed={mobileChat} onClick={()=>showChat(true)}><MessageCircleMore size={19}/>群聊{unread(r)>0&&<span className="unread" aria-hidden data-badge={unread(r)>99?'99+':unread(r)}/>}</button>
           <button aria-pressed={!mobileChat&&tab==='files'} onClick={()=>switchPage('files')}><Files size={19}/>交付物</button>
           <button aria-pressed={!mobileChat&&tab==='history'} onClick={()=>switchPage('history')}><HistoryIcon size={19}/>记录</button>
         </nav>
@@ -459,8 +504,13 @@ function App({initial}:{initial?:HostDirectory}){
     </Modal>}
     {r&&focus&&<CardDetail r={r} c={focus} preview={inspect} action={action} readonly={readonly} close={()=>detail('')}/>}
     {r&&preview&&<FilePreview r={r} c={preview} close={()=>inspect(undefined)}/>}
+    {enhanced&&<NoticeCenter/>}
+    {context&&stack.length>0&&<Workspace stack={stack}/>}
+    {similar&&<SameWork matches={similar.matches} busy={locked} close={()=>showSimilar(undefined)}
+      separate={()=>{const data=similar.data;showSimilar(undefined);void mutate(data,true,true)}}
+      open={id=>{showSimilar(undefined);noPopup();void select(id)}}/>}
     {modalError&&createPortal(modalError,Array.from(document.querySelectorAll('dialog[open]')).at(-1)??document.body)}
-  </div>
+  </div></Portal.Provider>
 }
 function CircleMessage(){return <SquareTerminal size={15}/>}
 function ClockBadge(){return <CalendarClock size={15}/>}

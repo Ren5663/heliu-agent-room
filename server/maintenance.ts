@@ -42,7 +42,7 @@ function openCopy(filename:string){
   try{
     db.exec('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON')
     insist(db.prepare('PRAGMA application_id').get()?.application_id===signature&&db.prepare('PRAGMA user_version').get()?.user_version===1,'请使用由合流导出的兼容备份文件')
-    insist(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type IN ('view','trigger') OR (type='table' AND name NOT IN ('rooms','events','blobs','versions','requests','past','teams','intake','conversation','assistant_profile'))").get(),'备份包含非预期的数据结构')
+    insist(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type IN ('view','trigger') OR (type='table' AND name NOT IN ('rooms','events','blobs','versions','requests','past','teams','intake','conversation','assistant_profile','studio'))").get(),'备份包含非预期的数据结构')
     insist(db.prepare('PRAGMA integrity_check').get()?.integrity_check==='ok'&&!db.prepare('PRAGMA foreign_key_check').get(),'数据库完整性检查未通过')
     insist(!db.prepare('SELECT 1 FROM requests LIMIT 1').get(),'备份不允许携带客户端请求')
     if(db.prepare("SELECT 1 FROM sqlite_schema WHERE name='intake'").get()){
@@ -68,7 +68,7 @@ export function backup(dir:string,destination:string) {
     try{database.prepare('VACUUM INTO ?').run(raw)}finally{database.close()}
     const copy=new DatabaseSync(raw)
     try{
-      copy.exec('PRAGMA journal_mode=DELETE; PRAGMA application_id='+signature+'; BEGIN IMMEDIATE; DROP TABLE IF EXISTS devices; DELETE FROM requests')
+      copy.exec('PRAGMA journal_mode=DELETE; PRAGMA application_id='+signature+'; BEGIN IMMEDIATE; DROP TABLE IF EXISTS device_scopes; DROP TABLE IF EXISTS devices; DROP TABLE IF EXISTS local_state; DELETE FROM requests')
       if(copy.prepare("SELECT 1 FROM sqlite_schema WHERE name='intake'").get()){
         const paused=copy.prepare("UPDATE intake SET state='failed',data=? WHERE id=?")
         for(const row of copy.prepare('SELECT id,data FROM intake').all()){

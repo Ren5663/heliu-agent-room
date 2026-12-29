@@ -1,3 +1,4 @@
+import {useStudio} from './panel.tsx'
 import { useEffect, useState } from 'react'
 import { PlainFile, Difference } from './fileview.tsx'
 import { ArrowDownToLine, Archive, Copy, BookOpen, CheckCircle2, ChevronRight, CircleAlert, Clock, File, FileCode2, FileText, FileArchive, ListFilter, ShieldCheck } from 'lucide-react'
@@ -14,20 +15,28 @@ import type { Preview } from './board.tsx'
 
 type Feedback=(text:string)=>void
 export function Results({r,preview,notify,cycle}:{r:Room;preview:Preview;notify:Feedback;cycle?:number}) {
+  const portal=useStudio()
   const changes=changedFiles(r.original,r.files)
+  const canDownload=!portal?.info.scope||portal.info.scope.rights.includes('download')
   const [all,toggle]=useState(false)
   const [search,query]=useState('')
   const list=(all?Object.entries(r.files).map(([path,after])=>({path,after,before:r.original[path]??null})):changes).filter(c=>c.path.toLowerCase().includes(search.toLowerCase()))
   const dl=(type:string)=>download(r.id,type,cycle).catch(e=>notify(e.message))
   return <div className="results">
+    {portal&&!portal.info.viewer&&r.engine==='live'&&!cycle&&!r.archived&&<div className="flex wrap st-results">
+      <button type="button" className="outline" onClick={()=>portal.open({page:'notes',room:r.id})}>批注交付物</button>
+      {r.status==='finished'&&<><button className="textbtn" onClick={()=>portal.open({page:'workflow',room:r.id})}>存为流程</button>
+        <button className="textbtn" onClick={()=>portal.open({page:'watch',room:r.id})}>发布跟进</button></>}
+    </div>}
     {r.conclusion&&<div className="conclusion"><h3><CheckCircle2 size={17}/>交付总结</h3><Content text={r.conclusion} max={650} small/></div>}
+    {!canDownload?<p className="hint">当前设备仅可查看进度和验收摘要。需要下载权限才能读取文件或导出记录。</p>:<>
     <div className="flex between wrap"><h3>文件 <span className="count">{list.length}</span></h3>
       <div className="flex wrap"><button className="textbtn" onClick={()=>toggle(!all)}>{all?'仅看变更':'所有文件'}</button>
       <button className="outline" disabled={!Object.keys(r.files).length} onClick={()=>void dl('files')}><FileArchive size={15}/>打包下载</button></div>
     </div>
     {Object.keys(r.files).length>5&&<label className="search"><ListFilter size={16}/><input value={search} onChange={e=>query(e.target.value)} placeholder="按路径查找文件…" aria-label="按路径查找文件"/></label>}
     {list.length?<div className="filelist">{list.map(f=><button className="fileline" key={f.path} onClick={()=>preview(f)}>
-      {f.path.endsWith('.md')?<FileText size={18}/>:<FileCode2 size={18}/>}<strong className="grow">{f.path}</strong><span>{!f.after?'已删除':!f.before?'新增':f.after!==f.before?'已修改':'原文件'}</span><ChevronRight size={15}/></button>)}</div>:<Empty><File size={21}/>{search?'没有匹配的文件':'尚无通过复核的改动'}</Empty>}
+      {f.path.endsWith('.md')?<FileText size={18}/>:<FileCode2 size={18}/>}<strong className="grow">{f.path}</strong><span>{!f.after?'已删除':!f.before?'新增':f.after!==f.before?'已修改':'原文件'}</span><ChevronRight size={15}/></button>)}</div>:<Empty><File size={21}/>{search?'没有匹配的文件':'尚无通过复核的改动'}</Empty>}</>}
     <h3>验收记录 <span className="count">{r.checks.length}</span></h3>
     {!r.checks.length&&<Empty>所有任务通过互审后将自动验收</Empty>}
     {r.checks.toReversed().map((c,i)=><details className="testlog" key={c.at}>
@@ -37,10 +46,10 @@ export function Results({r,preview,notify,cycle}:{r:Room;preview:Preview;notify:
       </summary>
       <pre>{c.log}</pre>
     </details>)}
-    <h3>导出</h3>
+    {canDownload&&<><h3>导出</h3>
     <div className="exports">{[['report','协作报告 .md'],['json','原始记录 .json'],['patch','变更补丁 .patch'],['changes','变更文件 .zip']].map(([k,v])=>
       <button key={k} className="outline" disabled={['patch','changes'].includes(k)&&!changes.length} onClick={()=>void dl(k)}><ArrowDownToLine size={15}/>{v}</button>)}</div>
-    <p className="hint">已通过的文件保存在此群。导出包含群内资料，请在应用到其他项目之前检查内容。</p>
+    <p className="hint">已通过的文件保存在此群。导出包含群内资料，请在应用到其他项目之前检查内容。</p></>}
   </div>
 }
 
@@ -49,6 +58,7 @@ export function FilePreview({r,c,close}:{r:Room;c:Change;close:()=>void}){
   const [err,error]=useState('')
   const md=/\.(?:md|markdown)$/i.test(c.path)
   const [mode,set]=useState<'old'|'new'|'diff'|'doc'>(!c.after?'old':c.before&&c.before!==c.after?'diff':md?'doc':'new')
+  const portal=useStudio()
   const [copyLabel,copy]=useState('复制')
   const text=mode==='old'?data?.before:data?.after
   useEffect(()=>{
@@ -63,6 +73,13 @@ export function FilePreview({r,c,close}:{r:Room;c:Change;close:()=>void}){
       {c.after&&<button aria-pressed={mode==='new'} onClick={()=>set('new')}>文件内容</button>}
       {c.before&&c.after&&<button aria-pressed={mode==='diff'} onClick={()=>set('diff')}>对比变更</button>}
     </div>
+    {portal&&!portal.info.viewer&&c.after&&c.after===r.files[c.path]&&r.engine==='live'&&!r.archived&&data&&mode!=='old'&&<button className="textbtn" type="button" onClick={()=>{
+      const selected=window.getSelection()?.toString()
+      const index=selected&&data.after.indexOf(selected)
+      const line=typeof index==='number'&&index>=0?data.after.slice(0,index).split('\n').length:1
+      close()
+      portal.open({page:'notes',room:r.id,path:c.path,hash:c.after!,line,end:Math.min(line+49,line+(selected?.split('\n').length??1)-1)})
+    }}>添加批注</button>}
     {data&&mode!=='diff'&&<button className="textbtn" onClick={async()=>{
       try{await navigator.clipboard.writeText(text??'');copy('已复制')}catch{copy('请选中文本复制')}
       setTimeout(()=>copy('复制'),2200)

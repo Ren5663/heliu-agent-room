@@ -7,7 +7,8 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 export class RunError extends Error {
   retry: boolean
-  constructor(message:string,retry=true) { super(message); this.retry=retry }
+  fault?:'login'|'quota'
+  constructor(message:string,retry=true,fault?:'login'|'quota') { super(message); this.retry=retry; this.fault=fault }
 }
 export interface Execution {
   signal:AbortSignal
@@ -124,8 +125,4 @@ export async function execute(p:Proc):Promise<{out:string;err:string;code:number
     p.signal.removeEventListener('abort',abort)
   }
 }
-export function redact(s:string) {
-  return s.replace(/\x1b\[[0-9;]*m/g,'').replace(/(?:HL1-[\w-]{40,}|#ticket=[\w-]{16,}|sk-[\w-]{12,}|gh[pousr]_\w{15,}|github_pat_[\w]{25,}|Bearer\s+\S+|AIza[\w-]{20,}|https?:\/\/\S+|[\w.+-]+@[\w.-]+\.\w+)/gi,'[已隐藏]')
-    .replace(/((?:token|secret|password|api[-_]?key)["']?\s*[:=]\s*["']?)[^,\s"]+/gi,'$1[已隐藏]')
-    .trim()
-}
+export {hideCredentials as redact} from '../shared/secrets.ts'

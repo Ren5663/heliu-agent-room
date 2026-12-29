@@ -80,7 +80,7 @@ HELIU_PREVIOUS_SERVER=/path/to/v1.2/Heliu-Server-linux-x64.tar.gz npm run test:u
 
 ### 在有正式身份的电脑上签名
 
-v1.4.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。
+v2.0.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。
 
 ```sh
 npm run test:signing
@@ -224,6 +224,9 @@ git archive --format=zip --prefix=heliu/ --output=dist/Heliu-Source.zip HEAD
 python3 -B tests/test_privacy.py
 python3 tests/release.py
 python3 scripts/distribute.py
+npm run demo
+python3 -B tests/privacy.py dist/share --kit dist/Heliu-Guide-and-Demo.zip
+node tests/studio-tour.mjs dist/share/Heliu-Studio.html
 node tests/guide.mjs
 node tests/manual.mjs dist/share/Heliu-Guide.html
 python3 tests/share.py
@@ -231,15 +234,17 @@ cd dist/share
 sha256sum -c SHA256SUMS.txt
 ```
 
+离线工作台导览带打印版式。使用浏览器的打印功能可一次保存全部 21 个场景。也可执行 `HELIU_TOUR_PDF=1 node tests/studio-tour.mjs dist/share/Heliu-Studio.html` 生成 `dist/Heliu-Studio.pdf`。脚本核对目录和 21 个场景的页数，检查 PDF 外部链接。PDF 单独保管，未加入自动更新清单。
+
 可在另一台有 Python 3.10 或更新版本的机器运行 `python3 tests/share.py 发布目录 已从其他渠道核对的合集摘要`。这个检查针对同时包含合集 ZIP、各独立安装包和外层校验清单的完整目录。它逐项比对目录与合集里的文件，拒绝丢失、额外或同名文件，不解压或运行成品。若只下载了一个安装包，请直接对照它的 SHA-256。
 
-`tests/release.py` 会校对跨端版本、图标、许可、应用资源和源码，试解压成品并检查是否误带本机信息。`distribute.py` 只在 `dist/share/` 不存在时创建新目录。需要再次运行时，先将原有目录移到别处。它生成逐文件清单、起始页、安装包、源代码和 `Heliu-1.4.0.zip`。合集内含逐文件清单，合集自身的 SHA-256 在外层另存。公开分发时，使用独立可信渠道核对发布者和摘要。
+`tests/release.py` 会校对跨端版本、图标、许可、应用资源和源码，试解压成品并检查是否误带本机信息。`distribute.py` 只在 `dist/share/` 不存在时创建新目录。需要再次运行时，先将原有目录移到别处。它生成逐文件清单、起始页、安装包、源代码和 `Heliu-2.0.0.zip`。合集内含逐文件清单，合集自身的 SHA-256 在外层另存。公开分发时，使用独立可信渠道核对发布者和摘要。
 
 ### 发布前的隐私检查
 
-从当前主分支构建时，`scripts/distribute.py` 在移交最终目录前执行 `tests/privacy.py`。遇到敏感文件、已知凭证格式、异常截图元数据、未清空的 CLI 会话、示例附件不一致等情况会停止打包。错误只报告检查类别。脚本只读本次提供的文件，不联网，不读取本机账号或密钥。v1.2.0 已发布的标签未收录这个后续检查工具，可用主分支的工具复查原始发布包。
+从本版源码构建时，`scripts/distribute.py` 在移交最终目录前执行 `tests/privacy.py`。遇到敏感文件、已知凭证格式、异常截图元数据、未清空的 CLI 会话、示例附件不一致等情况会停止打包。错误只报告检查类别。脚本只读本次提供的文件，不联网，不读取本机账号或密钥。v1.2.0 已发布的标签未收录这个后续检查工具，可用主分支的工具复查原始发布包。
 
-下载完整合集并解压后，可从主分支源码根目录运行下列命令。第一个参数指向包含 `START.html` 的目录。单独的手册演示包和官网目录都是可选的，官网目录应为同一次发布的静态文件。
+下载完整合集并解压后，可从对应版本的源码根目录运行下列命令。第一个参数指向包含 `START.html` 的目录。单独的手册演示包和官网目录都是可选的，官网目录应为同一次发布的静态文件。
 
 ```sh
 python3 -B tests/privacy.py /path/to/Heliu

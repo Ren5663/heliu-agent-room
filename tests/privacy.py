@@ -34,7 +34,7 @@ SUFFIXES = tuple("""
 # Keep signatures specific. Rules and failures must not embed credential values.
 RULES = {
     'private key': rb'-----BEGIN [A-Z0-9 ]{0,35}PRIVATE KEY(?: BLOCK)?-----',
-    'pairing / ticket': rb'HL1-[A-Za-z0-9_-]{88}|[#?&]ticket=[A-Za-z0-9_-]{22,}',
+    'pairing / ticket': rb'H[LD]1-[A-Za-z0-9_-]{88}|[#?&]ticket=[A-Za-z0-9_-]{22,}',
     'provider key': rb'(?:sk-(?:proj-|ant-)?|gh[pours]_|github_pat_|AIza|xox[baprs]-)[A-Za-z0-9_-]{30,}',
     'cloud / VPN': rb'(?:AKIA|ASIA)[A-Z0-9]{16}\b|tskey-[a-z]+-[a-zA-Z0-9_-]{14,}',
     'authorization': rb'(?i:bearer[ \t]+[a-z0-9_./+=~-]{20,}|ya29[.][a-z0-9_.-]{24,})',
@@ -215,7 +215,7 @@ def server(path):
                 'heliu/runtime/LICENSE', 'heliu/runtime/bin/node'}
     expected.update('heliu/dist/web/' + name for name in ('index.html', 'app.js', 'app.css', 'icon.svg'))
     expected.update('heliu/docs/' + x + '.md' for x in
-                    'Agents Assistant Build DesignNotes Install Models Operations Orca PLAN Security Verification'.split())
+                    'Agents Assistant Studio Build DesignNotes Install Models Operations Orca PLAN Security Verification'.split())
     with tarfile.open(path, 'r|gz') as tar:
         for member in tar:
             path_check(member.name)
@@ -337,7 +337,7 @@ def check(root, kit=None, site=None):
     verify_examples(source, preview)
     guide = small(local['Heliu-Guide.html'])
     require(b"default-src 'none'" in guide and b'<script' not in guide.lower(), 'manual active content')
-    expected = {'README.md', 'START.html', 'Heliu-Guide.html', 'heliu-preview.html',
+    expected = {'README.md', 'START.html', 'Heliu-Guide.html', 'Heliu-Studio.html', 'heliu-preview.html',
                 'example-output.zip', 'example-report.md', 'SHA256SUMS.txt'}
     for key, data in source.items():
         name = key.removeprefix('heliu/')
@@ -351,10 +351,16 @@ def check(root, kit=None, site=None):
         handoff ios-board ios-chat ios-files ios-history ios-readme leader member-add member-settings
         mobile-install model-setup night pair-phone phone-attention phone-model phone-team team-trial
         trial-phone w390 phone-sheet update-Android windows-files windows-finished windows-liveboard windows-new windows-settings'''.split())
+    studio = '''studio-mobile studio-drafts studio-recovery studio-decision studio-board studio-proof studio-receipts studio-aside studio-duplicates studio-original studio-memory studio-digest studio-accounts studio-routing studio-peer studio-publish studio-grant studio-goals studio-desktop studio-workflow studio-annotations studio-comparison-draft studio-comparison-full studio-comparison studio-project-edit studio-scoped studio-local studio-handover studio-thread'''.split()
+    expected.update(name + '.png' for name in studio)
     expected.update(name + '.png' for name in photos if name + '.png' in local)
     approved = {small(local[k]) for k in expected if k.endswith('.png')}
     approved.add(source['heliu/clients/art/128.png'])
     verify_illustrations(guide, approved)
+    tour = small(local['Heliu-Studio.html'])
+    require(b"connect-src 'none'" in tour and not re.search(rb'<(?:script|iframe|form|object|embed)\b', tour, re.I)
+            and tour.count(b'<section class="step"') == tour.count(b'<img ') == 21, 'tour active content or unexpected scene count')
+    verify_illustrations(tour, {small(local[key + '.png']) for key in studio})
     inspect_files({k: small(local[k]) for k in expected})
     print('Manual illustrations, demo attachments and PNG metadata checked.')
     expected.update(('Heliu-Source.zip', 'Heliu-iOS-Xcode.zip', 'Heliu-Android.apk'))
@@ -410,7 +416,7 @@ def check(root, kit=None, site=None):
         require(kit.is_file() and not kit.is_symlink(), 'invalid demo kit')
         items = read_zip(kit)
         require(set(items) == {'Heliu/' + n for n in (
-            'Heliu-Guide.html', 'heliu-preview.html', 'example-output.zip', 'example-report.md', 'README.txt'
+            'Heliu-Guide.html', 'Heliu-Studio.html', 'heliu-preview.html', 'example-output.zip', 'example-report.md', 'README.txt'
         )}, 'unexpected demo kit files')
         inspect_text(items.pop('Heliu/README.txt'))
         for name, data in items.items():

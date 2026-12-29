@@ -100,16 +100,28 @@ public final class AndroidCheck implements Network.Callback {
         try{book.select(first);throw new AssertionError();}catch(Exception expected){}
         check(book.selected().viewer);
         m.fail=false;
-        network=new Network(book);
+        final int[] draftOps={0};
+        network=new Network(book,null,(entry,input)->{
+            check(input.getString("action").equals("clear")||entry.id.equals(first));
+            draftOps[0]++;
+            return new JSONObject().put("text","[]");
+        });
         check(directory().getJSONArray("hosts").length()==2);
         check(!text.contains(v.getString("key1"))&&!text.contains(v.getString("key2")));
         String second=book.selected().id;
+        JSONObject readDraft=new JSONObject().put("action","read");
+        send("local/drafts",readDraft,403);
+        check(draftOps[0]==0);
         send("local/select",new JSONObject().put("id",first),200);
+        send("local/drafts",readDraft,409);
         send("rooms",new JSONObject(),409);
         send("assistant",new JSONObject().put("text","过期主机"),409);
         check(directory().getString("active").equals(first));
+        send("local/drafts",readDraft,200);
+        check(draftOps[0]==1&&new JSONObject(text).getString("text").equals("[]"));
         send("local/rename",new JSONObject().put("id",first).put("name","工作 Mac"),200);
         send("local/forget",new JSONObject().put("id",second),200);
+        check(draftOps[0]==2);
         check(new HostBook(m).selected().name.equals("工作 Mac"));
         for(String p:Arrays.asList("devices","link","local/share","local/cli","stop","../info","https://invalid","local/stop"))send(p,new JSONObject(),400);
         for(String path:Arrays.asList("assistant?after=-1","assistant?before=2&after=1","assistant?after=1234567890123456","assistant/other")){

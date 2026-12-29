@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import type { Execution } from './process.ts'
-import { execute, RunError, redact, tempDir } from './process.ts'
+import { execute, RunError, tempDir } from './process.ts'
 import type { Capability, Member, Provider, Role } from '../shared/types.ts'
 import {skillNames} from '../shared/types.ts'
 import {binaries as binary} from '../shared/types.ts'
@@ -15,19 +15,27 @@ function form(properties:Record<string,object>){
   return {type:'object',properties,required:Object.keys(properties),additionalProperties:false}
 }
 const choice=(...values:string[])=>({type:'string',enum:values})
-const card=form({id:string,title:string,brief:string,owner:string,category:choice(...Object.keys(skillNames)),reason:string,acceptance:string,paths:strings,deps:strings})
+const card=form({id:string,title:string,brief:string,owner:string,category:choice(...Object.keys(skillNames)),reason:string,acceptance:string,criteria:strings,paths:strings,deps:strings})
 const edit=form({path:string,op:choice('write','replace','delete'),find:string,content:string})
-export function schema(role:Role|'intake'):object {
+export function schema(role:Role|'intake'|'outline'):object {
   const base={message:string}
+  const proposal={memorySuggestion:string}
+  const decision={scope:choice('task','room'),recommendation:string}
   switch(role) {
+    case 'outline':{
+      const checklist={type:'array',items:form({body:string,method:choice('manual','test','review','boundary')})}
+      return form({title:string,checklist,nodes:{type:'array',items:form({title:string,goal:string,checklist,shared:strings,
+        inputs:{type:'array',items:form({from:string,paths:strings})}})}})
+    }
     case 'intake':return form({...base,action:choice('reply','clarify','dispatch','progress'),seats:choice('2','3','4','fixed'),title:string,space:string,
-      category:choice(...Object.keys(skillNames)),leader:string})
+      category:choice(...Object.keys(skillNames)),leader:string,criteria:{type:'array',items:form({body:string,method:choice('manual','test','review','boundary')})}})
     case 'draft':return form({...base,route:choice('single','team','inspect'),read:strings,tasks:{type:'array',items:card}})
-    case 'triage':return form({...base,action:choice('respond','apply','replan','block')})
-    case 'mediate':return form({...base,action:choice('continue','assign','block'),to:string})
+    case 'discuss':case 'report':return form({...base,...proposal})
+    case 'triage':return form({...base,...proposal,action:choice('respond','apply','replan','block')})
+    case 'mediate':return form({...base,...decision,action:choice('continue','assign','block'),to:string})
     case 'plan': return form({...base,tasks:{type:'array',items:card}})
-    case 'work': return form({...base,action:choice('submit','inspect','ask','handoff','block'),to:string,read:strings,edits:{type:'array',items:edit}})
-    case 'review': case 'audit':return form({...base,decision:choice('pass','revise','block','inspect'),read:strings})
+    case 'work': return form({...base,...decision,action:choice('submit','inspect','ask','handoff','block'),to:string,read:strings,edits:{type:'array',items:edit}})
+    case 'review': case 'audit':return form({...base,...proposal,...decision,decision:choice('pass','revise','block','inspect'),read:strings})
     default:return form(base)
   }
 }
@@ -39,21 +47,22 @@ export interface Output {
 export interface Invocation extends Execution {
   agent:Member
   prompt:string
-  kind:Role|'intake'
+  kind:Role|'intake'|'outline'
   session?:{dir:string;thread?:string}
   workspace?:string
 }
 function diagnosis(reason:string, code:number|null) {
-  const txt=redact(reason)
+  // Match against the private reason. Only fixed messages leave this function.
+  const txt=reason
   if(/\beffort\b|reasoning[_ -]level|reasoning[_ -]effort/i.test(txt)&&/invalid|unknown|support|conflict|--effort|available|adjustable/i.test(txt))return new RunError('模型或思考强度不兼容。请刷新目录并在群成员中调整后重试',false)
   if(/invalid model selection|not a valid model|invalid value.*--model/i.test(txt))return new RunError('模型标识不可用，请刷新目录后重新选择',false)
-  if(/not logged|sign[ -]?in|authentication|unauthoriz|login required|invalid_grant|401\b/i.test(txt)) return new RunError('CLI 登录或授权已失效，请在该服务账号下重新登录',false)
-  if(/quota|usage limit|resource.exhausted|rate.limit|429\b/i.test(txt))return new RunError('CLI 额度不足或请求受限，请等待恢复或切换成员引擎',false)
+  if(/not logged|sign[ -]?in|authentication|unauthoriz|login required|invalid_grant|401\b/i.test(txt)) return new RunError('CLI 登录或授权已失效，请在该服务账号下重新登录',false,'login')
+  if(/quota|usage limit|resource.exhausted|rate.limit|429\b/i.test(txt))return new RunError('CLI 额度不足或请求受限，请等待恢复或切换成员引擎',false,'quota')
   if(/unknown option|unexpected argument|unknown flag|flag provided but not defined/i.test(txt)) return new RunError('当前 CLI 不支持所需的命令行参数，请检查版本',false)
   if(/permission denied|access denied|untrusted workspace|not trusted/i.test(txt))return new RunError('CLI 拒绝访问，请核对登录和工作区权限',false)
   if(/model (?:not found|is not supported|is not available)|unsupported.model|invalid.model/i.test(txt))return new RunError('所选模型不可用，请修改成员的模型标识',false)
   if(/ECONN|network|timed out|connection|unavailable|stream disconnected|503\b/i.test(txt)) return new RunError('CLI 与模型服务连接失败，请检查网络或稍后重试')
-  return new RunError(`CLI 未返回成功回合（退出码 ${code??'未知'}）。${txt.split('\n').filter(x=>!x.startsWith('{')).at(-1)?.slice(0,260)??'请检查版本与授权'}`)
+  return new RunError(`CLI 未返回成功回合（退出码 ${code??'未知'}）。请在主机检查版本与授权`)
 }
 function parsed(s:unknown) {
   if(typeof s!=='string')return s

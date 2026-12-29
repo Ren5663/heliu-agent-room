@@ -35,9 +35,18 @@ final class Network {
     }
 
     interface Updates { JSONObject run(JSONObject input)throws Exception; }
+    interface Drafts { JSONObject run(HostBook.Entry host,JSONObject input)throws Exception; }
     private final Updates updates;
-    Network(HostBook source) {this(source,null);}
-    Network(HostBook source,Updates channel) { book=source;updates=channel; }
+    private final Drafts drafts;
+    Network(HostBook source) {this(source,null,null);}
+    Network(HostBook source,Updates channel) {this(source,channel,null);}
+    Network(HostBook source,Updates channel,Drafts locker) { book=source;updates=channel;drafts=locker; }
+    private void clearDrafts(HostBook.Entry previous){
+        if(previous!=null&&drafts!=null){
+            try{drafts.run(previous,new JSONObject().put("action","clear"));}
+            catch(Exception ignored){/* Revocation takes priority over cache cleanup. */}
+        }
+    }
     private void disconnectOthers(String keep){
         for(String id:open.keySet())if(!id.equals(keep)){
             HttpsURLConnection c=open.get(id);
@@ -118,6 +127,7 @@ final class Network {
             boolean post=!body.isEmpty();
             boolean admin=post&&path.matches("(?:local/(?:select|rename|forget)|session|logout)");
             boolean directory=!post&&path.equals("local/hosts");
+            boolean draft=post&&path.equals("local/drafts")&&drafts!=null&&body.length()<=5*1024*1024;
             if(updates!=null&&post&&path.equals("local/update")&&body.length()<=512&&key.matches("[a-f0-9]{32}")&&book.current(scope)){
                 try{
                     JSONObject response=updates.run(new JSONObject(body));
@@ -131,7 +141,7 @@ final class Network {
                 return;
             }
             if(path.length()>220||scope.length()>64||!key.matches("[a-f0-9]{32}")||
-                (admin&&body.length()>2048)||(!admin&&!directory&&!path.matches(post?Profile.POST:Profile.GET)))
+                (admin&&body.length()>2048)||(!admin&&!directory&&!draft&&!path.matches(post?Profile.POST:Profile.GET)))
                 throw new SecurityException();
             if(directory){cb.complete(id,200,new JSONObject(book.publicInfo()).put("updates",updates!=null).toString());return;}
             synchronized(this){
@@ -143,6 +153,17 @@ final class Network {
             }
             JSONObject input=admin?new JSONObject(body):null;
             HostBook.Entry selected=book.selected();
+            if(draft){
+                if(selected==null||selected.viewer||selected.expires<=System.currentTimeMillis()){
+                    cb.complete(id,403,"{}");return;
+                }
+                try{
+                    JSONObject value=drafts.run(selected,new JSONObject(body));
+                    if(!stopped&&book.current(scope)&&selected==book.selected())cb.complete(id,200,value.toString());
+                    else cb.complete(id,409,"{}");
+                }catch(Exception e){cb.complete(id,503,"{\"error\":\"无法保存或读取本机的加密草稿。\"}");}
+                return;
+            }
             if(path.equals("local/select")){
                 book.select(input.getString("id"));
                 disconnectOthers(id);
@@ -158,6 +179,7 @@ final class Network {
                 if(selected==null)throw new IllegalArgumentException();
                 if(!input.optBoolean("revoke",false)){
                     book.forget(selected);
+                clearDrafts(selected);
                     if(!book.current(scope))disconnectOthers(id);
                     cb.complete(id,200,"{}");return;
                 }
@@ -217,6 +239,7 @@ final class Network {
                     cb.complete(id,503,"{\"error\":\"Android 密钥库保存失败，请在主机上撤销刚创建的设备，再重新配对。\"}");
                     return;
                 }
+                clearDrafts(old);
                 retirement=old==null?null:old.peer;
                 disconnectOthers(id);
                 cb.complete(id,200,"{}");
@@ -224,6 +247,7 @@ final class Network {
                 cb.complete(id,status,status==429?"{\"error\":\"尝试次数过多，一分钟后再试。\"}":"{\"error\":\"配对码无效、过期或设备不匹配。\"}");
             }else if(status==401||path.equals("logout")&&status==200){
                 book.forget(selected);
+                clearDrafts(selected);
                 if(!book.current(scope))disconnectOthers(id);
                 cb.complete(id,path.equals("logout")?200:401,"{}");
             }else if(status==200&&path.contains("/download?type=")){

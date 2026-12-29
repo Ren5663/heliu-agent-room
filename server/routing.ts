@@ -1,0 +1,84 @@
+import {providerIds,providers} from '../shared/types.ts'
+import type {Provider,Info,Job,Room} from '../shared/types.ts'
+import {selectionError} from '../shared/models.ts'
+import type {Routing,Availability,Routes,RoutePlan} from '../shared/studio.ts'
+import {getLocal,setLocal} from './library.ts'
+import type {Store} from './store.ts'
+import {member,num,obj,str,insist} from './validate.ts'
+
+export function routeRules(s:Store):Routing{
+  return getLocal(s,'routes',{rev:0,cooldown:15,reserve:0,routes:Object.fromEntries(providerIds.map(p=>[p,{group:p,limit:6}])) as Routes})
+}
+export function saveRoutes(s:Store,data:Record<string,unknown>,cli:Info['cli']){
+  const previous=routeRules(s)
+  insist(previous.rev===data.rev,'调度策略已修改，请重新查看',409)
+  const routes={} as Routes
+  for(const p of providerIds){
+    const value=obj(obj(data.routes)[p])
+    const group=str(value.group,'共享额度组',32)
+    insist(/^[\p{L}\d_-]+$/u.test(group),'额度组使用汉字、字母、数字、下划线或短横线')
+    const rule:RoutePlan={group,limit:num(value.limit,1,6,'共享并发数')}
+    if(value.backup){
+      const {provider,model,effort}=member({...obj(value.backup),name:'备用',role:'临时接手'},0)
+      insist(provider!==p,'额度耗尽时请使用其他已授权的 CLI')
+      insist(cli[provider].signedIn,'备用 CLI 需要先登录')
+      const problem=selectionError({model,provider,effort},cli[provider])
+      insist(!problem,problem)
+      rule.backup={provider,model,effort}
+    }
+    routes[p]=rule
+  }
+  for(const rule of Object.values(routes)){
+    if(rule.backup)insist(routes[rule.backup.provider].group!==rule.group,'备用模型不能与主模型共用已经耗尽的额度组')
+    rule.limit=Math.min(...Object.values(routes).filter(p=>p.group===rule.group).map(p=>p.limit))
+  }
+  const changed=providerIds.some(p=>routes[p].backup&&JSON.stringify(routes[p].backup)!==JSON.stringify(previous.routes[p].backup))
+  insist(!changed||data.authorize===true,'启用备用模型前请明确允许资料发送到选定的备用 CLI')
+  const current:Routing={routes,reserve:num(data.reserve,0,8,'复核预留'),cooldown:num(data.cooldown,1,1440,'冷却分钟'),rev:previous.rev+1}
+  setLocal(s,'routes',current)
+  return current
+}
+export function unavailable(s:Store,now=Date.now()){
+  return getLocal<Availability[]>(s,'unavailable',[]).filter(v=>v.reason==='login'||v.until>now)
+}
+export function markUnavailable(s:Store,p:Provider,reason:'quota'|'login'){
+  const rules=routeRules(s),group=rules.routes[p].group
+  const until=reason==='login'?0:Date.now()+rules.cooldown*60000
+  const rows=unavailable(s).filter(v=>!(v.provider===p&&v.reason===reason))
+  setLocal(s,'unavailable',[...rows,{group,until,reason,provider:p}])
+}
+export function refreshLogins(s:Store,cli:Info['cli']){
+  const old=unavailable(s),fresh=old.filter(v=>v.reason!=='login'||!cli[v.provider].signedIn)
+  if(fresh.length!==old.length)s.atomic(()=>setLocal(s,'unavailable',fresh))
+}
+export function capacityFor(s:Store,running:(Provider|undefined)[],cli?:Info['cli']){
+  const rules=routeRules(s),down=unavailable(s)
+  const busy=(p:Provider)=>running.filter(x=>x&&rules.routes[x].group===rules.routes[p].group).length>=rules.routes[p].limit
+  const route=(p:Provider,allowBackup=true)=>{
+    const current=rules.routes[p]
+    const login=down.some(row=>row.provider===p&&row.reason==='login')
+    const until=Math.max(0,...down.filter(v=>v.reason==='quota'&&rules.routes[v.provider].group===current.group).map(v=>v.until))
+    const b=allowBackup&&current.backup
+    if(login)return {problem:providers[p]+' 授权已失效，请由主机本人登录并重新检测。'}
+    if(until&&b&&cli?.[b.provider].signedIn&&!selectionError(b,cli[b.provider])){
+      const other=rules.routes[b.provider].group
+      if(!down.some(v=>v.provider===b.provider||v.reason==='quota'&&rules.routes[v.provider].group===other)){
+        if(busy(b.provider))return {until:Math.min(until,Date.now()+30000)}
+        return {backup:b}
+      }
+    }
+    if(until)return {until,cooling:true}
+    if(busy(p))return {until:Date.now()+30000}
+    return {}
+  }
+  // Collect only real quota deadlines. Short probes for a parallel slot
+  // are not evidence of throttling or a provider reset time.
+  const cooldowns=new Set<number>()
+  const wait=(r:Room,job:Job)=>{
+    if(job.actor==='system'||r.engine!=='live')return 0
+    const result=route(r.team.find(m=>m.id===job.actor)!.provider)
+    if(result.until&&result.cooling)cooldowns.add(result.until)
+    return result.until??0
+  }
+  return {route,wait,cooldowns,reserve:rules.reserve}
+}

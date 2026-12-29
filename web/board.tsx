@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronRight, Circle, CircleCheck, CircleDashed, Clock3, Columns3, Eye, GitBranch, Info as InfoIcon, List, LoaderCircle, MessageSquareText, Paperclip, RefreshCcw, ShieldCheck, Timer, TriangleAlert } from 'lucide-react'
 import { gateTitles, checkNames, leaderOf, membersByRole, skillNames, isTerminal, nameOf, phases, roles, unresolved, waitingForPeer } from '../shared/types.ts'
 import type { Room, Card, Change } from '../shared/types.ts'
+import {incomplete} from '../shared/journal.ts'
 import { forecast } from '../shared/progress.ts'
 import {requestLabel,effortLabel} from '../shared/models.ts'
 import { remainingTurns } from '../shared/routing.ts'
@@ -22,24 +23,25 @@ function StageLine({r}:{r:Room}) {
 export function Overview({r,goal,clockSkew=0}:{r:Room;goal:()=>void;clockSkew?:number}){
   const now=useTime(3500)+clockSkew
   const est=forecast(r,now)
+  const pending=r.status==='finished'&&incomplete(r)
   const delivered=r.phase==='done'||isTerminal(r)
   const elapsed=waitText(((delivered?r.finishedAt??r.updatedAt:now)-(r.cycleStartedAt??r.createdAt))/1000)
   const retry=Object.values(r.failures).filter(f=>f.retryAt>now).sort((a,b)=>a.retryAt-b.retryAt)[0]
   const notes=r.inbox?.filter(n=>n.state==='queued').length??0
   const remaining=remainingTurns(r),budget=r.options.maxTurns-r.turns
   return <section className="overview">
-    <div className="headline"><Pill status={r.status}/>{r.engine==='demo'&&<span className="demo-tag">模拟演示</span>}<h1 onClick={goal} title={r.title}>{r.title}</h1></div>
+    <div className="headline">{pending?<span className="pill waiting">待验证 {pending} 项</span>:<Pill status={r.status}/>} {r.engine==='demo'&&<span className="demo-tag">模拟演示</span>}<h1 onClick={goal} title={r.title}>{r.title}</h1></div>
     <button className="goal-line" onClick={goal}><span>{short(r.goal,108)}</span><ChevronRight size={15}/></button>
     <section className="progressbox">
       <div className="prog-top">
         <div className="progress-number"><span className="progressval">{est.percent}<small>%</small></span>
-        <div className="proghint"><strong>{r.assistant?.audit&&r.phase==='audit'?'Leader 汇报':phases[r.phase]}</strong><span>{est.done} / {est.total||'—'} 项完成</span></div></div>
+        <div className="proghint"><strong>{pending?'实施已完成':r.assistant?.audit&&r.phase==='audit'?'Leader 汇报':phases[r.phase]}</strong><span>{est.done} / {est.total||'—'} 项完成</span></div></div>
         <button type="button" className="estimate" title={est.basis} onClick={goal}>
           <span>{delivered?<Clock3 size={14}/>:<Timer size={14}/>}{delivered?'总耗时':'预计剩余'}<InfoIcon size={12}/></span>
           <b>{delivered?elapsed:est.left}</b>
         </button>
       </div>
-      <div className="bar" role="progressbar" aria-label="总体进度" aria-valuenow={est.percent} aria-valuetext={est.percent+'%'} aria-valuemin={0} aria-valuemax={100}><i style={{width:est.percent+'%'}}/></div>
+      <div className="bar" role="progressbar" aria-label={pending?'实施进度':'总体进度'} aria-valuenow={est.percent} aria-valuetext={est.percent+'%'} aria-valuemin={0} aria-valuemax={100}><i style={{width:est.percent+'%'}}/></div>
       <StageLine r={r}/>
     </section>
     {r.engine==='live'&&remaining>budget&&r.gate?.type!=='budget'&&<p className="budget-alert"><TriangleAlert size={15}/>当前计划至少还需 {remaining} 个新回合，剩余 {Math.max(0,budget)} 轮。用尽时会暂停等你确认。</p>}
@@ -126,8 +128,8 @@ export function Board({r,open,files,goal}:{r:Room;open:(id:string)=>void;files:(
         <CardStatus r={r} c={c}/><small>{c.deps.length?'依赖 '+c.deps.join('、'):'可独立执行'}</small></button>)}</div>
     </div>)}</div>}
     {check&&<button className={'checkstrip '+(!check.passed?'fail':'')} onClick={files}>
-      {check.passed?<ShieldCheck size={22}/>:<TriangleAlert size={20}/>}<div><b>{check.name} {check.passed?'验收通过':'未通过'}{check.tests>0?' · '+check.tests+' 项测试通过':''}</b>
-      <small>文件版本 {check.revision}{!check.tests?' · 未通过程序测试验证':''}</small></div>
+      {check.passed?<ShieldCheck size={22}/>:<TriangleAlert size={20}/>}<div><b>{check.name} {check.passed?check.tests?'通过':'已通过':'未通过'}{check.tests>0?' · '+check.tests+' 项测试通过':''}</b>
+      <small>文件版本 {check.revision}{!check.tests?' · 未执行程序测试':''}</small></div>
       <div className="grow"/><span>{r.status==='finished'?'查看交付物':'验收日志'}</span><ArrowUpRight size={16}/>
     </button>}
   </div>
