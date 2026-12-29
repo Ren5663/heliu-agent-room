@@ -8,9 +8,9 @@
 <title>合流 · 自托管使用手册</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:light;--ink:#16342d;--muted:#506b61;--accent:#07644e;--rule:#d8e4df;--mint:#ebf5ef}
+:root{color-scheme:light;--ink:#283238;--muted:#515f67;--accent:#496274;--rule:#d6d6d0;--mint:#edf1f3}
 html{scroll-padding-top:22px}
-body{margin:0;background:#f7faf7;color:var(--ink);font:16px/1.9 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+body{margin:0;background:#f5f3ef;color:var(--ink);font:16px/1.9 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
 header,main,footer{width:min(1220px,94%);margin:auto}
 header,.lockup,footer,.back{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header,footer{padding:22px 0;color:var(--muted);font-size:14px}
@@ -20,20 +20,20 @@ header img{width:36px;height:36px}
 .lockup span{font-size:17px}
 main{display:grid;grid-template-columns:215px minmax(0,1fr);gap:36px;padding:28px 0}
 nav{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto}
-a{color:var(--accent);text-decoration-color:#94b5a8;text-underline-offset:3px}
-a:hover{color:#03291b;text-decoration-color:currentColor}
-:focus-visible{outline:3px solid #00795b;outline-offset:2px}
+a{color:var(--accent);text-decoration-color:#8ba0ad;text-underline-offset:3px}
+a:hover{color:#283238;text-decoration-color:currentColor}
+:focus-visible{outline:3px solid #496274;outline-offset:2px}
 .nav-title,.index{font-size:13px;font-weight:630;letter-spacing:.13em;color:var(--accent)}
 .nav-title{margin:0 0 10px 10px}
 nav a{display:flex;align-items:center;gap:14px;font-size:15px;padding:6px 10px;text-decoration:none;border-radius:9px}
-nav a:hover,nav a:focus-visible,.outline a:hover{background:#daeee2}
-nav a span{color:#53796b;font:13px ui-monospace,monospace}
+nav a:hover,nav a:focus-visible,.outline a:hover{background:#d8e5eb}
+nav a span{color:#49665a;font:13px ui-monospace,monospace}
 nav p{color:var(--muted);font-size:13px;line-height:1.7;border-top:1px solid var(--rule);padding:14px 8px;margin-top:15px}
 article,.intro{padding:40px clamp(20px,4.1vw,60px);border-radius:20px;border:1px solid var(--rule);background:#fff;margin-bottom:28px}
-.intro{background:var(--ink);color:#f7fff9;padding-top:30px;padding-bottom:30px}
+.intro{background:var(--ink);color:#fdfcf9;padding-top:30px;padding-bottom:30px}
 .intro strong{font-size:clamp(20px,2.1vw,28px);line-height:1.33}
-.intro p{color:#d6ebe0;font-size:15px;margin:8px 0 12px}
-.intro a{display:inline-block;background:#e7f6e8;color:var(--ink);font-weight:600;font-size:14px;margin:4px 12px 0 0;border-radius:8px;padding:5px 15px;text-decoration:none}
+.intro p{color:#d8e5eb;font-size:15px;margin:8px 0 12px}
+.intro a{display:inline-block;background:#d8e5eb;color:var(--ink);font-weight:600;font-size:14px;margin:4px 12px 0 0;border-radius:8px;padding:5px 15px;text-decoration:none}
 .intro a:hover{background:white}
 h1,h2,h3,h4{line-height:1.4;text-wrap:pretty}
 h1{font-size:clamp(25px,2.4vw,36px);margin:8px 0 18px;letter-spacing:-.025em}
@@ -43,7 +43,7 @@ p{margin:12px 0}
 li{margin:8px 0}
 ul,ol{padding-left:1.6em}
 li::marker{color:var(--accent);font-weight:650}
-.outline{display:flex;flex-wrap:wrap;gap:5px 14px;border-left:3px solid #84bca3;padding:3px 0 3px 15px;margin:0 0 22px}
+.outline{display:flex;flex-wrap:wrap;gap:5px 14px;border-left:3px solid #8ba0ad;padding:3px 0 3px 15px;margin:0 0 22px}
 .outline a{font-size:14px;text-decoration:none}
 .external{margin-left:3px;font-size:.8em}
 .back{justify-content:end;font-size:14px;margin:26px 0 0;text-decoration:none}
@@ -53,8 +53,8 @@ th,td{border-bottom:1px solid var(--rule);padding:11px 14px;vertical-align:top;m
 thead th{background:var(--mint)}
 tr:last-child td{border-bottom:0}
 pre,code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
-code{font-size:.92em;background:#ebf2ee;border-radius:5px;padding:.14em .25em}
-pre{margin:18px 0;padding:17px 20px;overflow:auto;background:#162f2a;color:#edfff5;line-height:1.6;border-radius:12px;tab-size:2}
+code{font-size:.92em;background:#edf1f3;border-radius:5px;padding:.14em .25em}
+pre{margin:18px 0;padding:17px 20px;overflow:auto;background:#283238;color:#fdfcf9;line-height:1.6;border-radius:12px;tab-size:2}
 pre code{padding:0;background:none;white-space:pre;overflow-wrap:normal}
 blockquote{margin:16px 0;padding:6px 18px;background:var(--mint);border-left:3px solid var(--accent)}
 figure{margin:24px 0}
@@ -104,7 +104,7 @@ footer{border-top:1px solid var(--rule)}
 </style>
 </head>
 <body id="top">
-<header><div class="lockup"><img loading="lazy" decoding="async" src="assets/guide-ff08709098e68074c7e811de7c932350f047fb2c31c92d166e485b870bf43cbb.png" width="128" height="128" alt=""><b>合流</b><span>自托管使用手册</span></div><span>v2.0.0</span></header>
+<header><div class="lockup"><img loading="lazy" decoding="async" src="assets/guide-467f4f4bce8e57ee92bf7776fd500b1a2fdd008058e7b9d98a6b1b1bfeebc56a.png" width="128" height="128" alt=""><b>合流</b><span>自托管使用手册</span></div><span>v2.1.0</span></header>
 <main>
 <nav aria-label="章节导航"><div class="nav-title">目录</div><div class="menu"><a href="#readme"><span>01</span>先选一种用法</a>
 <a href="#assistant"><span>02</span>把需求交给主 Bot</a>
@@ -124,15 +124,18 @@ footer{border-top:1px solid var(--rule)}
 <div class="intro"><strong>从选主机到发出第一个任务</strong>
 <p>电脑可以独立运行。手机连到自己的电脑或 VPS。配对时先核对证书指纹，再选择授权。图示来自隔离测试和示例回放，型号与账号状态以自己的主机为准。</p>
 <a href="#install-1">从电脑开始</a><a href="#install-3">部署 VPS</a><a href="#agents">只装了图形应用</a><a href="#operations-5">升级旧版本</a></div>
-<article id="readme"><div class="index">第 01 章　/　先选一种用法</div><h1 id="readme-0">合流 · Agent Room 2.0</h1><div class="outline"><a href="#readme-1">选一种用法</a><a href="#readme-2">使用前须知</a><a href="#readme-3">交付规则</a><a href="#readme-4">工作边界</a><a href="#readme-5">从源码启动</a><a href="#readme-6">继续阅读</a></div>
+<article id="readme"><div class="index">第 01 章　/　先选一种用法</div><h1 id="readme-0">合流 · Agent Room 2.1</h1><div class="outline"><a href="#readme-1">选一种用法</a><a href="#readme-2">使用前须知</a><a href="#readme-3">交付规则</a><a href="#readme-4">工作边界</a><a href="#readme-5">从源码启动</a><a href="#readme-6">继续阅读</a></div>
 <p><a href="https://ren5663.github.io/heliu-agent-room/" target="_blank" rel="noopener noreferrer">项目官网<span class="external" aria-hidden="true">↗</span></a> · <a href="https://github.com/Ren5663/heliu-agent-room/releases/latest" target="_blank" rel="noopener noreferrer">下载客户端与服务端<span class="external" aria-hidden="true">↗</span></a> · <a href="https://ren5663.github.io/heliu-agent-room/demo.html" target="_blank" rel="noopener noreferrer">在线演示<span class="external" aria-hidden="true">↗</span></a> · <a href="https://ren5663.github.io/heliu-agent-room/guide.html" target="_blank" rel="noopener noreferrer">图文手册<span class="external" aria-hidden="true">↗</span></a> · <a href="https://github.com/Ren5663/heliu-agent-room/issues" target="_blank" rel="noopener noreferrer">报告问题<span class="external" aria-hidden="true">↗</span></a></p>
 <p>把需求发给主 Bot。它会建立工作空间、准备目录、组建协作室并指定 Leader。Leader 决定如何分工，负责协调和最终汇报。你在同一条对话里看进度、补要求、收文件。只有一种 CLI 也能用，例如让三个 Codex 会话分工合作。</p>
 <p><strong><a href="https://ren5663.github.io/heliu-agent-room/demo.html#assistant" target="_blank" rel="noopener noreferrer">体验主 Bot<span class="external" aria-hidden="true">↗</span></a></strong>　跟着旅行清单示例走一遍派工、分工和交付，点进群聊和文件查看详情。这是固定脚本回放，不消耗模型额度。详见<a href="#assistant">主 Bot 使用指南</a>。</p>
 <p>合流是独立的个人协作系统。每个安装者自己持有主机、模型账号、数据和设备授权。没有公共中转服务器、预设连接地址、默认密码或 Orca 依赖。发布包不包含任何人的 CLI 或配对凭据。</p>
 <p><strong>更多演示</strong>　打开<a href="https://ren5663.github.io/heliu-agent-room/demo.html#team" target="_blank" rel="noopener noreferrer">团队试配<span class="external" aria-hidden="true">↗</span></a>，更换模型和思考强度，预演一张任务卡的流转。也可以<a href="https://ren5663.github.io/heliu-agent-room/demo.html" target="_blank" rel="noopener noreferrer">回看四个示例<span class="external" aria-hidden="true">↗</span></a>，直接查看聊天、文件和验收结果。演示不需要账号，也不会连接你的主机。</p>
-<p><strong>v2.0.0 测试版</strong>　手机和桌面从主 Bot 对话开始，打开<a href="#studio">工作台</a>查看待决定事项、证据、跨群搜索、常用流程和多组方案。主 Bot 先提拆分或对比草案，确认后按批准的资料范围启动。使用工作台需主机和客户端都升级到 2.0。旧主机保留原有界面能力。只读设备和项目受限设备从协作室进入。手机底部弹窗最高占屏幕的四分之三。在标题栏下滑即可关闭，长列表先滚回顶部，再下拉。填写任务时误滑可以继续编辑。</p>
-<p><strong>第一次升级</strong>　此测试版请从本地交付包安装。官网、演示和 <a href="https://github.com/Ren5663/heliu-agent-room/releases/latest" target="_blank" rel="noopener noreferrer">GitHub 发布页<span class="external" aria-hidden="true">↗</span></a> 展示已公开的版本。以后可从「主机与设备 → 版本与更新」检查新版本，也可以跳过或延后提醒。Android 和桌面端会先验证下载，iOS 提供重签所需的 Xcode 工程。Linux 可执行 <code>./room updates</code>。详见<a href="#operations">升级与迁移</a>。</p>
-<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-99f14b773ec30dbf7466321ef7f064cf9d25aafdd4aa0ae260c7a9ad8d4dea08.png" width="1440" height="900" alt="工作台把看板、群聊和文件放在同一间协作室，图中为离线回放。"><figcaption>工作台把看板、群聊和文件放在同一间协作室，图中为离线回放。</figcaption></figure></div><h2 id="readme-1">选一种用法</h2>
+<p><strong>v2.1.0 测试版</strong>　各端使用莫兰迪浅色和深色主题。手机顶部的工作台支持按功能搜索。群聊中点击搜索会暂时取消分类限制，退出后恢复。只要还有一个步骤需要你答复，就能从「等我处理」找到它，即使其他成员正在工作。发送中断时可先核对回执，减少重复派工。</p>
+<p>手机和桌面从主 Bot 对话开始，打开<a href="#studio">工作台</a>查看待决定事项、证据、跨群搜索、常用流程和多组方案。主 Bot 先提拆分或对比草案，确认后按批准的资料范围启动。工作台需要 2.0 及以上的主机和客户端。建议两端都升级到 2.1，以使用本次修复。旧主机保留原有界面能力。只读设备和项目受限设备从协作室进入。手机底部弹窗最高占屏幕的四分之三。在标题栏下滑即可关闭，长列表先滚回顶部，再下拉。填写任务时误滑可以继续编辑。</p>
+<p><strong>安装与升级</strong>　从 <a href="https://github.com/Ren5663/heliu-agent-room/releases/tag/v2.1.0" target="_blank" rel="noopener noreferrer">v2.1.0 发布页<span class="external" aria-hidden="true">↗</span></a> 选择设备和架构。使用 1.3、1.4 或 2.0 时，打开「主机与设备 → 版本与更新」检查新版。1.2 及更早版本请手动安装。Linux 管理员可执行 <code>./room updates</code> 检查更新，先备份再单独升级主机。详见<a href="#operations">升级与迁移</a>。</p>
+<p>Android 沿用原签名。Windows 暂无发布者签名，macOS 采用临时签名且未公证。iPhone 和 iPad 请在 Mac 上自行签名构建 Xcode 工程。请核对下载来源和<a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.1.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">文件校验清单<span class="external" aria-hidden="true">↗</span></a>，保留系统安全设置。</p>
+<p><a href="https://ren5663.github.io/heliu-agent-room/guide.html#studio" target="_blank" rel="noopener noreferrer">工作台 21 项功能<span class="external" aria-hidden="true">↗</span></a> · <a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.1.0/Heliu-Studio.pdf" target="_blank" rel="noopener noreferrer">图解 PDF<span class="external" aria-hidden="true">↗</span></a> · <a href="https://github.com/Ren5663/heliu-agent-room/releases/download/v2.1.0/Heliu-Guide-and-Demo.zip" target="_blank" rel="noopener noreferrer">离线手册和演示<span class="external" aria-hidden="true">↗</span></a> · <a href="#verification">测试范围</a></p>
+<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-eae148c8086f54ff81f3eb3351734afff7de0a925e9cf37268ba0f831ec21c48.png" width="1440" height="900" alt="工作台把看板、群聊和文件放在同一间协作室，图中为离线回放。"><figcaption>工作台把看板、群聊和文件放在同一间协作室，图中为离线回放。</figcaption></figure></div><h2 id="readme-1">选一种用法</h2>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
 <thead>
 <tr>
@@ -188,6 +191,7 @@ cd heliu
 <p>需要在 VPS 注销后继续运行时，可用 <code>./room service-file --tailscale</code> 预览<a href="#operations">用户级服务配置和运维步骤</a>。</p>
 <p>默认只监听回环地址。显式启用共享时才绑定本机 Tailscale IPv4。不需要开放公网入口、安装系统根证书、更改代理或其他软件配置。不同主机各自保管协作数据。切换连接不会迁走任务。设备丢失时在原主机撤销授权。</p>
 <h2 id="readme-2">使用前须知</h2>
+<p><strong>账号与费用</strong>　仅授权自己的受信任设备。合流通过主机上的官方 CLI 分派任务，不提供通用模型代理。使用 Codex 或 Antigravity 前请核对账号授权与可用额度。2.1 对 Claude Code 要求 API 或受支持的云服务授权。Console API 费用单独结算，个人订阅登录会被排除。详见<a href="#agents-1">账号使用边界</a>。</p>
 <ul>
 <li>Windows 包未做发布者代码签名。macOS 包有本地临时签名，未做 Apple Developer ID 签名和公证，系统安全策略可能阻止启动。请核对来源，保留系统安全设置，必要时使用<a href="#build">源码构建</a>。iOS 包需要使用自己的 Apple 开发团队，不包含可通用安装的 IPA。</li>
 <li>Linux 可以在隔离区运行受支持的程序测试。Windows 和 Mac 的本机服务采用文件静态检查和独立复核。连接 VPS 时，验收能力取决于 VPS。</li>
@@ -271,9 +275,9 @@ npm run build
 <p>仓库供下载、编译和个人自建使用。第三方组件的许可说明见各发布包内的 <code>NOTICE.txt</code>、Node.js <code>runtime/LICENSE</code> 和 Electron 随附的许可文件。模型、Tailscale、SDK 和操作系统均需分别取得与使用。</p>
 <a class="back" href="#top">↑ 回到目录</a></article>
 <article id="assistant"><div class="index">第 02 章　/　把需求交给主 Bot</div><h1 id="assistant-0">把需求交给主 Bot</h1><div class="outline"><a href="#assistant-1">发出第一条需求</a><a href="#assistant-2">用同一个 CLI 开几个会话</a><a href="#assistant-3">跟进、确认和验收</a><a href="#assistant-4">工作空间和文件</a><a href="#assistant-5">异常与额度</a><a href="#assistant-6">在终端使用</a></div>
-<p>在合流 2.0 的完整控制设备上，连接主机后首先看到主 Bot。涉及多个工作空间或方案比较时，先看<a href="#studio">工作台指南</a>。第一次使用可以点「看协作演示」。演示用固定脚本跑完一次派工、返工、验收和汇报，不调用模型。安装包里也有<a href="https://ren5663.github.io/heliu-agent-room/demo.html#assistant" target="_blank" rel="noopener noreferrer">三个 Codex 会话的模拟回放<span class="external" aria-hidden="true">↗</span></a>，可以在 START.html 中离线打开。</p>
+<p>在合流 2.1 的完整控制设备上，连接主机后首先看到主 Bot。涉及多个工作空间或方案比较时，先看<a href="#studio">工作台指南</a>。第一次使用可以点「填入示例」。已接入 Agent 且使用自动组队时，还可以点「组队示例」试写一个同引擎多会话的任务。两个示例都只填入输入框，检查并修改后再发送。也可以点「看演示」。演示用固定脚本跑完一次派工、返工、验收和汇报，不调用模型。安装包里也有<a href="https://ren5663.github.io/heliu-agent-room/demo.html#assistant" target="_blank" rel="noopener noreferrer">三个 Codex 会话的模拟回放<span class="external" aria-hidden="true">↗</span></a>，可以在 START.html 中离线打开。</p>
 <p>如果直接看到旧协作室，请检查主机和客户端是否都已升级，并确认设备拥有控制权限。只读设备可以查看协作室和交付文件，但看不到个人对话。</p>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-fefc644a5493fd13c025bd7636889e82f9720ed5609c9d61025bad95a8981412.png" width="390" height="844" alt="只需描述目标。点击下方的团队名称可调整分工偏好。"><figcaption>只需描述目标。点击下方的团队名称可调整分工偏好。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-e4d92ac4e11894b1da2bebfaacff39710ab910075ef44741bf34700929d8f167.png" width="390" height="844" alt="同一引擎可创建多个独立会话。此处为三个 Codex 会话的模拟案例。"><figcaption>同一引擎可创建多个独立会话。此处为三个 Codex 会话的模拟案例。</figcaption></figure></div><h2 id="assistant-1">发出第一条需求</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-fd42fb59953be260c64481c7333b46f5e0b14231176fe87db26a677733ba1e50.png" width="390" height="844" alt="只需描述目标。点击下方的团队名称可调整分工偏好。"><figcaption>只需描述目标。点击下方的团队名称可调整分工偏好。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-0400675f3a3efbd809dec2ed00ba78d2dbc1966bb232238ff2a56edfea2a5ef2.png" width="390" height="844" alt="同一引擎可创建多个独立会话。此处为三个 Codex 会话的模拟案例。"><figcaption>同一引擎可创建多个独立会话。此处为三个 Codex 会话的模拟案例。</figcaption></figure></div><h2 id="assistant-1">发出第一条需求</h2>
 <p>在输入框写下目标、输出形式和验收要求。例如可以直接发送下面这条消息。</p>
 <blockquote>
 <p>请用三个 Codex 会话整理一份旅行清单，附上可复用的行前检查表。分别交付两份 Markdown 文件。出行日期未定，不要替我预订。</p>
@@ -284,7 +288,7 @@ npm run build
 <li>在主 Bot 里点进度条目打开看板。想看细节，点「群聊」。手机上用左上角的返回箭头回到主 Bot。对话里发送「查看进度」可汇总最近的工作，不创建新任务。</li>
 <li>电脑按 Enter 发送，Shift + Enter 换行。触屏设备用发送按钮。未发送的文字和附件默认保留在当前窗口。如需恢复，请在「工作台 → 通知与草稿」开启本机加密保存。切换主机不会转移草稿，详情见<a href="#studio">工作台指南</a>。</li>
 </ul>
-<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-82d1a86fd0db0314715a4cf56fae2d231b4de18e40169c047a9647d034e4a2fb.png" width="1440" height="960" alt="离线示例中，三个 Codex 会话完成两项工作。主 Bot 收回报告，给出看板、文件和群聊入口。"><figcaption>离线示例中，三个 Codex 会话完成两项工作。主 Bot 收回报告，给出看板、文件和群聊入口。</figcaption></figure></div><h2 id="assistant-2">用同一个 CLI 开几个会话</h2>
+<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-4082068e9863f48e5bad8afed220d553458882ed5ddc097182e82b358a29f219.png" width="1440" height="960" alt="离线示例中，三个 Codex 会话完成两项工作。主 Bot 收回报告，给出看板、文件和群聊入口。"><figcaption>离线示例中，三个 Codex 会话完成两项工作。主 Bot 收回报告，给出看板、文件和群聊入口。</figcaption></figure></div><h2 id="assistant-2">用同一个 CLI 开几个会话</h2>
 <p>点输入框内的「自动组队」或当前团队名称。可以只选一个引擎，然后设为 2 至 6 个独立会话。每个会话都有自己的成员编号、分工和上下文。多个会话仍然可能使用同一模型账号，共享该账号的额度与限速。</p>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
 <thead>
@@ -315,7 +319,7 @@ npm run build
 </tr>
 </tbody></table>
 </div><p>自动选择 Leader 时先看工作类型和成员的擅长或不接手项。复杂开发和架构任务优先考虑有对应能力的 Codex。明确指定的 Leader 优先。成员设置决定谁可以接哪些任务。新会话在第一次需要它发言或工作时才启动。例如选择了三个 Codex 会话，小任务只需一人实施、一人复核时，第三人会待命，避免额外消耗额度。</p>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-86bc214a46800c9811f3295be9f687ce4e7fb6ea158a6bf5fad9c691c29e5e17.png" width="390" height="844" alt="如选择先确认计划，在主 Bot 的消息下点「查看分工」。"><figcaption>如选择先确认计划，在主 Bot 的消息下点「查看分工」。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-9e6dae38f25effe36e919aaf00bcb30036d42267187efd57ab8c5c9cb5148569.png" width="390" height="844" alt="核对每项工作的责任人、复核者和验收标准。"><figcaption>核对每项工作的责任人、复核者和验收标准。</figcaption></figure></div><h2 id="assistant-3">跟进、确认和验收</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-052511477d2f42bc09a7df06559d8a52e9207ebb34b1dd55af5c56a6c395ec0f.png" width="390" height="844" alt="如选择先确认计划，在主 Bot 的消息下点「查看分工」。"><figcaption>如选择先确认计划，在主 Bot 的消息下点「查看分工」。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-9bdb1f32165bd0381a80453335bbe561323282226ae86325dc781c5eeb10b219.png" width="390" height="844" alt="核对每项工作的责任人、复核者和验收标准。"><figcaption>核对每项工作的责任人、复核者和验收标准。</figcaption></figure></div><h2 id="assistant-3">跟进、确认和验收</h2>
 <ol>
 <li>想先审核分工，派工前打开「分工完成后等我确认」。主 Bot 收到计划后点「查看分工」，核对责任人、复核人和验收标准，再点「确认并执行」。其他设备已更改计划时需重看。</li>
 <li>追加要求前，在相应回复下点「跟进」，核对输入框上方的协作室名称。选择补充需求、建议或提问。Leader 可以采纳、说明暂不采纳的理由、重新安排工作或请你澄清。需要你决定时点「答复」。预算和异常恢复在看板上处理。</li>
@@ -323,7 +327,7 @@ npm run build
 <li>验收后，Leader 向主 Bot 汇报。主 Bot 把汇报与本期文件变更数、检查结果合并为一条交付消息。只有静态检查时会明确标出没有运行程序测试。点「查看交付物」查看、复制或下载。历史期次从协作室的记录进入。</li>
 <li>交付后可继续提问。需要修改成果时选「下一期任务」。已有后续队列时请先在看板核对顺序。直接在空白输入框发送一条新需求，默认与原任务分开。</li>
 </ol>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-1822e5a0ab089a5b3016087df78d7e61338e009d3b6c890c7eeef8f230064926.png" width="390" height="844" alt="进行中的任务会显示成员活动和估算。此处使用模拟回复。"><figcaption>进行中的任务会显示成员活动和估算。此处使用模拟回复。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-d9a8c82a06bbb1eeb09459335089bb9e5f47699299ba3543f14d117099c2a980.png" width="390" height="844" alt="在交付消息下查看文件，或点「跟进」发起下一期。"><figcaption>在交付消息下查看文件，或点「跟进」发起下一期。</figcaption></figure></div><h2 id="assistant-4">工作空间和文件</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-24ad418a49e3066a155a14888291165dca397158cf5bfd1a36715b0b8e164fc9.png" width="390" height="844" alt="进行中的任务会显示成员活动和估算。此处使用模拟回复。"><figcaption>进行中的任务会显示成员活动和估算。此处使用模拟回复。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-a4821d47b489462f88ea875f2b1a7ed15e9414d28497314e33a3a8cc6ced762a.png" width="390" height="844" alt="在交付消息下查看文件，或点「跟进」发起下一期。"><figcaption>在交付消息下查看文件，或点「跟进」发起下一期。</figcaption></figure></div><h2 id="assistant-4">工作空间和文件</h2>
 <p>主 Bot 默认按任务建立新空间。可在协作设置里命名新空间，或选择已有空间。打开侧栏搜索即可按空间筛选。选择原空间便于分类，每个新协作室单独保存文件和会话。要复制已有成果，进入原协作室的「更多操作 → 沿用文件另开一群」。</p>
 <p>在看板上打开目标可查看空间名称、相对目录和本期交付副本。服务端只用自行生成的编号组织目录。用户输入的项目名和模型返回的标题不会变成主机路径。</p>
 <pre><code class="language-text">合流数据目录/
@@ -351,10 +355,13 @@ npm run build
 </code></pre>
 <p><code>./room ask</code> 返回接待请求编号。派工后的协作室编号见 <code>./room ls</code>。用 <code>./room inbox --json</code> 读取结构化结果。直接追问可加 <code>--reply-to 消息编号</code>。给特定团队补需求可加 <code>--room 协作室编号 --kind update</code>。主 Bot 尚未派工的请求，可执行 <code>./room intake retry 请求编号</code> 或 <code>./room intake cancel 请求编号</code>。</p>
 <a class="back" href="#top">↑ 回到目录</a></article>
-<article id="studio"><div class="index">第 03 章　/　用工作台跟进协作</div><h1 id="studio-0">合流 2.0 工作台</h1><div class="outline"><a href="#studio-1">一次交办和一次验收</a><a href="#studio-2">离开后回看与补充要求</a><a href="#studio-3">调度和上下文</a><a href="#studio-4">常用流程与总目标</a><a href="#studio-5">设备、登录和比较方案</a><a href="#studio-6">跨主机与发布</a><a href="#studio-7">数据和升级</a></div>
-<p>把日常任务发给主 Bot。需要查看多组工作、核对成果或调整权限时再打开工作台。手机点主 Bot 顶栏的窗口图标，桌面点左侧「工作台」。在单个协作室的看板上也可以进入。工作台需要 2.0 主机和客户端。旧主机可继续使用原有功能。纯查看和项目受限设备没有个人助理入口。</p>
+<article id="studio"><div class="index">第 03 章　/　用工作台跟进协作</div><h1 id="studio-0">合流 2.1 工作台</h1><div class="outline"><a href="#studio-1">一次交办和一次验收</a><a href="#studio-2">离开后回看与补充要求</a><a href="#studio-3">调度和上下文</a><a href="#studio-4">常用流程与总目标</a><a href="#studio-5">设备、登录和比较方案</a><a href="#studio-6">跨主机与发布</a><a href="#studio-7">数据和升级</a></div>
+<p>把日常任务发给主 Bot。需要查看多组工作、核对成果或调整权限时再打开工作台。手机点主 Bot 顶栏的「工作台」，桌面点左侧「工作台」。在单个协作室的看板上也可以进入。工作台需要 2.0 及以上版本的主机和客户端。旧主机可继续使用原有功能。纯查看和项目受限设备没有个人助理入口。</p>
+<p>在顶部搜索框输入「审批」「安装」「草稿」等关键词定位功能。只剩一个匹配结果时可按回车进入，返回时保留筛选。有些操作与具体协作室相关。例如查看验收证据、交付批注和派工记录，请先打开该协作室的工作台。</p>
+<p>「等我处理」包括只暂停了部分步骤的协作室。待决定的卡片和还在执行的卡片会同时显示。点问题查看上下文，确认后再答复。群聊中可按任务筛选。搜索时查找本群已加载的消息，退出后恢复原来的分类和话题。更早的内容可以通过「跨群搜索」查找。</p>
+<p>如果发出消息时断线，请先点「核对回执」。合流只查这一条的送达状态。没有查到回执不代表消息一定没发出，核对原会话后再继续编辑。</p>
 <p>以下示例使用模拟出行手册项目。实际使用模型会消耗所选 CLI 的额度。除非你单独开启，合流不会定时派工、换服务商或查询 GitHub 上的项目。</p>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-ad9702d7e2cebb4ac54dbce5055f2d6a43d6b3256247dfae3a76e6f0c427893b.png" width="390" height="844" alt="主 Bot 首页打开工作台，先看待决定、进展和搜索。"><figcaption>主 Bot 首页打开工作台，先看待决定、进展和搜索。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-6e755122c326e78e7b5d1b3d2900424f4673d2608a3f477a7394994d762ffa5c.png" width="390" height="844" alt="从手机查看阻塞范围，核对问题后答复。"><figcaption>从手机查看阻塞范围，核对问题后答复。</figcaption></figure></div><h2 id="studio-1">一次交办和一次验收</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-fe005e0f47040bdcfbb9e5f4760c120e37bff6b5eb834c76db3ebd57ad43055e.png" width="390" height="844" alt="主 Bot 首页打开工作台，先看待决定、进展和搜索。"><figcaption>主 Bot 首页打开工作台，先看待决定、进展和搜索。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-70350533b705c570287a7a3558699b5ebb847590a088e72a9fe511aa2e579c33.png" width="390" height="844" alt="从手机查看阻塞范围，核对问题后答复。"><figcaption>从手机查看阻塞范围，核对问题后答复。</figcaption></figure></div><h2 id="studio-1">一次交办和一次验收</h2>
 <p>输入「编写出行手册，列出行前步骤，手机排版需要我自己实测」。可以直接发送，或在「协作设置」指定两个 Codex 会话，分别选择模型、思考强度和擅长工作。各会话有独立身份。一般任务由主 Bot 建组，Leader 先判断范围，再分配实施和复核。要先看分工，可以开启计划确认。</p>
 <ol>
 <li><strong>逐项验收</strong>　打开「看板 → 验收」。主 Bot 漏列明确的真机实测或禁改要求时，主机会尝试把原句补入清单。展开编号，查看负责人、复核人、判断和对应文件版本。进度达到 100% 表示本期工作已交付，仍可能有待实测项。核对后可登记实测环境和结果，也可撤回。暂停或交付后可修改标准。已开始的任务采用新标准时，旧复核不会自动沿用。</li>
@@ -364,14 +371,14 @@ npm run build
 <li><strong>派工记录</strong>　看板中的「派工记录」按任务查看派单、接手、交件、核收和汇报，区分撤回、失败与退回。点原文可核对工作当时的发言。重连先核实回执，避免把成功但未回信的交付再派一次。</li>
 </ol>
 <p>程序测试使用主机隔离区实际运行结果。若要关联到 K1，在对应任务交付的测试文件中，Node.js 用例名称以 <code>[K1]</code> 开头，Python unittest 方法名以 <code>test_K1_</code> 开头。按实际编号替换。只有本版测试通过、用例确实成功、文件与关联任务版本相符时，才显示关联用例通过。标记便于追踪，仍应复核断言是否有意义。静态检查不会代替程序测试，真机、签名和现场验收需要另外取得证据。</p>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-a05ca2e504f05e437872c41315a9e87827835cf5c6c21098a42a940e71033786.png" width="390" height="844" alt="查看每条要求对应的证据。手工验证需要单独登记。"><figcaption>查看每条要求对应的证据。手工验证需要单独登记。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-a61bdc29b783ed4886840eb0338252ceae26f08f089dfd77530870ac367d755c.png" width="390" height="844" alt="按任务查看派工、交件、复核和汇报。"><figcaption>按任务查看派工、交件、复核和汇报。</figcaption></figure></div><h2 id="studio-2">离开后回看与补充要求</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-fbdffa1aa3ac546b67130f1e95ab86cfcd5d61d96a9357fb98c67800896ed5f6.png" width="390" height="844" alt="查看每条要求对应的证据。手工验证需要单独登记。"><figcaption>查看每条要求对应的证据。手工验证需要单独登记。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-db76eeb31b4f7a404fad46e059c90136faba62e901efee1f85d36796df07bf6a.png" width="390" height="844" alt="按任务查看派工、交件、复核和汇报。"><figcaption>按任务查看派工、交件、复核和汇报。</figcaption></figure></div><h2 id="studio-2">离开后回看与补充要求</h2>
 <ol start="6">
 <li><strong>进展简报</strong>　打开「进展简报」或对主 Bot 说「离开后进展」。按上次确认的位置汇总交付、待答、失败和长时间无输出的调用。查看原文后再标记读完。简报由主机事件生成，不为无变化的任务反复调用模型。「通知与草稿」可设置静默时段和每日简报。提醒是前台应用内提示，跨设备只领取一次。应用关闭时没有系统推送。</li>
 <li><strong>项目记忆</strong>　在「项目记忆」中按个人、指定工作空间或本期保存约定。例如只让当前项目沿用「手机弹窗最高占可用视口的四分之三」。成员可以提议，确认后才加入后续模型请求。可设到期时间、回看来源、编辑或删除。删除约定无法删除历史对话。不要存放秘密。</li>
 <li><strong>旁问和保护范围</strong>　从群聊一条发言打开「只读旁问」。会单独使用一轮模型，读取当时的有限上下文，不改变分工。需要修改时再转交。对单独成句的「不要改服务端」「禁止修改 lib/」等明确指令，主机尝试在收到补充要求时就保护常见后端目录或指定文件。识别到禁改要求但不能定位时，先阻止全部写入。提问、建议和附件内容不触发这条规则。语言识别可能遗漏或误判，请检查回执中的路径。要精确限制写入，使用「看板 → 保护范围」，指定文件、带末尾斜线的目录或「停止全部写入」。收到主机确认才算生效。限制阻止后续合入，无法撤销已经接收的改动。恢复写入前须暂停并明确解除。</li>
 <li><strong>交付批注</strong>　打开交付文件或「看板 → 批注」。选择文本段落或代码行，或在本机截图上框选区域、为本机 PDF 填页码。PDF 页码由你核对，应用不解析 PDF 正文。截图和 PDF 原件留在本机。对方仅收到文件名、摘要、位置和文字说明，请描述清楚画面。一次最多 12 条，集中确认后形成一次修改请求。原文版本变化会提示重新定位。可逐条核对处理结果。</li>
 </ol>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-45938231f03a1567a2f48a0d8a40d4b5b8e76acbcb94841ded6d1b016a88c8e8.png" width="320" height="640" alt="查看离开后的交付与异常。"><figcaption>查看离开后的交付与异常。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-09f58062667e6a4de0270c9fd0f34a8720c97e80d052f19448e364b689cb6f49.png" width="390" height="844" alt="把同一版的多条意见一起发送。"><figcaption>把同一版的多条意见一起发送。</figcaption></figure></div><h2 id="studio-3">调度和上下文</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-2fc73a264e503f417b814c883b3ae67970a4a4adcd3d9939a7d8a77ce7803736.png" width="320" height="640" alt="查看离开后的交付与异常。"><figcaption>查看离开后的交付与异常。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-720d3136a3e7a42c09cfcd458ff4f3e77d33fcc826f71c81c6bcc73721c73865.png" width="390" height="844" alt="把同一版的多条意见一起发送。"><figcaption>把同一版的多条意见一起发送。</figcaption></figure></div><h2 id="studio-3">调度和上下文</h2>
 <ol start="10">
 <li><strong>共享额度与备用模型</strong>　将共用额度的 CLI 放到同一组，设置并发上限、冷却时间和预留复核回合。收到明确限额信号才开始冷却。没有可核实的余额时显示未知。工作因共享额度停下时，看板改为显示冷却和预计重试时间。仍有局部待决定项时，暂停估算整组剩余时间。若允许其他服务商接手，先检查数据范围并明确授权。主 Bot 接待、只读旁问、远程检查和登录失效不自动切换。</li>
 <li><strong>交接</strong>　暂停后更换成员配置或交接 Leader，可在「派工记录」查看当时的约束、未决问题、已知失败、待办、文件版本与部分来源。摘要可能省略内容。新成员不能将摘要当作通过证据。</li>
@@ -379,28 +386,28 @@ npm run build
 <li><strong>跨群搜索</strong>　限定工作空间或协作室，按任务、发言、决定、文件、验收或主 Bot 查找。结果可打开上下文，显示期次、历史和已被取代的记录。搜索索引按需在本机内存建立。文字匹配有大小上限，结果过多时缩小查询范围。受限设备只能搜索授权项目，查看文件内容还需下载权限。</li>
 <li><strong>草稿恢复</strong>　在「通知与草稿」开启「加密保存草稿」。默认只存当前窗口。开启后按设备和主机配对隔离，在下次读取时清理超过 72 小时的草稿。每个目标保留最后一条，最多 60 条，附件合计 512 KiB。可识别的凭据跳过保存，过大的附件需要重选。恢复时先检查收件人、期次和发送结果，无法确定是否送达时先看原会话。不会自动重发或审批。清理应用数据、移除主机或更换配对可能无法再取回。</li>
 </ol>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-853fc9ef1900b7d407af5508db330687bde9407e76c0551e488dea9ea9123ef2.png" width="390" height="844" alt="选择约定的适用范围。"><figcaption>选择约定的适用范围。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-4831784b34ce6fc3ec3eb56a2e96c7210be4416126e607f169085784dfeaf3eb.png" width="320" height="640" alt="额度和数据去向需要分别核对。"><figcaption>额度和数据去向需要分别核对。</figcaption></figure></div><h2 id="studio-4">常用流程与总目标</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-dc04abca76d37a47c6b22ec77fafcbb77af73e83e1c42dd80b89483fc0516db7.png" width="390" height="844" alt="选择约定的适用范围。"><figcaption>选择约定的适用范围。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-ebc08702b951987f2f7a5f0cdbc34a55374a9f37f09c3ca4466d00d17f6fb494.png" width="320" height="640" alt="额度和数据去向需要分别核对。"><figcaption>额度和数据去向需要分别核对。</figcaption></figure></div><h2 id="studio-4">常用流程与总目标</h2>
 <ol start="15">
 <li><strong>复用流程</strong>　在「常用流程」从已有工作中提取团队、步骤、验收清单和预算。将会变化的内容替换成 <code>{{平台}}</code> 这类变量。先检查模板文本和成员配置，运行时重新提供变量。新任务不复制旧文件或发布授权。可手动运行。确认主机、时区、输入和预算后可选一次、每天或每周运行。只在主机在线时生效。错过的时段留记录且不补跑。连续三次派工失败会停用，编辑模板后应重新授权。</li>
 <li><strong>拆分总目标</strong>　主 Bot 输入框下选择「协作设置 → 任务组织 → 多协作室 · 前后衔接」。主 Bot 提出草案，你可调整 2–8 个协作室、各组目标、基线文件和上游输入。确认后执行。也可以在「工作台 → 总目标和方案对比」手工编排。只有明确选定的文件会沿依赖传递。上游交付变动时，核对下游的重验提示，确认后以新版本重建。按验收项统计整体进度，不按复制文件的数量累计。</li>
 </ol>
 <p>例如让第一组交付 <code>contract.md</code>，第二组基于这份文件编写客户端，第三组独立写安装说明。只给第二组选中第一组的这一份输出。若接口资料更新，第三组可以保留原结果。</p>
-<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-e36f4d22a22fac79397c224efe5bcc5c59004dea038d1e3ace5dde7f41c36c13.png" width="1280" height="844" alt="模拟两个 Codex 会话协作，比较共用同一起点的两个候选。"><figcaption>模拟两个 Codex 会话协作，比较共用同一起点的两个候选。</figcaption></figure></div><h2 id="studio-5">设备、登录和比较方案</h2>
+<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-2bc427c00741912e09cc34647d6e837e533c4929936488616682a03377432b27.png" width="1280" height="844" alt="模拟两个 Codex 会话协作，比较共用同一起点的两个候选。"><figcaption>模拟两个 Codex 会话协作，比较共用同一起点的两个候选。</figcaption></figure></div><h2 id="studio-5">设备、登录和比较方案</h2>
 <ol start="17">
 <li><strong>项目授权</strong>　桌面本机进入「主机与设备 → 手机共享」，可限制工作空间、时长和权限。Linux 主机在可信终端先运行 <code>./room spaces</code>，从输出复制工作空间编号。使用下方命令为一台设备开通查看和评论。<code>view</code> 表示查看，<code>download</code> 表示下载，<code>comment</code> 表示评论，<code>approve</code> 允许答复问题和批准分工，<code>delegate</code> 允许调整负责人。项目评论留在群聊中，不会自动带入模型上下文。控制设备主动引用评论时，相关片段会发给所选成员。撤销后后续连接和读取会被拒绝。已下载、截图或复制的资料无法远程收回。</li>
 </ol>
 <pre><code class="language-sh">./room pair --space WORKSPACE_ID --rights view,comment --hours 24 --qr
 </code></pre>
 <ol start="18">
-<li><strong>登录失效</strong>　在「登录与会话」检查受影响的 CLI。由本人在所连主机的官方登录流程中重新认证，再点「重新检测」，回到相应任务确认重试。不要把登录链接、令牌、密码或验证码发进群。其他不依赖该登录的工作仍可进行。</li>
+<li><strong>登录失效</strong>　在「登录与会话」检查受影响的 CLI。由本人在所连主机的官方登录流程中重新认证，再点「重新检测」，回到相应任务确认重试。不要把登录链接、令牌、密码或验证码发进群。其他不依赖该登录的工作仍可进行。明确的访问拒绝需要<a href="#agents">单独核实授权</a>，不会因重新检测而解除。</li>
 <li><strong>同一起点对比</strong>　选择「任务组织 → 对比方案 · 同一起点」。用相同基线、验收清单和每组预算运行 2–4 个独立方案。可以全部使用 Codex。比较表分别显示复核、测试、未验证项和回合用量。明确选择一个方案后，用选中版本开始新一期，其他候选保留备查。不会改写外部工程。</li>
 </ol>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-7f427b623787d54c64024699cc1f79ed408b124d9247f90a531946d463d38c7f.png" width="320" height="640" alt="在主机上给指定工作空间授权。"><figcaption>在主机上给指定工作空间授权。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-892ba34b0a4f271e44e5e6de9ad2b72805c1ac71f3125e509f934c5a6e46e1ec.png" width="390" height="844" alt="在个人设备上按需开启加密草稿。"><figcaption>在个人设备上按需开启加密草稿。</figcaption></figure></div><h2 id="studio-6">跨主机与发布</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-43948da01896a08c4a03fdd9d45551dde6916aa3b8250f36e7b39e3df7477e68.png" width="320" height="640" alt="在主机上给指定工作空间授权。"><figcaption>在主机上给指定工作空间授权。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-7542ee26c9db8085abf9bcd2b926abfc5d327b34ed90399236bfe278c1dfe5fb.png" width="390" height="844" alt="在个人设备上按需开启加密草稿。"><figcaption>在个人设备上按需开启加密草稿。</figcaption></figure></div><h2 id="studio-6">跨主机与发布</h2>
 <ol start="20">
 <li><strong>跨主机检查</strong>　在有执行能力的电脑或 VPS 上开启 Tailscale 共享，在「跨主机检查」明确选择执行会话并生成 <code>HD1-</code> 单次码。它和设备配对码 <code>HL1-</code> 不通用。发起主机核对目标、证书指纹、模型和文件后再发送。限 1–12 个 UTF-8 文件，共 60 KiB。执行端使用自己的 CLI 进行一次只读文本复核。等待设备时先查回执，不自动重新委派。接收方可为已有记录生成仅查回执的码。此功能不提供远程终端、文件写入、原生编译、真机操作或签名。手机只负责管理。</li>
 <li><strong>发布跟进</strong>　选一次已完成的交付，关联公开仓库和 PR 编号，可指定构建工作流文件名与标签。手动刷新，或明确开启每小时读取。主机只向 GitHub 查询公开元数据，默认不用本机 GitHub 凭据。审查只统计当前提交的意见，不持久保存审查者身份和评论正文。检查、冲突、合并、构建、签名和发布分别展示。没有合并提交字段时，会核对该 PR 对应的合并事件。列表不完整、标签与合并提交不符、构建来源不明确时保留未核实。签名需要用户登记已核验的资产，资产变化后旧登记失效。同一问题提交只提醒一次，排查修复需再次确认。合流不会推送代码、合并 PR、发布安装包或上传任务日志。</li>
 </ol>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-129cbeb2b732b3b817bfb992cc603fd455478e4bc37029b35a8f9d3a3d5f2008.png" width="320" height="640" alt="只读检查限定文件和接收主机。"><figcaption>只读检查限定文件和接收主机。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-490dfdc111ac00855651e9a6647ca3933d75d848ee6d74ceedea205b4d9866fe.png" width="320" height="640" alt="手动关联公开仓库，按提交跟进各阶段。"><figcaption>手动关联公开仓库，按提交跟进各阶段。</figcaption></figure></div><h2 id="studio-7">数据和升级</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-eea04f00d41a9d3b5a26d674640f3df7a574913adc5506fee4c480f4804c492f.png" width="320" height="640" alt="只读检查限定文件和接收主机。"><figcaption>只读检查限定文件和接收主机。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-4f42ee0f5ed045ad96cfc262c0aaa253a4e48672e1c7e00bc589d0746ae2cdd3.png" width="320" height="640" alt="手动关联公开仓库，按提交跟进各阶段。"><figcaption>手动关联公开仓库，按提交跟进各阶段。</figcaption></figure></div><h2 id="studio-7">数据和升级</h2>
 <p>请先阅读<a href="#operations">升级与迁移</a>和<a href="#security">安全边界</a>。更换主机前备份工作记录，旧程序、旧数据和新数据分开保管。恢复后重新检查设备授权、调度和数据发送范围。工作台中的记忆、批注、交接、远程检查报告、签名记录和流程文本可能包含业务资料。请保护备份和导出。模型、签名和 GitHub 状态都只代表核对时的结果。</p>
 <a class="back" href="#top">↑ 回到目录</a></article>
 <article id="install"><div class="index">第 04 章　/　安装与配对</div><h1 id="install-0">在电脑或自己的 VPS 上部署合流</h1><div class="outline"><a href="#install-1">只用 Windows 或 Mac</a><a href="#install-2">让手机或另一台电脑访问这台电脑</a><a href="#install-3">1. 准备 Linux 服务器</a><a href="#install-4">2. 安装发布包</a><a href="#install-5">3. 安装客户端并配对</a><a href="#install-6">4. 验证第一次协作</a><a href="#install-7">5. 不安装客户端时</a></div>
@@ -415,7 +422,7 @@ npm run build
 <li>点「在这台电脑上运行」。本机服务启动并自动检测三个 CLI。没有安装或没有登录时，按<a href="#agents">接入指南</a>在设置中操作。设置只影响所选电脑。单机使用无须 VPS 或 Tailscale。模型本身仍需连接其服务商。</li>
 <li>桌面主机默认仅本机可用，执行文件级校验和成员复核，不执行模型交付的程序。需要 Node 或 Python 隔离验收时，请用下方 Linux 主机方案。先新建离线演示，确认群聊、任务和文件正常显示。</li>
 </ol>
-<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-81f1a96546cee0749c49ff3cf5cb6a52faccd5cb7d02918072bd3771920304f3.png" width="1280" height="850" alt="打开桌面端，选择在本机运行、从备份恢复或连接另一台主机。"><figcaption>打开桌面端，选择在本机运行、从备份恢复或连接另一台主机。</figcaption></figure></div><h2 id="install-2">让手机或另一台电脑访问这台电脑</h2>
+<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-a4dd98a7f1b5f3a122d036f3717c7db0ae245719c1bf152b5231af25f6db7b44.png" width="1280" height="850" alt="打开桌面端，选择在本机运行、从备份恢复或连接另一台主机。"><figcaption>打开桌面端，选择在本机运行、从备份恢复或连接另一台主机。</figcaption></figure></div><h2 id="install-2">让手机或另一台电脑访问这台电脑</h2>
 <ul>
 <li>主机和客户端登录同一 <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale 私网<span class="external" aria-hidden="true">↗</span></a>。访问规则只放行自己的设备。电脑首次共享需要系统安全存储可用，应用会核对 Tailscale 运行状态和本机实际 IPv4 地址。</li>
 <li>主机选顶部「本机 → 手机共享 → 开启共享」。私网端口默认 47831，冲突时选另一个端口。应用只绑定已核对的 Tailscale 地址。系统可能要求本地网络权限。</li>
@@ -496,7 +503,7 @@ export HELIU_CONCURRENCY=2
 <p>服务会在首次启动时创建私有数据目录。如果使用事先创建的目录，应为当前 Linux 用户独占，权限 0700，不要使用共享目录。启动命令会显示一份具有控制权限的配对码。使用前台进程管理时可用 <code>./room serve --tailscale</code>，随后从第二个同用户终端运行 <code>./room pair</code>。添加 <code>--viewer</code> 可以只发出查看权限。</p>
 <p>想在退出 SSH 后继续执行任务，可用 <code>./room service-file --tailscale</code> 先预览用户级 systemd 配置。详见<a href="#operations">常驻运行与注销策略</a>。安装包本身不会注册系统服务。</p>
 <h2 id="install-5">3. 安装客户端并配对</h2>
-<p><strong>Android</strong>　Android 8.0 或更高版本，使用较新的系统 WebView。校验 <code>Heliu-Android.apk</code> 后按系统提示安装。2.0 测试包沿用项目的 Android 发布密钥，可覆盖安装同一签名的 1.4。网络权限用于主机通信和检查或下载更新。只有使用「扫一扫」时才申请相机。拒绝相机权限仍可使用图片或粘贴。打开系统安装器时可能需要授权<a href="https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls()" target="_blank" rel="noopener noreferrer">安装此来源的应用<span class="external" aria-hidden="true">↗</span></a>，安装后可以撤回。</p>
+<p><strong>Android</strong>　Android 8.0 或更高版本，使用较新的系统 WebView。校验 <code>Heliu-Android.apk</code> 后按系统提示安装。2.1 测试包沿用项目的 Android 发布密钥，可覆盖安装同一签名的 1.4 或 2.0。网络权限用于主机通信和检查或下载更新。只有使用「扫一扫」时才申请相机。拒绝相机权限仍可使用图片或粘贴。打开系统安装器时可能需要授权<a href="https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls()" target="_blank" rel="noopener noreferrer">安装此来源的应用<span class="external" aria-hidden="true">↗</span></a>，安装后可以撤回。</p>
 <p><strong>iPhone 和 iPad</strong>　iOS / iPadOS 16 或更高版本。解压 <code>Heliu-iOS-Xcode.zip</code>，在 Mac 上打开 <code>Heliu.xcodeproj</code>，选择自己的签名团队和唯一的 Bundle Identifier，连接设备后运行。工程内含离线界面，无需安装 Node.js。个人签名与分发限制见工程内 README 及 <a href="https://developer.apple.com/help/account/basics/about-your-developer-account" target="_blank" rel="noopener noreferrer">Apple 账号说明<span class="external" aria-hidden="true">↗</span></a>。</p>
 <p><strong>Windows 与 Mac</strong>　安装步骤见本文开头。电脑选「连接已有主机」即可直接管理远程服务，无需在这台电脑打开本机服务。</p>
 <ol>
@@ -509,23 +516,33 @@ export HELIU_CONCURRENCY=2
 <h3>手机弹窗与更新</h3>
 <p>在弹窗顶部的短横条或标题上往下滑可以关闭。长列表中，先把内容滚到顶部，松开手指后再向下拉。横向移动、轻轻一拉或在输入框中选择文字会保留弹窗。有未保存的任务输入、队列文字或成员编辑时，下拉、按返回键、点弹窗外侧或关闭按钮都会请你确认。选「继续编辑」可保留内容。文件预览可直接滑走。</p>
 <p>在配对页或「主机与设备 → 版本与更新」查看本机版本。更新通过当前设备访问公开的 GitHub 发布页，不需要配对、GitHub 账号或主机管理密钥。默认每 12 小时检查一次。关闭开关后，仍可手动检查。若网络不通，请继续正常使用主机连接，稍后重试。操作细节见<a href="#operations">更新与迁移</a>。</p>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-69dfd7f32a0395f7ff9e60bb17b51f753546420f964617ec9674fdb6f23d9a8d.png" width="360" height="774" alt="手机配对后，可在多台主机间切换。"><figcaption>手机配对后，可在多台主机间切换。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-4ccf5478f489905ba2cc597d6c238e68fabc83f5f450c0a30b8e4db5b0f997ae.png" width="390" height="844" alt="点任务卡查看负责人、进度和验收结果。"><figcaption>点任务卡查看负责人、进度和验收结果。</figcaption></figure></div><h2 id="install-6">4. 验证第一次协作</h2>
-<p>控制设备进入主 Bot 首页后点「看协作演示」，也可以在侧栏点「体验离线演示」。这是固定脚本，走真实的调度、存储和验收逻辑，不需要模型账号。正常会看到三张任务卡和群聊，约半分钟完成。返回主 Bot，把下面的小任务直接发给它。使用已有主机时也要升级主机端，详见<a href="#assistant">主 Bot 使用指南</a>。</p>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-4e469ad989ddad87b7d555c1defecfa9ae1a9b7229a78cadd3c67ef845377712.png" width="360" height="774" alt="手机配对后，可在多台主机间切换。"><figcaption>手机配对后，可在多台主机间切换。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-3c9be48ecdad35d57823c31008ebaafd3f599abc19c65cae4f67ca0254c95684.png" width="390" height="844" alt="点任务卡查看负责人、进度和验收结果。"><figcaption>点任务卡查看负责人、进度和验收结果。</figcaption></figure></div><h2 id="install-6">4. 验证第一次协作</h2>
+<p>控制设备进入主 Bot 首页后点「看演示」，也可以在侧栏点「体验离线演示」。这是固定脚本，走真实的调度、存储和验收逻辑，不需要模型账号。正常会看到三张任务卡和群聊，约半分钟完成。返回主 Bot，把下面的小任务直接发给它。使用已有主机时也要升级主机端，详见<a href="#assistant">主 Bot 使用指南</a>。</p>
 <blockquote>
 <p>用 Python 写一个把 0 到 1439 的整数分钟格式化成 HH:MM 的函数，拒绝非整数、布尔值和越界，附 unittest 和简短使用说明。由一位成员完成，另一位独立复核。</p>
 </blockquote>
 <p>点输入框内的团队名称，可选择多个同引擎会话或使用已有配置。选「逐个配置成员」后，每位成员的模型和思考强度就在名称下方。第一次建议选择可调的具体模型，给 Codex 设「按阶段调整」，给 Antigravity 设「中」或「高」。展开「分工预演」可在本地查看示例路径，满意后点「常用团队 → 保存当前团队 → 设为默认」。如未看到目录，先点「刷新模型」，再核对服务器环境。详见 <a href="#models">模型操作说明</a>。</p>
 <p>若需要大型分工，可以要求 Leader 划分独立的模块、接口测试和文档，并说明哪些部分应依赖其他成果。查看任务卡里的负责人、复核者、分派依据和可写范围。执行前需要把关时勾选「执行前由我确认计划」。</p>
 <p>在主 Bot 的对应消息下点「跟进」，也可在群聊输入框选择「补充需求」「提建议」「提问」或「重拟计划」。提问也支持 <code>@成员名 空格 问题</code>。重拟计划会停止当前未完成回合，保留复核通过的文件。任务完成后可下载文件、提问验证结果或发下一项任务。</p>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-0bce15dfc0e23339d684715d75ae09a5d8ab716f4e4ea27ea33ad453743a4957.png" width="390" height="844" alt="向下拖标题栏或在内容顶部下拉即可收起弹窗。"><figcaption>向下拖标题栏或在内容顶部下拉即可收起弹窗。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-22913926b0eaea49f7df8cc32ed87c2f6d8d0012b777e7b293c122b860f0f05a.png" width="390" height="844" alt="在「版本与更新」查看当前版本，随时检查 GitHub 新版。图为模拟更新检查。"><figcaption>在「版本与更新」查看当前版本，随时检查 GitHub 新版。图为模拟更新检查。</figcaption></figure></div><h2 id="install-7">5. 不安装客户端时</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-59271bb7bc96583dd38492cb85d4cca02ad3c9a0af8c4a31c60ce37348298b5d.png" width="390" height="844" alt="向下拖标题栏或在内容顶部下拉即可收起弹窗。"><figcaption>向下拖标题栏或在内容顶部下拉即可收起弹窗。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-9f28abaed2d59ee0264e3f3a27ff35f2550ce274436a8e0ff8e181ab5cf5b17a.png" width="390" height="844" alt="在「版本与更新」查看当前版本，随时检查 GitHub 新版。图为模拟更新检查。"><figcaption>在「版本与更新」查看当前版本，随时检查 GitHub 新版。图为模拟更新检查。</figcaption></figure></div><h2 id="install-7">5. 不安装客户端时</h2>
 <p>可以在可信电脑上通过 SSH 本地转发访问浏览器工作台。用 VPS 真实登录地址替换下方示例，主机密钥应通过可信渠道核对。</p>
 <pre><code class="language-sh">ssh -N -L 127.0.0.1:47831:127.0.0.1:47831 user@your-vps
 </code></pre>
 <p>在 VPS 另一个终端执行 <code>./room link</code>，用电脑浏览器打开输出的一次性本机链接。浏览器地址包含临时凭据。请勿通过聊天工具转发，不要将该地址发布到公共网络。仅需要浏览器时，可在 VPS 执行 <code>./room start</code>，无需 Tailscale 监听器。</p>
 <a class="back" href="#top">↑ 回到目录</a></article>
-<article id="agents"><div class="index">第 05 章　/　安装 CLI 和登录</div><h1 id="agents-0">让第一个 Agent 上线</h1><div class="outline"><a href="#agents-1">先确认安装位置</a><a href="#agents-2">电脑本机</a><a href="#agents-3">Linux 主机</a><a href="#agents-4">启用哪些成员</a><a href="#agents-5">版本、目录和安全边界</a><a href="#agents-6">常见现象</a></div>
+<article id="agents"><div class="index">第 05 章　/　安装 CLI 和登录</div><h1 id="agents-0">让第一个 Agent 上线</h1><div class="outline"><a href="#agents-1">账号与费用</a><a href="#agents-2">先确认安装位置</a><a href="#agents-3">电脑本机</a><a href="#agents-4">Linux 主机</a><a href="#agents-5">启用哪些成员</a><a href="#agents-6">版本、目录和安全边界</a><a href="#agents-7">常见现象</a></div>
 <p>只安装了 ChatGPT、Codex、Antigravity 或 Claude 的图形应用，也可以从这里开始。合流调用运行主机上能独立启动的命令行程序。它不会从桌面应用中提取账号、读取浏览器登录数据或接管其他工具里的会话。手机只连接主机。</p>
-<h2 id="agents-1">先确认安装位置</h2>
+<h2 id="agents-1">账号与费用</h2>
+<p>合流的手机和桌面端只连接你选择的合流主机。主机把带有角色、任务和输出要求的工作交给原版 CLI，读取结构化结果，检查分工、改动和验收条件。登录由官方 CLI 在主机上处理。合流不会向客户端提供通用模型接口。发送的工作内容可能包含项目文件，模型服务商会按其条款处理这些内容。</p>
+<ul>
+<li><strong>Codex</strong> 使用 <code>codex exec</code>。<a href="https://developers.openai.com/codex/noninteractive" target="_blank" rel="noopener noreferrer">非交互模式说明<span class="external" aria-hidden="true">↗</span></a>介绍了已保存的 CLI 登录和 API 授权。长期自动化优先考虑 <a href="https://developers.openai.com/codex/auth" target="_blank" rel="noopener noreferrer">API 方式<span class="external" aria-hidden="true">↗</span></a>，注意独立费用。</li>
+<li><strong>Antigravity</strong> 通过<a href="https://antigravity.google/docs/cli/headless/" target="_blank" rel="noopener noreferrer">官方无头模式<span class="external" aria-hidden="true">↗</span></a>作为有具体工作目标的成员执行任务。<a href="https://antigravity.google/docs/faq/" target="_blank" rel="noopener noreferrer">Google 使用边界<span class="external" aria-hidden="true">↗</span></a>允许原版 CLI 作为子代理和第三方界面调用，禁止在外部软件中直接使用登录令牌、改造为通用模型代理、共享或转卖个人权益。</li>
+<li><strong>Claude Code</strong> 从 2.1 起引导使用 <a href="https://code.claude.com/docs/en/cli-reference" target="_blank" rel="noopener noreferrer">Console 登录<span class="external" aria-hidden="true">↗</span></a>或受支持的云服务。费用单独结算。合流通过 <code>claude auth status</code> 判断授权方式，检测到个人订阅或无法识别时不会使用它派工。更换现有账号可能影响其他应用，请优先用独立的系统用户或主机。<a href="https://code.claude.com/docs/en/legal-and-compliance" target="_blank" rel="noopener noreferrer">Anthropic 合规说明<span class="external" aria-hidden="true">↗</span></a></li>
+</ul>
+<p>每个安装者使用自己的账号。控制设备能触发模型调用，请只给自己的设备完整控制权。不要把主机当成公共服务或与他人共用订阅。自动化可能产生费用或触发限额，服务商没有承诺任何集成都能免于风控。遇到拒绝或暂停提示，请先看官方账号通知。合流对明确的访问拒绝暂停派工，额度冷却和备用模型由「工作台 → 额度与备用模型」管理。</p>
+<h3>遇到「服务商拒绝访问」</h3>
+<p>先查看服务商通知，确认账号、地区、模型权限和使用场景符合要求。仍受限制时保持暂停。只有服务商允许继续使用后，才在 2.1 或更新的完整控制客户端进入「工作台 → 登录与会话」，找到对应 CLI，点「核实授权」并阅读提示。确认只恢复该引擎后续的派工资格。登录检测无法证明限制已经解除，普通的「重新检测」不会取消暂停。等待处理的任务仍需逐项核对后重试。</p>
+<h2 id="agents-2">先确认安装位置</h2>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
 <thead>
 <tr>
@@ -556,7 +573,7 @@ export HELIU_CONCURRENCY=2
 </tr>
 </tbody></table>
 </div><p>只连接远程主机的电脑无需安装任何模型 CLI。切换主机后，设置显示当前那台主机的环境。CLI 登录、模型权限和额度均由相应厂商管理。</p>
-<h2 id="agents-2">电脑本机</h2>
+<h2 id="agents-3">电脑本机</h2>
 <ol>
 <li>新建协作室时，若没有可用的 CLI，点「CLI 安装与登录」。任何时候也可以点顶部主机名，进入「主机与设备 → 运行环境」。</li>
 <li>选择 Codex、Antigravity 或 Claude Code。确认看到「未安装 CLI」后点「一键安装」。系统对话框会列明程序、版本、来源和安装范围。确认后自动下载、校验和安装，可中途取消。一次安装一种，每种建议预留至少 2 GB 临时空间。</li>
@@ -565,7 +582,7 @@ export HELIU_CONCURRENCY=2
 <li>已检测到程序会显示「自动检测」「手动指定」或「合流独立安装」。展开可核对路径、指定另一个受信任的主程序，或恢复自动检测。切换路径前先暂停本机真实任务。已登录的账号无需重新登录。主动给现有 CLI 登录可能更改该 CLI 在其他地方使用的账号。</li>
 </ol>
 <p>电脑端通过操作系统文件选择器接受程序。Windows 必须选 <code>codex.exe</code>、<code>agy.exe</code> 或 <code>claude.exe</code>，支持常见 npm 原生安装布局。macOS 选择与命令同名的可执行文件。遇到仅有 PowerShell 或 CMD 启动器的安装时，找对应的原生程序。不要重命名不相关的应用。合流不会运行登录 shell 来读取用户启动脚本，也不会从 Orca 的启动包装器里找程序。手选的程序消失时，会要求重新选择。</p>
-<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-49b3ba2353c00bd6e3769e8c443aa2b854200da016389e292162566be57aeba1.png" width="1362" height="866" alt="Windows x64 安装版在 Wine 中运行。未检测到 CLI 时，按需选择要安装的程序。"><figcaption>Windows x64 安装版在 Wine 中运行。未检测到 CLI 时，按需选择要安装的程序。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-25ebfa0230bdf09abe47c1a37d8655076b2d81edb11a1d363e35267994ea94bd.png" width="1280" height="850" alt="根据引导在官方终端完成登录，回到合流重新检测。"><figcaption>根据引导在官方终端完成登录，回到合流重新检测。</figcaption></figure></div><h2 id="agents-3">Linux 主机</h2>
+<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-1d706d592eecca44bf2d65199c798f12e1997fe9350ffdb8e5a2bc62151a3756.png" width="1362" height="866" alt="Windows x64 安装版在 Wine 中运行。未检测到 CLI 时，按需选择要安装的程序。"><figcaption>Windows x64 安装版在 Wine 中运行。未检测到 CLI 时，按需选择要安装的程序。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-a48b40fc1c7ea04a3a237ffc07a31d3ade6ab371dcf1c375579ab5a4839aa313.png" width="1280" height="850" alt="根据引导在官方终端完成登录，回到合流重新检测。"><figcaption>根据引导在官方终端完成登录，回到合流重新检测。</figcaption></figure></div><h2 id="agents-4">Linux 主机</h2>
 <p>在安装包的 <code>heliu</code> 目录、同一个用户和同一个 <code>HELIU_DATA</code> 下操作。选择你实际需要的程序即可，不必全装。</p>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
 <thead>
@@ -597,7 +614,7 @@ export HELIU_CONCURRENCY=2
 </tbody></table>
 </div><ul>
 <li>新安装完成后会在同一交互终端引导登录。检测到现有程序会跳过安装。若已经登录，到这里就完成。已有程序尚未登录时，确认要使用该账号后才执行对应的 <code>login</code> 命令。</li>
-<li>Codex 使用 <code>login --device-auth</code>，需要账号允许设备码登录。Antigravity 使用 <code>login --no-browser</code>，按其提示在浏览器操作。Claude Code 使用 <code>auth login</code>，按官方提示完成授权。若组织禁用相应方式，请向组织管理员核实。不要将授权材料粘贴到合流。</li>
+<li>Codex 使用 <code>login --device-auth</code>，需要账号允许设备码登录。Antigravity 使用 <code>login --no-browser</code>，按其提示在浏览器操作。Claude Code 使用 <code>auth login --console</code>，请核对 Console 计费账号。若组织禁用相应方式，请向组织管理员核实。不要将授权材料粘贴到合流。</li>
 <li><code>./room doctor</code> 可在启动前检查状态。服务运行时用 <code>./room models --refresh</code> 或在任一控制端点「重新检测」。这只读取状态和可选模型。实际提交任务后才会调用模型。</li>
 <li>若已经使用自备 CLI，首选直接运行 <code>./room doctor</code>。在服务环境中也要能从 PATH 找到对应程序。独立安装的程序不会被注册为全局命令，直接在其他窗口输入 <code>codex</code> 等命令，可能打开另一个安装。请始终用本实例的 <code>./room login</code>。</li>
 </ul>
@@ -612,11 +629,11 @@ export HELIU_CONCURRENCY=2
 <li>普通控制权限、只读权限、桌面共享都不带这个能力。允许的操作只有安装白名单里的固定版本和取消自己发起的下载。客户端无法传入命令、参数、安装目录、下载地址、校验值或登录材料。</li>
 <li><code>./room revoke 设备ID</code> 会撤销该设备，并请求取消仍在处理的下载。已经完成的独立安装会保留。需要仅查看时，另用 <code>./room pair --viewer</code> 配对。</li>
 </ul>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-a6205c6ebef4a619ec12d221fb53a0ea3431f120c9388d7f6d1487c657364b04.png" width="375" height="790" alt="仅限已获临时安装授权的设备。在下载阶段可取消，登录仍在主机完成。"><figcaption>仅限已获临时安装授权的设备。在下载阶段可取消，登录仍在主机完成。</figcaption></figure></div><h2 id="agents-4">启用哪些成员</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-7d4eae8d622deed75235667d6408bb76dea4f039699e1f68bbc9c01c4c6ad43d.png" width="375" height="790" alt="仅限已获临时安装授权的设备。在下载阶段可取消，登录仍在主机完成。"><figcaption>仅限已获临时安装授权的设备。在下载阶段可取消，登录仍在主机完成。</figcaption></figure></div><h2 id="agents-5">启用哪些成员</h2>
 <p>只接入一种 CLI 也能完整运行<a href="#assistant">主 Bot</a>、Leader 和复核流程。同一引擎的多个会话各有编号和工作目录，共享原账号额度。主 Bot 可以跟随团队，或在「协作设置」中单独指定已登录的引擎。主 Bot 和 Leader 是两个角色。即使都选 Codex，也不共享一次会话。</p>
 <p>默认优先使用已登录的 Codex 与 Antigravity。仅有一个引擎时，可以运行两个独立会话，一个负责实施，一个复核，也会占用同一账号额度。三个都可用时，不会自动启用第三个账号。点「添加会话」后选择需要的引擎。Claude 提供 Sonnet、Opus、Haiku 别名和手动型号，是否可用由账号与版本决定。详见<a href="#models">模型与分工</a>。</p>
-<h2 id="agents-5">版本、目录和安全边界</h2>
-<p>2.0.0 固定 Codex 0.180.0、Antigravity 1.6.4 和 Claude Code 2.1.358。支持 Windows、macOS 和 glibc Linux 的 x64、ARM64。打包时在源码 <code>server/releases.ts</code> 记录官方版本和摘要，CLI 本体不随合流分发。安装时只允许指定的 HTTPS 来源，包括 GitHub 官方发布资源、Google Cloud Storage 和 Anthropic 的下载站点。摘要或程序架构不符会停止。合流不下载执行发行商安装脚本，也不改系统 PATH、包管理器配置、启动项和已有程序。</p>
+<h2 id="agents-6">版本、目录和安全边界</h2>
+<p>2.1.0 固定 Codex 0.180.0、Antigravity 1.6.4 和 Claude Code 2.1.358。支持 Windows、macOS 和 glibc Linux 的 x64、ARM64。打包时在源码 <code>server/releases.ts</code> 记录官方版本和摘要，CLI 本体不随合流分发。安装时只允许指定的 HTTPS 来源，包括 GitHub 官方发布资源、Google Cloud Storage 和 Anthropic 的下载站点。摘要或程序架构不符会停止。合流不下载执行发行商安装脚本，也不改系统 PATH、包管理器配置、启动项和已有程序。</p>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
 <thead>
 <tr>
@@ -638,7 +655,7 @@ export HELIU_CONCURRENCY=2
 </tr>
 </tbody></table>
 </div><p>独立安装放在该目录的 <code>cli/程序名/program</code>。本实例为它提供 <code>cli/程序名/home</code>，并设置相应的配置目录。系统钥匙串、厂商的账号策略、系统代理和浏览器仍可能由操作系统或厂商管理。要与日常开发账号严格隔离，请用单独的操作系统用户。合流不自动更新或卸载现有 CLI。固定版本下架、被组织阻止或需要新版时，请使用可信的新版本合流，或按厂商指南自行安装并选择主程序。不要跳过校验。</p>
-<h2 id="agents-6">常见现象</h2>
+<h2 id="agents-7">常见现象</h2>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
 <thead>
 <tr>
@@ -690,7 +707,7 @@ export HELIU_CONCURRENCY=2
 <li>想让后续新群直接使用这份配置，展开「常用团队」，点「保存当前团队」，填写名称并选「设为默认」。随后只需填写任务目标，点「开始协作」。</li>
 </ol>
 <p>在「验收与运行设置」里可指定单人实施、先团队协商或交给 Leader 判断。若目标本身很小，单卡模式可以省掉协商轮次，保留提交后的独立复核、验收和终审。建议在任务里明确交付文件、约束、验收标准和不应触碰的范围。</p>
-<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-cd6a0d8631323b9165728605d5f9ff337caf98f2430aa2232774bf3ccf3845b0.png" width="1440" height="1000" alt="先在试配面板查看角色、执行顺序和每轮的思考强度。"><figcaption>先在试配面板查看角色、执行顺序和每轮的思考强度。</figcaption></figure></div><h2 id="models-3">选择与调整</h2>
+<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-2285dde8cf2af46e9a7b2015c3a2402ebf69bdfb629545d18946eb61403161d6.png" width="1440" height="1000" alt="先在试配面板查看角色、执行顺序和每轮的思考强度。"><figcaption>先在试配面板查看角色、执行顺序和每轮的思考强度。</figcaption></figure></div><h2 id="models-3">选择与调整</h2>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
 <thead>
 <tr>
@@ -759,7 +776,7 @@ export HELIU_CONCURRENCY=2
 <li>记录的是传给 CLI 的请求。服务商未上报的实际算力、具体后端版本和隐含推理不会被推测或展示。跟随默认时记录为默认。读取历史时如未看到早先的记录，可先点「加载更早的记录」。</li>
 <li>选择的强度失效时，服务端会要求处理。刷新后检查可用型号，必要时在原群调整。不会悄悄降档、改引擎或向其他供应商转交任务。仅凭本地目录无法保证某次请求还有可用配额。</li>
 </ul>
-<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-e11daba1616e7cf91b05b8cb96a9a9aa0e6d5ef40b24eed3876a2d84d96508eb.png" width="390" height="844" alt="手机上也能为成员选择模型。"><figcaption>手机上也能为成员选择模型。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-7171976b9afe21f70ccadd196ea372211a9287967fd23a0d64bfc97d591d40c4.png" width="390" height="844" alt="把常用搭配保存在当前主机。"><figcaption>把常用搭配保存在当前主机。</figcaption></figure></div><h2 id="models-4">估计需要多少回合</h2>
+<div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-f7824fd6de8d8961c962eb912fea73ff888b9d1abc7b96731196d48c59528c31.png" width="390" height="844" alt="手机上也能为成员选择模型。"><figcaption>手机上也能为成员选择模型。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-04c4d37be41ec9b0f96e84b3be4de5c3a595cb91250bf42b83a97cf409fdce70.png" width="390" height="844" alt="把常用搭配保存在当前主机。"><figcaption>把常用搭配保存在当前主机。</figcaption></figure></div><h2 id="models-4">估计需要多少回合</h2>
 <p>主 Bot 自动接待通常额外占一个独立回合。主 Bot 管理的协作室最终验收后还要留出一个 Leader 汇报回合，计入该期成员预算。旧主机和升级前创建的普通协作室保留原有流程。</p>
 <p>单卡顺利完成通常需要 4 个模型回合，即首次判断并派工、实施、独立复核、最终验收。先协商时，按 <code>人数 × 协商轮数 + 1 次定稿 + 2 × 卡数 + 1 次终审</code> 估计基础用量。例如两人协商一轮、交付三张卡，顺利时要 10 个模型回合。文件查阅、追问、协调、重试与返工会增加回合。系统执行的本地静态检查和隔离测试不计作模型调用。</p>
 <p>回合数不等同于费用。看板会提示估计不足的预算。到达上限时，计算停止并等待明确选择追加数量或取消。交付后的追问也属于本期预算。后续新任务沿用初始上限，不继承临时追加量。</p>
@@ -781,7 +798,7 @@ export HELIU_CONCURRENCY=2
 </code></pre>
 <p>不传 <code>--team</code> 时使用已设为默认的团队。若同一团队内某种 CLI 对应多个会话，终端不会猜测要覆盖哪一位，请用客户端分别设置。显式换型号而未给强度时将使用新型号的默认强度。引擎参数仅对本次新建有效，不改常用团队。</p>
 <a class="back" href="#top">↑ 回到目录</a></article>
-<article id="operations"><div class="index">第 07 章　/　升级、迁移与维护</div><h1 id="operations-0">日常运维</h1><div class="outline"><a href="#operations-1">运行与管理</a><a href="#operations-2">终端操作</a><a href="#operations-3">选择沟通方式</a><a href="#operations-4">导入代码</a><a href="#operations-5">升级到 2.0</a><a href="#operations-6">Windows 与 Mac 日常维护</a><a href="#operations-7">备份、升级和迁移</a><a href="#operations-8">常见情况</a></div>
+<article id="operations"><div class="index">第 07 章　/　升级、迁移与维护</div><h1 id="operations-0">日常运维</h1><div class="outline"><a href="#operations-1">运行与管理</a><a href="#operations-2">终端操作</a><a href="#operations-3">选择沟通方式</a><a href="#operations-4">导入代码</a><a href="#operations-5">升级到 2.1</a><a href="#operations-6">Windows 与 Mac 日常维护</a><a href="#operations-7">备份、升级和迁移</a><a href="#operations-8">常见情况</a></div>
 <p>命令在服务端目录运行。同一实例的命令应使用同一 Linux 用户和相同的 <code>HELIU_DATA</code>。守护进程、SQLite、运行日志和 TLS 身份都归属于该实例。请勿在已有服务或共享数据目录中运行。</p>
 <h2 id="operations-1">运行与管理</h2>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
@@ -944,13 +961,13 @@ systemctl --user status heliu-room.service
 </tr>
 </tbody></table>
 </div><p>一个群最多排队 12 项。开启自动接续会在你离线时继续消耗模型额度。需要你决策或遇到未解决的验收失败时，对应任务先等你处理。</p>
-<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-422b224225db49c4299613b3f17d792d8ad940bcd3df923d544a6fafcba95851.png" width="1440" height="900" alt="用「问答与交接」过滤群聊，查看成员之间的安排。"><figcaption>用「问答与交接」过滤群聊，查看成员之间的安排。</figcaption></figure></div><h2 id="operations-4">导入代码</h2>
+<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-d427a6430dc2bd00905bd1f59da1f79885440d1370cf252ce7b7d60e4fd2ad35.png" width="1440" height="900" alt="用「问答与交接」过滤群聊，查看成员之间的安排。"><figcaption>用「问答与交接」过滤群聊，查看成员之间的安排。</figcaption></figure></div><h2 id="operations-4">导入代码</h2>
 <pre><code class="language-sh">./room preview --git /path/to/trusted-repository --scope src --scope test
 ./room new &quot;修复边界错误并补充测试&quot; --git /path/to/trusted-repository --scope src --scope test --include-files --check node
 ./room export 协作室ID patch ./change.patch
 </code></pre>
 <p>务必先核对清单和被跳过的文件。传入的代码会进入模型上下文。在独立检查用的仓库副本中审阅补丁，使用 <code>git apply --check /path/to/change.patch</code> 检查适用性。补丁表示文本增删改，不承诺保留可执行位、子模块、符号链接或 Git 的提交历史。变更 ZIP 只含仍存在的变更文件，删除动作请查阅报告或补丁。</p>
-<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-436107e5d8fae21a543b08d5c4f844440018f49ab304ae79339bd7e4e7537e62.png" width="1440" height="900" alt="提交前先看增删内容。接收文件前，请独立审阅生成的代码。"><figcaption>提交前先看增删内容。接收文件前，请独立审阅生成的代码。</figcaption></figure></div><h2 id="operations-5">升级到 2.0</h2>
+<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-fbd207cee2ff44757268a61e262297702253e59a204e2974379cc6a5dd816fc4.png" width="1440" height="900" alt="提交前先看增删内容。接收文件前，请独立审阅生成的代码。"><figcaption>提交前先看增删内容。接收文件前，请独立审阅生成的代码。</figcaption></figure></div><h2 id="operations-5">升级到 2.1</h2>
 <p>主 Bot 在主机上运行，桌面本机模式随桌面应用一起更新。远程使用时请分别更新合流主机和客户端。旧协作室仍能打开，保留当时的聊天和验收流程，不会重新派工。新任务可从<a href="#assistant">主 Bot</a> 发送。升级后请检查主 Bot 接待队列是否有中断的请求，核对后再决定重试或撤回。</p>
 <h3>保留旧版，先并行试用</h3>
 <p>建议先在单独的设备或测试账号试用。若想在同一台 Linux 主机上并行体验，请把新版解压到新目录，在该目录的独立 Bash 终端使用下方示例。先确认示例端口 47832 空闲，且主机有余量。系统仍会从当前账号探测可用的 CLI。使用离线协作演示即可检查界面与配对，无需运行模型。</p>
@@ -1008,9 +1025,9 @@ mkdir -p &quot;$HOME/Downloads&quot;
 <p>按下面的步骤迁移。若由 systemd 管理，请通过原有的用户服务停止和启动合流，并保留该实例的环境变量。</p>
 <ol>
 <li>在旧版合流的安装目录中用 <code>./room status</code> 核对数据路径、端口和版本，用 <code>./room ls</code> 确认当前任务已完成或处于合适的暂停点。请保留服务使用的账号、数据目录、端口和私网地址。</li>
-<li>在原目录执行 <code>./room backup &quot;$HOME/heliu-before-2.0.sqlite&quot;</code>，目标文件必须尚不存在。另存旧服务端安装包。迁移备份剔除设备、证书和活跃 CLI 会话，仅在需要时向全新目录恢复。</li>
+<li>在原目录执行 <code>./room backup &quot;$HOME/heliu-before-2.1.sqlite&quot;</code>，目标文件必须尚不存在。另存旧服务端安装包。迁移备份剔除设备、证书和活跃 CLI 会话，仅在需要时向全新目录恢复。</li>
 <li>解压新版服务端到旁边的空目录，切勿覆盖数据目录。只停止合流旧进程 <code>./room stop</code>。在新目录用原来的启动方式启动，例如 <code>./room start --tailscale</code>。继续指向原数据目录才能保留设备授权、证书和会话。新版兼容旧房间。若希望暂时保留旧进程，在专用目录使用另外一份数据和未占用的端口做独立验证。新目录不会自动连接旧库。</li>
-<li>核对 <code>./room status</code>、<code>./room models</code> 和房间列表。同一签名的 Android 2.0 支持从 1.4 覆盖安装，保留原应用数据。Windows 1.2 至 2.0 共用同一桌面安装目录。来自 Windows 1.1 的用户需要重新配对，旧版不会被卸载。免安装包应解压到新目录。客户端内置界面，单独升级服务端无法显示新版控件。浏览器请重新加载。</li>
+<li>核对 <code>./room status</code>、<code>./room models</code> 和房间列表。同一签名的 Android 2.1 支持从 1.4 或 2.0 覆盖安装，保留原应用数据。Windows 1.2 至 2.1 共用同一桌面安装目录。来自 Windows 1.1 的用户需要重新配对，旧版不会被卸载。免安装包应解压到新目录。客户端内置界面，单独升级服务端无法显示新版控件。浏览器请重新加载。</li>
 <li>同一数据目录、相同网络身份及未过期授权通常无需重新配对。更换签名密钥、服务器地址或证书时，请先撤销旧设备再配对。新版客户端可连接 1.1 主机查看和管理 Codex 与 Antigravity。Claude Code 及 CLI 远程安装需要 1.2 或更新的主机。请勿用无法识别第三种引擎的旧版客户端编辑新版团队。</li>
 </ol>
 <p>需要回退时，先停止新进程并保留它的新数据。旧版不了解新版模型设置与协调状态。使用升级前的可信备份恢复到独立空目录，通过原版服务启动后重新配对。回退到备份时间点后的改动不会出现在恢复的系统中。</p>
@@ -1022,7 +1039,7 @@ mkdir -p &quot;$HOME/Downloads&quot;
 <li>Windows 数据根目录是 <code>%LOCALAPPDATA%\HeliuAgentRoom</code>，macOS 是 <code>~/Library/Application Support/HeliuAgentRoom</code>。其中 <code>host</code> 存储本机服务数据。卸载程序不会主动销毁项目、登录和备份。请先撤销所有设备授权，按各厂商的方式处理账号，并妥善保存或销毁个人数据。</li>
 </ul>
 <h2 id="operations-7">备份、升级和迁移</h2>
-<p>2.0 备份包含主 Bot 对话、偏好、工作空间标识、请求材料和工作台记录，可能含敏感业务数据。备份时未派工的请求在恢复后处于待处理状态，不会自行发送给 CLI。已验收的内容仍可从数据库导出。原主机上的会话目录与交付副本目录不随迁移备份复制。升级前保留旧版备份，新备份请使用同一版本或支持工作台的新版本恢复。定时派工、跨主机检查和 GitHub 自动查询的授权不随备份转移。恢复时先检查各组任务状态、流程和工作空间，再决定是否重新授权。设备本地草稿不在主机备份中。</p>
+<p>2.0 和 2.1 的备份包含主 Bot 对话、偏好、工作空间标识、请求材料和工作台记录，可能含敏感业务数据。备份时未派工的请求在恢复后处于待处理状态，不会自行发送给 CLI。已验收的内容仍可从数据库导出。原主机上的会话目录与交付副本目录不随迁移备份复制。升级前保留旧版备份，新备份请使用同一版本或支持工作台的新版本恢复。定时派工、跨主机检查和 GitHub 自动查询的授权不随备份转移。恢复时先检查各组任务状态、流程和工作空间，再决定是否重新授权。设备本地草稿不在主机备份中。</p>
 <p><strong>电脑与 VPS 互迁</strong>　桌面端切到「本机 → 运行环境 → 本机数据 → 备份本机协作室」。使用系统文件选择器另存到受信位置。导出的 <code>.sqlite</code> 文件和 Linux 的 <code>./room backup</code> 通用。新电脑应在首次选择「在这台电脑上运行」之前，从首页点「首次使用？从合流备份恢复到本机」。只允许空的新安装，不能合并和覆盖旧记录。恢复到电脑后，历史验收证据保留，当前房间后续只做静态检查与成员复核，并产生一条迁移记录。备份文件本身不会改变。恢复到 Linux 时保留备份内的验收设置。</p>
 <pre><code class="language-sh">./room backup &quot;$HOME/heliu-transfer.sqlite&quot;
 </code></pre>
@@ -1146,10 +1163,18 @@ mkdir -p &quot;$HOME/Downloads&quot;
 </ul>
 <h2 id="security-4">安装与登录的权限</h2>
 <ul>
-<li>桌面本机安装、账号登录、手选 CLI、数据迁移均走受限制的原生操作。安装和登录需要本机确认。备份与恢复只允许由本机系统文件选择器提供路径。手机不能操作桌面本机的安装和账号。</li>
-<li>Linux 只有主机主人显式签发的 <code>--setup</code> 控制码，才会为换取它的设备开启十分钟安装权限。浏览器也要使用单独的 <code>./room link --setup</code>。授权仅存于服务进程内存，随撤销或重启消失。默认的配对和只读设备都无此权限。</li>
-<li>服务器只接收指定工具、固定版本和操作类型。只允许安装尚未发现的官方 CLI，或取消自己发起的安装。下载地址和校验值由源码内的版本清单决定。限制来源、重定向、包大小、解包路径和可执行文件架构。校验完成后在私有目录内发布。不执行下载的安装脚本，也不写系统 PATH。供应链风险仍需依赖合流源代码和官方发行渠道本身可信。</li>
-<li>平台不提供提交账号密码、代替账号授权或运行远程终端的网络接口。只有主机上的操作者可以启动登录流程。切勿把账号材料当作任务文本发送。<a href="#agents">登录步骤与权限细节</a>包含可复制的固定命令。</li>
+<li><p>桌面本机安装、账号登录、手选 CLI、数据迁移均走受限制的原生操作。安装和登录需要本机确认。备份与恢复只允许由本机系统文件选择器提供路径。手机不能操作桌面本机的安装和账号。</p>
+</li>
+<li><p>Linux 只有主机主人显式签发的 <code>--setup</code> 控制码，才会为换取它的设备开启十分钟安装权限。浏览器也要使用单独的 <code>./room link --setup</code>。授权仅存于服务进程内存，随撤销或重启消失。默认的配对和只读设备都无此权限。</p>
+</li>
+<li><p>服务器只接收指定工具、固定版本和操作类型。只允许安装尚未发现的官方 CLI，或取消自己发起的安装。下载地址和校验值由源码内的版本清单决定。限制来源、重定向、包大小、解包路径和可执行文件架构。校验完成后在私有目录内发布。不执行下载的安装脚本，也不写系统 PATH。供应链风险仍需依赖合流源代码和官方发行渠道本身可信。</p>
+</li>
+<li><p>平台不提供提交账号密码、代替账号授权或运行远程终端的网络接口。只有主机上的操作者可以启动登录流程。切勿把账号材料当作任务文本发送。<a href="#agents">登录步骤与权限细节</a>包含可复制的固定命令。</p>
+</li>
+<li><p>2.1 起，合流会在检测及实际派工前核对 Claude Code 的授权方式。仅接受明确报告登录成功且使用 API 密钥、受支持的密钥助手或第三方云平台的环境。切换官方 CLI 的登录可能影响共用同一环境的其他软件。请先确认账号和计费方式，详见<a href="#agents">账号与费用</a>。</p>
+</li>
+<li><p>如果官方程序返回明确的账号限制或禁止访问，合流会暂停该引擎。普通的登录检测不会自动解锁。确认服务商已允许继续使用后，持有完整控制权限的设备可在「工作台 → 登录与会话」核实授权。合流重新检查登录状态，拒绝过期或跨引擎的确认，等待处理的任务保留原状。普通限流、登录失效和服务商拒绝有不同处理方式，授权问题不会自动切换备用引擎。</p>
+</li>
 </ul>
 <h2 id="security-5">模型目录、常用团队和工作状态</h2>
 <ul>
@@ -1194,9 +1219,90 @@ mkdir -p &quot;$HOME/Downloads&quot;
 <li>独立备份不含设备配对、主机密钥、跨机检查授权值、自动跟进授权和定时任务输入。工作台中的约定、审批、批注、交接、报告、跟进结果、任务材料和流程模板可能含敏感内容。只从可信来源恢复，并在恢复后检查待处理工作。</li>
 </ul>
 <a class="back" href="#top">↑ 回到目录</a></article>
-<article id="verification"><div class="index">第 09 章　/　测试和适用范围</div><h1 id="verification-0">合流 2.0 验证记录</h1><div class="outline"><a href="#verification-1">工作台和多端协作</a><a href="#verification-2">历史版本的验证记录</a><a href="#verification-3">以往版本的真实协作</a><a href="#verification-4">1.2 协作与权限</a><a href="#verification-5">1.2 的 CLI 安装和登录</a><a href="#verification-6">1.2 的成品与平台</a><a href="#verification-7">1.2 的复现和分发检查</a><a href="#verification-8">首次接入建议</a></div>
+<article id="verification"><div class="index">第 09 章　/　测试和适用范围</div><h1 id="verification-0">合流 2.1 验证记录</h1><div class="outline"><a href="#verification-1">本次发现的问题和回归用例</a><a href="#verification-2">平台与使用范围</a><a href="#verification-3">历史记录 · 合流 2.0</a><a href="#verification-4">工作台和多端协作</a><a href="#verification-5">历史版本的验证记录</a><a href="#verification-6">以往版本的真实协作</a><a href="#verification-7">1.2 协作与权限</a><a href="#verification-8">1.2 的 CLI 安装和登录</a><a href="#verification-9">1.2 的成品与平台</a><a href="#verification-10">1.2 的复现和分发检查</a><a href="#verification-11">首次接入建议</a></div>
+<p>下面的验证使用隔离目录、临时主机和合成资料。主机调度、SQLite、权限检查、加密连接、会话进程、客户端和文件操作按真实路径运行。模型回复由测试程序提供，便于重现延迟、重复提交、额度耗尽和中断。这些结果不能用来判断真实模型的速度、可靠性或账号风险。</p>
+<h2 id="verification-1">本次发现的问题和回归用例</h2>
+<div class="table" role="region" tabindex="0" aria-label="对照表"><table>
+<thead>
+<tr>
+<th>使用场景</th>
+<th>修复后应看到的结果</th>
+<th>可复现的测试</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>一张卡等用户，其他卡继续执行</td>
+<td>协作总览、侧栏和工作台都能找到待答问题，打开后指向对应任务</td>
+<td><code>continuity-ui.ts</code></td>
+</tr>
+<tr>
+<td>切换协作室遇到网络失败</td>
+<td>标题、侧栏、草稿和发送目标保留在原来的协作室</td>
+<td><code>continuity-ui.ts</code></td>
+</tr>
+<tr>
+<td>服务已受理但客户端没收到回信</td>
+<td>用本机发送编号核对回执。切换用途、跟进对象或新建协作室不会重复派工</td>
+<td><code>drafts.test.ts</code>、<code>continuity-ui.ts</code></td>
+</tr>
+<tr>
+<td>输入法选词、手机键盘和弹窗</td>
+<td>中文候选词确认不发送。键盘打开时能阅读前文，配对按钮不会浮在别名输入框上方。下滑能关弹窗，未保存的修改会先询问</td>
+<td><code>pair-ui.ts</code>、<code>sheets.ts</code>、<code>continuity-ui.ts</code></td>
+</tr>
+<tr>
+<td>恢复时找不到原 CLI 会话</td>
+<td>立即停止反复重试。通过「检查成员与模型」为对应成员使用新会话，保留其余会话、文件与分工。只重新做中断的汇报</td>
+<td><code>providers.test.ts</code>、<code>resilience.test.ts</code></td>
+</tr>
+<tr>
+<td>搜索消息和查找功能</td>
+<td>消息搜索临时查全部已加载消息，退出恢复原筛选。工作台匹配到唯一结果时可用回车打开</td>
+<td><code>continuity-ui.ts</code></td>
+</tr>
+<tr>
+<td>实施完成但仍需人工验收</td>
+<td>主 Bot 显示待验证项数。历史消息标明交付时的结果，登记实测后当前进度同步变化</td>
+<td><code>studio-ui.ts</code></td>
+</tr>
+<tr>
+<td>同时发送、批准和重启</td>
+<td>12 次相同交办只派工一次。两台设备同时批准，操作只生效一次。8 个协作室、16 个会话重启后可以核对独立历史</td>
+<td><code>resilience.test.ts</code></td>
+</tr>
+<tr>
+<td>Python 的失败、报错、跳过和预期失败</td>
+<td>5 个用例中只有 1 个成功时只计 1 个。只有预期失败的测试集不能通过验收。看板、交付记录、群聊和报告区分未运行、空结果与执行失败</td>
+<td><code>verify.test.ts</code>、<code>browser.ts</code></td>
+</tr>
+<tr>
+<td>模型服务拒绝、身份变化</td>
+<td>识别拒绝信号后暂停派工。普通扫描和旧的确认请求不能解锁新暂停。Claude 个人订阅和无法确认的授权在派工前停止。错误中夹带的账号信息不回传</td>
+<td><code>providers.test.ts</code>、<code>login.test.ts</code>、<code>studio.test.ts</code>、<code>studio-ui.ts</code></td>
+</tr>
+</tbody></table>
+</div><div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-5c202b67e74d8cc8e629bbd4e2165d45ef8026cad230afa6c46b0cc3dabb553a.png" width="1362" height="866" alt="在 Wine 中运行的 Windows x64 安装版。演示任务的看板、剩余时间估计和群聊随分工一起更新。"><figcaption>在 Wine 中运行的 Windows x64 安装版。演示任务的看板、剩余时间估计和群聊随分工一起更新。</figcaption></figure></div><div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-66fc5d47230aec6f8a8d3f9a02af47860fd90ecf7f68c861011a3ecc1b06e95c.png" width="390" height="844" alt="WebKit 手机界面测试。每个任务只有一名负责人。"><figcaption>WebKit 手机界面测试。每个任务只有一名负责人。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-b7f87d2056d69b27beb8cc3afdeb47cc7d84cfb72eddb0ae78b807b016c09791.png" width="390" height="844" alt="同一演示的协作群聊。原生通信接口使用测试程序模拟。"><figcaption>同一演示的协作群聊。原生通信接口使用测试程序模拟。</figcaption></figure></div><h2 id="verification-2">平台与使用范围</h2>
+<ul>
+<li>通过 TypeScript 严格类型检查与 168 项 Node.js 测试。并发、重启和模拟中断均使用独立数据目录。两台主机的跨主机只读检查走实际 Tailscale 地址、临时端口和固定证书。用匿名公开 GitHub 数据核对发布跟进，检查结果不确定时仍显示未知。</li>
+<li>将 Linux x64 和 ARM64 服务包分别解压到空目录，使用自带运行时启动。x64 在本机运行，ARM64 通过 QEMU 运行。桌面端连接模块通过真实私网地址验证两种架构的只读配对、打开协作室、下载交付文件、拒绝再次配对、拒绝派工和暂停、撤销后拒绝读取文件。x64 在沙箱里执行了演示项目的 4 个程序用例。ARM64 模拟环境没有可用的项目沙箱，演示仅通过静态复核。</li>
+<li>将 Linux x64 的 1.1、1.2、1.3、1.4 和 2.0 发行包分别启动并创建测试数据。用 2.1 桌面端连接后，升级主机，核对主机身份、配对、历史和安装权限。同时启动两版主机，确认记录分开，停止试用实例后旧版可继续访问。</li>
+<li>分别将 2.0 签名 APK 中的网页资源连到 2.1 测试主机、将 2.1 界面连到 2.0 测试主机。Chromium 双窗口实测主 Bot 交办、同引擎会话、计划确认、补充提问和交付预览。这两项覆盖前后端协议。使用本版新增操作需要对应的新客户端和主机。</li>
+<li>Chromium 和 WebKit 各用两个独立客户端复测 17 个交互细节。覆盖工作台查找、群聊筛选、部分任务受阻、跨房间断线、中文输入法候选词、键盘遮挡和发送后回执丢失。在 Chromium 的触摸模式核对横屏和竖屏弹窗高度上限、内容滚动、横向移动、取消手势、短距离拖动和下滑关闭。</li>
+<li>Android 15 模拟器通过临时私网主机配对。用 2.0.0 交办双会话任务，再用相同证书签名的 2.1.0 覆盖安装，保留原配对、任务、群聊、待验收项和 Markdown 文件。实测工作台高度占可用区域 75%，可从顶部下滑关闭。模拟器初次启动期间，系统界面和旧版应用有过输入超时，稳定后重新打开旧版再做升级测试。</li>
+<li>用另一轮 Android 15 签名候选包从主 Bot 交办，核对群聊、交付物与验收记录。模拟器中曾出现快速连续输入被截断。调整移动端弹窗渲染和表单后，用相同输入复测，逐字比对客户端输入与主机 SQLite 中的 19 个字符，结果一致。验收项从 1/2 变成 2/2。下滑后选择继续编辑会保留文本，返回后确认放弃才会关闭。</li>
+<li>最后用与发布文件逐字节一致的 2.0.0 和 2.1.0 APK 重新做覆盖升级，并清除模拟设备的测试数据，复查首次配对。键盘刚弹起时快速输入 10 个字符的别名，旧版有一次只保留首字，配对按钮遮住输入框 60 个像素。新版首次配对和添加远程主机两处都保留全部字符，遮挡为零。工作台在 1158 像素的可用高度中占 870 像素，顶部下滑即关闭。</li>
+<li>最终 APK 上点「组队示例」只填文字。点发送后分配三个同引擎会话，执行一次工作，汇报一次。逐字核对验收内容，强制退出再打开仍能读到交付。模拟拒绝访问后，普通重新检测无法解除暂停，新的明确操作才可解除。连到另一台临时主机重做交办和验收，核对交付记录与当前状态的区别。</li>
+<li>对比 Windows x64 和 ARM64 的安装程序与对应免安装包。每个架构逐一比对 73 个应用文件，核对程序架构、图标资源、应用归档校验和启动选项。</li>
+<li>在断网的 Wine 11 中安装旧版 Windows x64 程序，再覆盖升级。启动本地主机，核对 CLI 接入、Leader 分工、群聊、退回补测、交付汇报和 Markdown 预览。经系统保存窗口导出 ZIP，重启应用后可查原记录。卸载后，两份独立测试文件仍在，SQLite 完整性检查通过，读取到 3 张任务卡、3 个文件、16 条派工回执。导出文件与数据库逐字节一致，在单独的 Linux 沙箱复跑导出的 4 个用例均通过。Windows 应用内如实显示静态检查。本轮未在原生 Windows 或 Windows ARM64 设备运行。</li>
+<li>Linux 上的 Electron 实际启动本地主机，测试安装向导的同意和取消、错误摘要、双会话、加密草稿、重启、导出备份、空目录恢复和拒绝覆盖。以 Android 网络模块配对，复核证书指纹、只读权限与撤销。模拟私网消失后，远程入口关闭，本机界面仍可用。</li>
+<li>Mac 的 Apple 芯片版和 Intel 版各核对 14 个 Mach-O 文件的临时签名、代码页摘要、资源清单和应用归档。正式签名流程使用工具替身测试了签名失败、公证拒绝、公证票据缺失和成功返回。未在真实 Mac 上运行，未用 Apple 证书签名或提交公证。Windows 也没有正式发布者签名。</li>
+<li>iOS 工程在 Linux 上用 Swift 6.3.2 做语法检查和可移植代码测试，覆盖配对格式、主机切换、只读限制、草稿隔离、撤销、签名更新和下载地址校验。另外将 Xcode 工程内的原始资源交给 WPE WebKit，核对自定义地址、页面内容安全策略和脚本消息往返。Keychain 只验证待存内容。尚未上 iPhone、iPad 或 Xcode 模拟器，也未验证真机系统权限。</li>
+<li>在 Linux 上下载并核验锁定的三款官方 CLI，在无网络的临时环境中运行版本、帮助及未登录状态检查。逐轮隔离、新会话和恢复会话分别检查所需参数。Codex 和 Antigravity 还运行到缺少授权或找不到会话的失败分支。Claude Code 在确认未登录后停止。三款工具分别下载 Windows、macOS 与 Linux 的 x64 和 ARM64 包，核对发布摘要、归档及程序架构。测试不依赖现有主机的模型账号。能启动和识别参数不代表实际账号已授权。</li>
+<li>开发者可按<a href="#build">构建与检查</a>运行测试。真实模型联调另列在该文档，执行前需确认费用、账号条款和发送给厂商的数据范围。</li>
+</ul>
+<h2 id="verification-3">历史记录 · 合流 2.0</h2>
 <p>本节记录 2.0.0 测试版在独立环境中的验证范围。新流程使用合成项目和固定的模型响应。调度、消息、落盘、权限、版本校验和客户端交互运行的是合流程序。没有向个人 CLI 账号发送测试任务。后面的历史记录单独列出此前版本的实测结果。</p>
-<h2 id="verification-1">工作台和多端协作</h2>
+<h2 id="verification-4">工作台和多端协作</h2>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
 <thead>
 <tr>
@@ -1301,7 +1407,7 @@ mkdir -p &quot;$HOME/Downloads&quot;
 <li>签名流程用临时输入模拟失败、中途拒绝和成功的情况。Windows 尚无正式发布者签名，Mac 为临时签名，未经公证。兼容性环境不能替代目标系统的实测。</li>
 </ul>
 <p>重现方法见<a href="#build">构建与检查</a>。安装前请阅读<a href="#security">安全边界</a>，为自己的实际工程保留可恢复的备份。</p>
-<div class="wide"><figure><img loading="lazy" decoding="async" src="assets/guide-2aa9a3896e5d1ded0e6481dcbe66a899cdae116b02fbcc9a66da40816ed49898.png" width="1362" height="866" alt="在 Wine 中运行的 Windows x64 安装版。演示任务的看板、剩余时间估计和群聊随分工一起更新。"><figcaption>在 Wine 中运行的 Windows x64 安装版。演示任务的看板、剩余时间估计和群聊随分工一起更新。</figcaption></figure></div><div class="phones"><figure><img loading="lazy" decoding="async" src="assets/guide-10fe65235bebdeb14bbbc925509d3f3e86d4b8b200e5f93bf29dfd6aff69f0e4.png" width="390" height="844" alt="WebKit 手机界面测试。每个任务只有一名负责人。"><figcaption>WebKit 手机界面测试。每个任务只有一名负责人。</figcaption></figure><figure><img loading="lazy" decoding="async" src="assets/guide-c767c0ad4728cd06b1708a4f05f0666168f3cb9731802045d2231d0bf3e6e18c.png" width="390" height="844" alt="同一演示的协作群聊。原生通信接口使用测试程序模拟。"><figcaption>同一演示的协作群聊。原生通信接口使用测试程序模拟。</figcaption></figure></div><h2 id="verification-2">历史版本的验证记录</h2>
+<h2 id="verification-5">历史版本的验证记录</h2>
 <h3>1.4 的主 Bot 与界面</h3>
 <p>本轮的输入来自为测试编写的任务、示例文件和模拟 CLI。没有使用个人模型账号。测试进程实际读写临时工作目录、运行调度器并跨设备同步，模型回复使用固定输出。实际模型的判断、稳定性和费用需要在自己的主机上确认。</p>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
@@ -1413,7 +1519,7 @@ mkdir -p &quot;$HOME/Downloads&quot;
 </div><h3>早期版本的测试范围</h3>
 <p>以下各节记录此前的版本与演示来源。历史上的测试数、平台版本和 CLI 目录只描述当时的环境。</p>
 <p>1.2 的重点是运行主机、桌面本机协作、手机配对、新引擎与安装引导。本轮在 Linux x64 上隔离验证，将原生进程、模拟器、跨系统包检查和测试替身分开记录。没有把正在使用的私人部署作为升级试验对象，没有调用已有模型账户完成新任务。文中的真实模型回放来自前两个版本。</p>
-<h2 id="verification-3">以往版本的真实协作</h2>
+<h2 id="verification-6">以往版本的真实协作</h2>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
 <thead>
 <tr>
@@ -1455,7 +1561,7 @@ mkdir -p &quot;$HOME/Downloads&quot;
 </tbody></table>
 </div><p>对应的公开示例在源码包 <code>examples/</code> 目录。每个示例有协作报告、可检查的 JSON 记录、ZIP 和补丁。离线回放可在没有服务器时查看上述四项任务的历史界面，也能试配成员和档位。测试覆盖的是当时登录的 CLI 和模型，产生的回合数、耗时和完成质量在其他环境会变化。后续调度约束、跨设备配对和界面细节另有自动测试。</p>
 <p>1.1 真实验证使用 Codex CLI 0.180.0 和 Antigravity CLI 1.6.4。当时的可见目录为 9 个 Codex 型号、6 个 Antigravity 型号组。这些数字随时间、安装版本和账号变化。区间合并任务使用 <code>gpt-6.3-astra</code> 和 <code>gemini-4-neon</code>。测试可在源码目录用 <code>tests/effort-live.ts</code> 复现。另用固定响应测试最新的专长排序和停滞协调分支。</p>
-<h2 id="verification-4">1.2 协作与权限</h2>
+<h2 id="verification-7">1.2 协作与权限</h2>
 <ul>
 <li><code>npm run check</code> 验证 TypeScript 类型、91 项 Node 自动化测试和共享 UI。覆盖任务图、Leader 独占派工、专长与移交、并行冲突、反馈、复核、修复、轮数上限、终止与恢复、长文件读取、内容检查、团队版本冲突、重复请求和数据迁移。测试使用临时目录和可重复的模型回答。</li>
 <li>验收检查使用真实 Node.js 和 Python 文件，涵盖通过、失败、空用例、全部跳过、删除已有测试、工作区只读和宿主文件不可见。也核对了 Git 取样、补丁、多个交付版本以及备份时的凭据剔除。</li>
@@ -1464,7 +1570,7 @@ mkdir -p &quot;$HOME/Downloads&quot;
 <li>Linux 常驻配置在独立目录生成并用 <code>systemd-analyze</code> 离线验证。测试了中文、空格、百分号、拒绝覆盖、等待私网时不打开端口和过期进程号的本机凭据保护。没有注册服务、变更登录策略或执行真实主机重启。</li>
 <li>远程认证覆盖过期、错误校验码、限制来源、只读、撤销、丢失事件后恢复、拒绝跨站请求与明文。桌面端在相同地址首次配对成功后，更换该测试主机的 TLS 证书会阻止后续请求。错误证书下测试服务收到的 HTTP 数据为零。还验证了错误授权和不安全路径的拒绝。</li>
 </ul>
-<h2 id="verification-5">1.2 的 CLI 安装和登录</h2>
+<h2 id="verification-8">1.2 的 CLI 安装和登录</h2>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
 <thead>
 <tr>
@@ -1500,7 +1606,7 @@ mkdir -p &quot;$HOME/Downloads&quot;
 </tr>
 </tbody></table>
 </div><p>首次安装检查复现了 Codex 对显式 <a href="https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/utils/home-dir/src/lib.rs" target="_blank" rel="noopener noreferrer">CODEX_HOME 目录<span class="external" aria-hidden="true">↗</span></a> 的要求。现在发布主程序前会创建并检查独立的配置目录。用新安装生成的真实环境变量重新验证上述三个 Linux 包，未再次出现缺失目录警告。单元测试还验证了目录被替换为符号链接时会拒绝发布程序。</p>
-<h2 id="verification-6">1.2 的成品与平台</h2>
+<h2 id="verification-9">1.2 的成品与平台</h2>
 <div class="table" role="region" tabindex="0" aria-label="对照表"><table>
 <thead>
 <tr>
@@ -1561,7 +1667,7 @@ mkdir -p &quot;$HOME/Downloads&quot;
 <p>用单独的旧发布包和临时目录启动 1.1，1.2 桌面应用经私网配对、显示原有的两种引擎、创建演示并看到三张已交付任务卡。停止这个测试实例，用同一临时目录和端口启动 1.2。主机证书指纹未变。原设备重新载入后仍能看到该协作室、任务和新增的 Claude 引导，普通控制设备没有自动获得安装权限。</p>
 <p>Android 15 模拟器上另验证了 1.1 APK 配对后原位安装 1.2。原授权保留，能查看聊天、任务和文件。第二次从空应用开始，给同一主机重新配对并改名，核实别名和临时安装权限更换、接入 Claude 和选择 Sonnet、较高强度，再访问另一个只读主机。撤销查看中的设备后返回主机列表，其余主机仍保留。模拟器启动期间遇到过系统界面响应缓慢，等待恢复后完成检查。</p>
 <p>网络测试使用已有的 Tailscale 私网地址和单独临时端口，未更改真实服务、路由或访问策略。尚未验证两台异地实机分别从 Wi-Fi 与蜂窝网络访问同一台 VPS，也没有做第三方安全审计。</p>
-<h2 id="verification-7">1.2 的复现和分发检查</h2>
+<h2 id="verification-10">1.2 的复现和分发检查</h2>
 <ol>
 <li>使用 Node.js 24.24.0，在专用用户目录内执行 <code>npm ci --ignore-scripts</code>，按<a href="#build">构建说明</a>准备必要工具。</li>
 <li>执行 <code>npm run check</code>、<code>npm run screens</code>、<code>npm run test:desktop</code>、<code>npm run test:desktop-install</code>。分别执行移动端与共享测试。兼容性测试需要旧发布包。首次联网获取工具可能需要较大流量。</li>
@@ -1569,7 +1675,7 @@ mkdir -p &quot;$HOME/Downloads&quot;
 <li>构建所有客户端。运行 <code>npm run manual</code>。源码使用 Git 已提交文件归档。<code>python3 tests/release.py</code> 核对版本、代码、资源、第三方许可、目录、压缩包和私密信息排查。发布合集只复制明确列出的文件。解压后按 <code>SHA256SUMS.txt</code> 检查文件是否损坏。</li>
 <li>本地验证不能代替厂商签名、组织审批、真实账号测试及操作系统版本兼容测试。初次使用先用演示任务确认连接，再投入实际工作。</li>
 </ol>
-<h2 id="verification-8">首次接入建议</h2>
+<h2 id="verification-11">首次接入建议</h2>
 <ol>
 <li>在自己的 VPS 运行 <code>./room doctor --tailscale</code>，随后启动私网模式。只从自己的可信终端取得一次性配对码。</li>
 <li>电脑使用控制权限，手机可先使用 <code>./room pair --viewer</code>。在两端核对同一台服务器的地址和证书指纹。</li>
@@ -1621,13 +1727,13 @@ node tests/desktop-archive.mjs
 npm run test:desktop
 </code></pre>
 <p>测试通过 Playwright 启动独立的无界面 Electron 和 ASAR，只使用替身 CLI 和临时用户目录。系统选择器、打开终端和安装确认使用测试替身。测试启动参数限定在此进程，请勿用于生产。</p>
-<p>还可以执行三项独立验收。请先完成桌面构建。第一项使用本机 C 编译器 <code>cc</code> 构建一个只有版本、状态和模拟登录的本地程序。第二项需要 Android 工具和一张已连接的 Tailscale 接口，使用测试替身模拟系统加密存储和 Tailscale 命令状态。第三项需要此前发布的 1.1 或 1.2 x64 服务端原始归档及当前的 Linux x64 归档，在全新目录、临时端口启动旧版并模拟升级。旧版包先校验固定摘要。这两项只使用已有的私网地址，不会配置网络。</p>
+<p>还可以执行三项独立验收。请先完成桌面构建。第一项使用本机 C 编译器 <code>cc</code> 构建一个只有版本、状态和模拟登录的本地程序。第二项需要 Android 工具和一张已连接的 Tailscale 接口，使用测试替身模拟系统加密存储和 Tailscale 命令状态。第三项支持此前发布的 1.1、1.2、1.3、1.4 和 2.0 版 Linux x64 原始归档。先运行 <code>npm run pack:server</code>，下载任一旧版 <code>Heliu-Server-linux-x64.tar.gz</code>，按下例指定归档路径。测试会先校验固定摘要，在全新目录和临时端口启动旧服务，用桌面客户端配对，升级后检查原设备授权、证书和内容能否继续使用。后两项只使用已有的私网地址，不改动网络配置。</p>
 <pre><code class="language-sh">npm run test:desktop-install
 npm run test:share
-HELIU_PREVIOUS_SERVER=/path/to/v1.2/Heliu-Server-linux-x64.tar.gz npm run test:upgrade
+HELIU_PREVIOUS_SERVER=/path/to/v2.0.0/Heliu-Server-linux-x64.tar.gz npm run test:upgrade
 </code></pre>
 <h3>在有正式身份的电脑上签名</h3>
-<p>v2.0.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。</p>
+<p>v2.1.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。</p>
 <pre><code class="language-sh">npm run test:signing
 node scripts/desktop-signing.mjs prepare
 </code></pre>
@@ -1670,7 +1776,7 @@ npm run test:ios
 node tests/cross-download.mjs --download win32-x64 codex agy claude
 node tests/cross-download.mjs --download darwin-arm64 codex agy claude
 </code></pre>
-<p>首条把当前 Linux 架构的官方文件放在临时目录。只在有 bubblewrap 和 prlimit 的主机加 <code>--check-help</code>。它会在无网络、空账号目录的沙箱内检查版本、帮助、登录子命令、参数和未登录状态。请在每个正式支持的系统和架构上另做原生安装、授权、运行及卸载验收。</p>
+<p>首条把当前 Linux 架构的官方文件放在临时目录。只在有 bubblewrap 和 prlimit 的主机加 <code>--check-help</code>。它会在无网络、空账号目录的沙箱内检查版本、帮助、登录子命令、参数和未登录状态。还会分别用帮助模式解析逐轮隔离、新会话、续聊三组派工参数。把该选项换成 <code>--check-offline</code> 还会在同一断网沙箱内用合成输入确认 Codex 和 Antigravity 对无登录与不存在的会话会返回明确错误。Claude 走登录状态检查，未通过就停止。检查不会请求在线推理，也不能替代真实模型和账号验证。请在每个正式支持的系统和架构上另做原生安装、授权、运行及卸载验收。</p>
 <h2 id="build-8">离线回放和可选模型验证</h2>
 <p>主 Bot 示例位于 <code>examples/travel.*</code>，回放入口为 <code>heliu-preview.html#assistant</code>。<code>npm run screens</code> 检查示例派工、交付物、聊天入口、移动布局与零联网。执行 <code>node scripts/assistant-example.ts</code> 可以在全新的 <code>.tmp/assistant-example/</code> 生成待审阅的样本。该脚本使用固定回应和临时数据库，不调用外部模型。它不会覆盖已存在的目录或公开示例。仅在审阅后更新示例文件。</p>
 <p><code>npm run test:ui</code> 和 <code>npm run test:webkit</code> 包含两个独立客户端的同类会话测试。<code>npm run test:portable</code> 用临时 HOME 下的模拟 CLI 检查接待、独立会话、命令行收件箱和交付。</p>
@@ -1729,7 +1835,7 @@ sha256sum -c SHA256SUMS.txt
 </code></pre>
 <p>离线工作台导览带打印版式。使用浏览器的打印功能可一次保存全部 21 个场景。也可执行 <code>HELIU_TOUR_PDF=1 node tests/studio-tour.mjs dist/share/Heliu-Studio.html</code> 生成 <code>dist/Heliu-Studio.pdf</code>。脚本核对目录和 21 个场景的页数，检查 PDF 外部链接。PDF 单独保管，未加入自动更新清单。</p>
 <p>可在另一台有 Python 3.10 或更新版本的机器运行 <code>python3 tests/share.py 发布目录 已从其他渠道核对的合集摘要</code>。这个检查针对同时包含合集 ZIP、各独立安装包和外层校验清单的完整目录。它逐项比对目录与合集里的文件，拒绝丢失、额外或同名文件，不解压或运行成品。若只下载了一个安装包，请直接对照它的 SHA-256。</p>
-<p><code>tests/release.py</code> 会校对跨端版本、图标、许可、应用资源和源码，试解压成品并检查是否误带本机信息。<code>distribute.py</code> 只在 <code>dist/share/</code> 不存在时创建新目录。需要再次运行时，先将原有目录移到别处。它生成逐文件清单、起始页、安装包、源代码和 <code>Heliu-2.0.0.zip</code>。合集内含逐文件清单，合集自身的 SHA-256 在外层另存。公开分发时，使用独立可信渠道核对发布者和摘要。</p>
+<p><code>tests/release.py</code> 会校对跨端版本、图标、许可、应用资源和源码，试解压成品并检查是否误带本机信息。<code>distribute.py</code> 只在 <code>dist/share/</code> 不存在时创建新目录。需要再次运行时，先将原有目录移到别处。它生成逐文件清单、起始页、安装包、源代码和 <code>Heliu-2.1.0.zip</code>。合集内含逐文件清单，合集自身的 SHA-256 在外层另存。公开分发时，使用独立可信渠道核对发布者和摘要。</p>
 <h3>发布前的隐私检查</h3>
 <p>从本版源码构建时，<code>scripts/distribute.py</code> 在移交最终目录前执行 <code>tests/privacy.py</code>。遇到敏感文件、已知凭证格式、异常截图元数据、未清空的 CLI 会话、示例附件不一致等情况会停止打包。错误只报告检查类别。脚本只读本次提供的文件，不联网，不读取本机账号或密钥。v1.2.0 已发布的标签未收录这个后续检查工具，可用主分支的工具复查原始发布包。</p>
 <p>下载完整合集并解压后，可从对应版本的源码根目录运行下列命令。第一个参数指向包含 <code>START.html</code> 的目录。单独的手册演示包和官网目录都是可选的，官网目录应为同一次发布的静态文件。</p>
@@ -1740,7 +1846,7 @@ python3 -B tests/privacy.py /path/to/Heliu --kit /path/to/Heliu-Guide-and-Demo.z
 <p>发布前仍需核对 Git 历史和提交者邮箱，逐张查看截图和二维码，检查回放文字、生成文件及网址。示例只使用隔离测试资料。规则扫描无法识别所有私人内容。不要把出错的文件、匹配到的原文或扫描器的完整调试输出贴到公开工单。</p>
 <a class="back" href="#top">↑ 回到目录</a></article>
 <article id="plan"><div class="index">第 11 章　/　协作流程与计划</div><h1 id="plan-0">合流 · 独立多 Agent 协作平台实施方案</h1><div class="outline"><a href="#plan-1">1. 用户得到什么</a><a href="#plan-2">2. 把功能落在可检验的行为上</a><a href="#plan-3">3. 从任务到交付</a><a href="#plan-4">4. 技术结构</a><a href="#plan-5">5. 发布顺序</a><a href="#plan-6">6. 后续迭代的实现细节</a><a href="#plan-7">7. 多主机与初次接入</a></div>
-<p>版本 2.0　|　面向使用自己电脑或远程 Linux 主机的个人用户。</p>
+<p>版本 2.1　|　面向使用自己电脑或远程 Linux 主机的个人用户。</p>
 <p>新增的 21 项工作台能力见<a href="#studio">工作台指南</a>。依据任务范围隔离分工，依据项目版本核对交付，依据设备授权控制访问。</p>
 <h2 id="plan-1">1. 用户得到什么</h2>
 <p>在 Android、iOS、Windows、Mac 或通过 Linux 回环访问的浏览器里给主 Bot 发送需求，说明可选的验收要求。主 Bot 负责答疑，或按需求建空间、建协作室、挑选 Leader，并在交付时向用户汇报。系统保存任务、启动选定的 CLI、让它们商量计划并分配工作。用户可以关掉浏览器，隔一段时间再看。所有决定都有发言人、时间、任务卡和可追溯的文件依据。验收不通过时自动返工。在有不可替代的决策、限额或无法安全重试时集中提示。</p>
