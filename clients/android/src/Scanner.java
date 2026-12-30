@@ -44,7 +44,7 @@ final class Scanner extends Dialog implements SurfaceHolder.Callback {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(13,46,39));
         TextView title=new TextView(activity);
-        title.setText("扫描主机配对码\n对准电脑屏幕上的二维码");
+        title.setText(UiText.choose("扫描主机配对码\n对准电脑屏幕上的二维码", "Scan the pairing code\nPoint the camera at the code on your computer."));
         title.setTextColor(Color.WHITE);title.setTextSize(18);
         title.setGravity(Gravity.CENTER);
         title.setPadding(24,58,24,42);
@@ -53,7 +53,7 @@ final class Scanner extends Dialog implements SurfaceHolder.Callback {
         view.getHolder().addCallback(this);
         root.addView(view,new LinearLayout.LayoutParams(-1,0,1));
         Button cancel=new Button(activity);
-        cancel.setText("取消扫码");
+        cancel.setText(UiText.choose("取消扫码", "Cancel"));
         cancel.setOnClickListener(v->finish(null));
         root.addView(cancel);
         setContentView(root);

@@ -1,3 +1,5 @@
+import {releaseNotes} from '../shared/updates.ts'
+import {tr} from './i18n.ts'
 import {stamp,fileSize as size} from './format.ts'
 import {createContext,useContext,useEffect,useRef,useState} from 'react'
 import type {ReactNode} from 'react'
@@ -14,21 +16,20 @@ type Snapshot={offer?:Offer;progress:DownloadState}
 const context=createContext<{show:(server?:string)=>void;version?:string;busy:boolean}|undefined>(undefined)
 const store='heliu.updates.1'
 const request=<T,>(action:string,other:object={})=>operation<T>('local/update',{action,...other})
-const message=(e:unknown)=>e instanceof Error?e.message:'操作失败，请稍后重试。'
+const message=(e:unknown)=>e instanceof Error?e.message:tr('操作失败，请稍后重试。')
 const empty:DownloadState={state:'idle',received:0}
 
 export function UpdateDot(){
   const update=useContext(context)
-  return update?.version?<i title={'合流 v'+update.version+' 可用'} className="update-dot"/>:null
+  return update?.version?<i title={tr('合流 v{0} 已可用',update.version)} className="update-dot"/>:null
 }
 
 export function UpdateButton({server}:{server?:string}){
   const link=useContext(context)
   if(!link)return null
-  return <button type="button" onClick={()=>link.show(server)} className="update-link" aria-label="版本与更新">
-    <RefreshCw size={15} className={link.busy?'spin':''}/>版本与更新
-    <span className="grow"/>
-    {link.version?<strong>新版本 v{link.version}</strong>:<span>v{roomVersion}</span>}<ChevronRight size={15}/>
+  return <button type="button" onClick={()=>link.show(server)} className="update-link" aria-label={tr('版本与更新')}>
+    <RefreshCw size={15} className={link.busy?'spin':''}/>{tr('版本与更新 ')}<span className="grow"/>
+    {link.version?<strong>{tr('新版本 v{0}',link.version)}</strong>:<span>v{roomVersion}</span>}<ChevronRight size={15}/>
   </button>
 }
 
@@ -63,7 +64,7 @@ function UpdateCenter({directory:d,children}:{directory:HostDirectory;children:R
   const change=(next:Partial<Preferences>)=>{
     const p=latest.current=preferences({...latest.current,...next})
     configure(p)
-    const failed=()=>report('此设备未能保存更新偏好。')
+    const failed=()=>report(tr('无法在这台设备保存更新偏好。'))
     try{
       if(ios)void request('save',{prefs:p}).catch(failed)
       else localStorage.setItem(store,JSON.stringify(p))
@@ -73,7 +74,7 @@ function UpdateCenter({directory:d,children}:{directory:HostDirectory;children:R
     if(!active.current)return
     state.current=next
     showProgress(next)
-    if(next.state==='failed')report(next.error||'下载失败，请重新尝试。')
+    if(next.state==='failed')report(next.error||tr('下载失败，请重试。'))
   }
   function show(version?:string){
     host(version??'')
@@ -132,7 +133,7 @@ function UpdateCenter({directory:d,children}:{directory:HostDirectory;children:R
     const load=async()=>{
       let p=preferences({})
       try{p=preferences(ios?await request('prefs'):JSON.parse(localStorage.getItem(store)||'{}'))}
-      catch{p.auto=false;report('无法读取更新偏好，已暂停自动检查。')}
+      catch{p.auto=false;report(tr('无法读取更新偏好，已暂停自动检查。'))}
       if(dead)return
       latest.current=p;configure(p)
       if(!ios)try{
@@ -191,8 +192,8 @@ function UpdateCenter({directory:d,children}:{directory:HostDirectory;children:R
       const data=await request<{progress?:DownloadState;permission?:boolean;cancelled?:boolean}>(action,
         {version:offer?.version,...(portable?{portable:true}:{})})
       if(data.progress)updateProgress(data.progress)
-      if(data.permission)say('请仅为合流允许安装此来源的应用，然后返回这里，再点一次「打开系统安装器」。可在安装后撤回权限。')
-      if(data.cancelled)say('已取消选择，未保存文件。')
+      if(data.permission)say(tr('请只为合流开启“允许安装此来源的应用”。返回后再点一次“打开系统安装器”。安装后可撤销权限。'))
+      if(data.cancelled)say(tr('已取消选择，没有保存文件。'))
     }catch(e){
       report(message(e))
       if(android&&action==='install'){
@@ -206,61 +207,61 @@ function UpdateCenter({directory:d,children}:{directory:HostDirectory;children:R
     {children}
     {banner&&!open&&available&&<div className="release-alert" role="status">
       <button type="button" onClick={()=>show()}><span><ArrowDownToLine size={20}/></span>
-        <span><b>{ready?'更新已就绪':'发现新版本'} · v{available.version}</b><small>{ready?'查看安装步骤':'查看更新内容'}</small></span><ChevronRight size={17}/></button>
-      <button type="button" onClick={later} aria-label="明天再提醒" title="明天再提醒"><X size={18}/></button>
+        <span><b>{ready?tr('更新已就绪'):tr('发现新版本')} · v{available.version}</b><small>{ready?tr('查看安装步骤'):tr('查看更新内容')}</small></span><ChevronRight size={17}/></button>
+      <button type="button" onClick={later} aria-label={tr('明天再提醒')} title={tr('明天再提醒')}><X size={18}/></button>
     </div>}
-    {open&&<Modal title="版本与更新" close={()=>{if(available&&!downloading&&!ready&&settings?.skip!==available.version)later();else hide()}}>
+    {open&&<Modal title={tr('版本与更新')} close={()=>{if(available&&!downloading&&!ready&&settings?.skip!==available.version)later();else hide()}}>
       <div className="padded releases">
         <section className="release-card">
           <div className="release-heading"><span className="release-mark"><ArrowDownToLine size={20}/></span>
-            <div><small>合流 · {d.platform}　当前 v{roomVersion}</small>
-              <h3>{checking?'正在检查更新…':available?'新版本 v'+available.version:offer&&!error?'已是最新版本':error?'暂时无法检查更新':'检查新版本'}</h3></div>
+            <div><small>{tr('合流 · {0} · 当前 v{1}',d.platform,roomVersion)}</small>
+              <h3>{checking?tr('正在检查更新…'):available?tr('新版本 v{0}',available.version):offer&&!error?tr('已是最新版本'):error?tr('暂时无法检查更新'):tr('检查新版本')}</h3></div>
           </div>
           {available&&<>
-            <ul>{available.notes.map((note,i)=><li key={i}>{note}</li>)}</ul>
-            <div className="verified"><ShieldCheck size={15}/>更新清单签名已验证</div>
+            <ul>{releaseNotes(available).map((note,i)=><li key={i}>{note}</li>)}</ul>
+            <div className="verified"><ShieldCheck size={15}/>{tr('已验证更新清单签名')}</div>
             <div className="package-name">{(ready||downloading?selected:available)?.file} · {size((ready||downloading?selected:available)!.size)}</div>
-            {!available.trustedOS&&d.platform==='Windows'&&<p className="release-warn">此包没有 Windows 发布者签名，系统可能提示未知发布者。</p>}
-            {!available.trustedOS&&d.platform==='macOS'&&<p className="release-warn">此包仅带临时签名，未经 Apple 公证，系统可能阻止打开。</p>}
-            {ios?<p>此版本以 Xcode 工程提供。请在 Mac 上用原开发团队和原应用标识签名，再安装到这台设备。</p>:
+            {!available.trustedOS&&d.platform==='Windows'&&<p className="release-warn">{tr('安装包没有 Windows 发布者签名，系统可能提示发布者未知。')}</p>}
+            {!available.trustedOS&&d.platform==='macOS'&&<p className="release-warn">{tr('这个版本只有临时签名，未经 Apple 公证，macOS 可能阻止打开。')}</p>}
+            {ios?<p>{tr('这个版本以 Xcode 工程提供。请在 Mac 上用原开发团队和原应用标识签名，再安装到这台设备。')}</p>:
               downloading&&selected?<div className="transfer" role="status">
-                <div className="flex between"><span>正在下载 · {Math.min(100,Math.floor(progress.received*100/selected.size))}%</span>
-                  <button disabled={busy} className="textbtn" onClick={()=>void act('cancel')}>取消下载</button></div>
-                <progress value={progress.received} max={selected.size} aria-label="更新下载进度"/>
-                <small>{size(progress.received)} / {size(selected.size)} · 可关闭此窗口继续使用</small>
+                <div className="flex between"><span>{tr('正在下载 · {0}%',Math.min(100,Math.floor(progress.received*100/selected.size)))}</span>
+                  <button disabled={busy} className="textbtn" onClick={()=>void act('cancel')}>{tr('取消下载')}</button></div>
+                <progress value={progress.received} max={selected.size} aria-label={tr('更新下载进度')}/>
+                <small>{tr('{0} / {1} · 可关闭此窗口继续使用',size(progress.received),size(selected.size))}</small>
               </div>:ready?<div className="release-done">
-                <strong><Check size={16}/>已校验文件大小和 SHA-256{android?'、应用身份及签名':''}</strong>
-                <p>{android?'由 Android 确认安装，保留原配对。':'请等本机任务结束，退出合流后再安装。更新不会自动重启服务。'}</p>
-                <button className="primary" disabled={busy} onClick={()=>void act(android?'install':'reveal')}>{android?<><ArrowDownToLine size={16}/>打开系统安装器</>:<><FolderOpen size={16}/>显示已下载的文件</>}</button>
+                <strong><Check size={16}/>{tr('已校验文件大小和 SHA-256{0}',android?tr('、应用身份和签名'):'')}</strong>
+                <p>{android?tr('请在 Android 系统中确认安装，原配对会保留。'):tr('请等本机任务结束，退出合流后再安装。更新不会自动重启服务。')}</p>
+                <button className="primary" disabled={busy} onClick={()=>void act(android?'install':'reveal')}>{android?<><ArrowDownToLine size={16}/>{tr('打开系统安装器')}</>:<><FolderOpen size={16}/>{tr('显示已下载的文件')}</>}</button>
               </div>:<div className="flex wrap release-actions">
-                <button className="primary" disabled={disabled} onClick={()=>void act('download')}><ArrowDownToLine size={16}/>{android?'下载更新':'下载安装包'}</button>
-                {available.portable&&<button className="outline" disabled={disabled} onClick={()=>void act('download',true)}>免安装版 · {size(available.portable.size)}</button>}
+                <button className="primary" disabled={disabled} onClick={()=>void act('download')}><ArrowDownToLine size={16}/>{android?tr('下载更新'):tr('下载安装包')}</button>
+                {available.portable&&<button className="outline" disabled={disabled} onClick={()=>void act('download',true)}>{tr('免安装版 · {0}',size(available.portable.size))}</button>}
               </div>}
-            <details><summary>文件校验值</summary><code>{(ready||downloading?selected:available)?.sha256}</code></details>
+            <details><summary>{tr('文件校验值')}</summary><code>{(ready||downloading?selected:available)?.sha256}</code></details>
           </>}
           {error&&<p className="warning" role="alert">{error}</p>}
           {notice&&<p role="status">{notice}</p>}
           <div className="release-controls">
             <button className="outline" disabled={disabled||!settings} onClick={()=>void check(true)}>
-              {checking?<LoaderCircle size={15} className="spin"/>:<RefreshCw size={15}/>}检查更新</button>
-            <button className="textbtn" disabled={busy||checking} onClick={()=>void act('page')}>GitHub 发布页<ArrowUpRight size={15}/></button>
+              {checking?<LoaderCircle size={15} className="spin"/>:<RefreshCw size={15}/>}{tr('检查更新')}</button>
+            <button className="textbtn" disabled={busy||checking} onClick={()=>void act('page')}>{tr('GitHub 发布页')}<ArrowUpRight size={15}/></button>
           </div>
         </section>
         {available&&!downloading&&!ready&&<div className="release-controls">
-          <button className="textbtn" onClick={later}><Clock3 size={15}/>明天再提醒</button>
-          {settings?.skip===available.version?<button className="textbtn" onClick={()=>change({skip:'',later:'',until:0})}>恢复此版本提醒</button>:
-            <button className="textbtn" onClick={()=>{change({skip:available.version});hide()}}>跳过此版本</button>}
+          <button className="textbtn" onClick={later}><Clock3 size={15}/>{tr('明天再提醒')}</button>
+          {settings?.skip===available.version?<button className="textbtn" onClick={()=>change({skip:'',later:'',until:0})}>{tr('恢复此版本提醒')}</button>:
+            <button className="textbtn" onClick={()=>{change({skip:available.version});hide()}}>{tr('跳过此版本')}</button>}
         </div>}
         <div className="release-prefs">
-          <label><span>自动检查更新</span><input role="switch" type="checkbox" disabled={!settings} checked={settings?.auto??false} onChange={e=>{
+          <label><span>{tr('自动检查更新')}</span><input role="switch" type="checkbox" disabled={!settings} checked={settings?.auto??false} onChange={e=>{
             change({auto:e.target.checked})
             if(e.target.checked)void check(true)
             else announce(false)
           }}/></label>
-          <p>每 12 小时检查一次 GitHub 公开清单。下载和安装都由你确认。</p>
-          {!!settings?.last&&<small>上次成功检查　{stamp(settings.last)}</small>}
+          <p>{tr('每 12 小时检查一次 GitHub 公开清单。下载和安装都由你确认。')}</p>
+          {!!settings?.last&&<small>{tr('上次成功检查 · {0}',stamp(settings.last))}</small>}
         </div>
-        {remote&&<div className="release-prefs"><b>所连主机 · v{server}</b><p>{offer&&newer(offer.version,server)?'主机可升级至 v'+offer.version+'。':''}本次更新只影响这台设备，主机可由管理员单独升级。</p></div>}
+        {remote&&<div className="release-prefs"><b>{tr('所连主机 · v{0}',server)}</b><p>{offer&&newer(offer.version,server)?tr('主机可升级至 v{0}。',offer.version):''}{tr('这次更新只影响当前设备，主机由管理员单独升级。')}</p></div>}
       </div>
     </Modal>}
   </context.Provider>

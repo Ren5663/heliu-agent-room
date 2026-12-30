@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN" data-art="pixel" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fcfaff">
+<title>合流 · 你的助理与协作空间</title>
+<meta name="description" content="在你的电脑或 VPS 上运行智能体协作。从手机查看任务看板、群聊与交付物。支持 Codex、Antigravity 和 Claude Code。">
+<meta property="og:title" content="合流 Heliu · 你的助理与协作空间">
+<meta property="og:type" content="website">
+<meta property="og:url" content="@@PAGES@@">
+<meta property="og:description" content="把需求交给你的助理。让多个独立会话在自己的主机上分工、复核和交付。">
+<meta property="og:image" content="@@PAGES@@assets/cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="@@PAGES@@">
+<link rel="icon" href="assets/heliu.svg">
+<link rel="stylesheet" href="site.css?v=@@VERSION@@">
+<script defer src="site.js?v=@@VERSION@@"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v7q0 6 8 10 8-4 8-10V5Z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+</svg>
+<a href="#main" class="skip"><span lang="zh-CN">跳到正文</span><span lang="en">Skip to content</span></a>
+<header class="wrap top">
+  <a class="brand" href="./"><img alt="" width="36" height="36" src="assets/heliu.svg"><span lang="zh-CN">合流</span><span lang="en">Heliu</span></a>
+  <nav>
+    <a href="#workspace"><span lang="zh-CN">使用演示</span><span lang="en">Tour</span></a>
+    <a href="#deploy"><span lang="zh-CN">部署</span><span lang="en">Setup</span></a>
+    <a href="#downloads"><span lang="zh-CN">下载</span><span lang="en">Downloads</span></a>
+    <a class="guide" href="guide.html"><span lang="zh-CN">手册</span><span lang="en">Guide</span></a>
+  </nav>
+  <div class="tools">
+    <a href="@@REPO@@">GitHub</a>
+    <button id="language" type="button" aria-label="English">English</button>
+    <button id="mode" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#moon"/></svg><span class="sr" lang="zh-CN">深色模式</span><span class="sr" lang="en">Dark mode</span></button>
+  </div>
+</header>
+<main id="main">
+  <section class="wrap hero">
+    <div class="intro">
+      <a class="version" href="@@REPO@@/releases/tag/v@@VERSION@@">v@@VERSION@@ <span lang="zh-CN">测试版 · 发布说明</span><span lang="en">Test build · Release notes</span><svg aria-hidden="true"><use href="#go"/></svg></a>
+      <h1><span lang="zh-CN">把任务交给<br><em>你的助理</em></span><span lang="en">One request.<br><em>Your own team.</em></span></h1>
+      <p lang="zh-CN">说清目标，助理会创建协作空间。负责人安排智能体分工和复核。你可以随时从手机或电脑看进度、补充要求、收取文件。</p>
+      <p lang="en">Tell your assistant what you need. It creates a collaboration space and picks a lead to assign work and reviews. Follow progress, add feedback and collect files on any device.</p>
+      <div class="actions">
+        <a class="primary" href="#downloads"><svg aria-hidden="true"><use href="#down"/></svg><span lang="zh-CN">下载合流</span><span lang="en">Get Heliu</span></a>
+        <a class="link" href="demo.html#assistant"><span lang="zh-CN">试用离线演示</span><span lang="en">Try the demo</span><svg aria-hidden="true"><use href="#go"/></svg></a>
+      </div>
+    </div>
+    <div class="exhibit" id="themes">
+      <img id="art" src="assets/pixel.svg" width="720" height="270" alt="">
+      <div class="line"><h2 id="theme-title"><span lang="zh-CN">选一个喜欢的主题</span><span lang="en">Find your theme</span></h2><small><span lang="zh-CN">默认使用像素艺术</span><span lang="en">Pixel art by default</span></small></div>
+      <div role="group" aria-labelledby="theme-title" class="styles">@@THEMES@@</div>
+    </div>
+  </section>
+  <section id="workspace" class="band">
+    <div class="wrap section">
+      <h2><span lang="zh-CN">从一条消息到交付</span><span lang="en">From message to delivery</span></h2>
+      <p lang="zh-CN">在自己的电脑或 VPS 上使用 Codex、Antigravity 和 Claude Code。只有一种 CLI 也能组队。</p>
+      <p lang="en">Run Codex, Antigravity and Claude Code on your computer or VPS. A single CLI can host multiple independent sessions.</p>
+      <div role="tablist" id="views" aria-label="演示">@@TABS@@</div>
+      <div id="gallery" role="tabpanel" tabindex="0" aria-labelledby="tab-assistant">
+        <p id="caption">@@CAPTION@@</p>
+        <div class="screens">
+          <a id="desktop-view" href="assets/tour-desktop.png"><img id="screen" width="1440" height="960" src="assets/tour-desktop.png" alt="你的助理 · 电脑端"></a>
+          <a id="phone-view" href="assets/tour-phone.png"><img id="mobile" width="390" height="844" src="assets/tour-phone.png" alt="你的助理 · 手机端"></a>
+        </div>
+        <p class="note"><span lang="zh-CN">图片来自隔离演示。点开看原图，或</span><span lang="en">Illustrative sessions. Open a screenshot to enlarge it or </span><a href="demo.html#team"><span lang="zh-CN">自己选一次模型和思考强度</span><span lang="en">choose models and reasoning effort</span></a></p>
+      </div>
+    </div>
+  </section>
+  <section class="wrap section setup" id="deploy">
+    <div><h2><span lang="zh-CN">选一台主机</span><span lang="en">Choose your host</span></h2>
+      <p lang="zh-CN">电脑能独立运行。需要持续工作时，可部署到 Linux VPS。手机和平板连接你选定的主机。</p>
+      <p lang="en">Work locally on your computer or use a Linux VPS for an always-on host. Phones and tablets connect as clients.</p>
+      <a class="link guide" href="guide.html"><span lang="zh-CN">打开安装手册</span><span lang="en">Read the guide</span><svg aria-hidden="true"><use href="#go"/></svg></a>
+    </div>
+    <div class="ways">
+      <details open><summary><span lang="zh-CN">只用电脑</span><span lang="en">Run on Windows or macOS</span></summary>
+        <p lang="zh-CN">打开合流，选「在这台电脑上运行」。在「运行环境」里检查 CLI。只装了图形应用时，可以一键安装 CLI，再按提示在官方终端登录。</p>
+        <p lang="en">Select Run on this computer and open Runtime. Check your installed CLIs. If you only have a desktop app, use Install CLI and sign in through the official terminal.</p>
+      </details>
+      <details><summary><span lang="zh-CN">在 Linux VPS 上运行</span><span lang="en">Host on a Linux VPS</span></summary>
+        <p lang="zh-CN">准备普通用户、Tailscale 和 OpenSSL 3。核对下载文件，在新目录解压。以下以 x64 为例。</p>
+        <p lang="en">Use a non-root account with Tailscale and OpenSSL 3. Verify the archive and start in an empty folder. For x64, run these commands.</p>
+        <pre><code>tar xzf Heliu-Server-linux-x64.tar.gz
+cd heliu
+./room start --tailscale</code></pre>
+        <p lang="zh-CN">无需开放公网端口。请妥善保管终端显示的一次性配对码。</p>
+        <p lang="en">Keep public ports closed. Treat the single-use pairing code in your terminal as private.</p>
+      </details>
+      <details><summary><span lang="zh-CN">用手机连接主机</span><span lang="en">Pair your phone</span></summary>
+        <p lang="zh-CN">两端加入自己的 Tailscale 私网。在电脑的「共享给手机」里开启共享并生成配对码，或在 VPS 运行 <code>./room pair --qr</code>。手机扫码后，核对地址和证书指纹再确认。</p>
+        <p lang="en">Connect both devices through Tailscale. Generate a code in Share with phone on the desktop or run <code>./room pair --qr</code> on the VPS. Scan it, then check the address and certificate fingerprint against the host.</p>
+      </details>
+    </div>
+  </section>
+  <section class="band" id="downloads">
+    <div class="wrap section">
+      <h2><span lang="zh-CN">下载合流</span><span lang="en">Get Heliu</span> <small>v@@VERSION@@</small></h2>
+      <p lang="zh-CN">这是测试版。Windows 尚无发布者签名，macOS 尚无开发者签名和公证。安装前请核对来源及校验值。iOS 提供 Xcode 工程。</p>
+      <p lang="en">Test builds. Windows has no publisher signature. macOS builds lack Developer ID signing and notarization. Check the source and hashes before installation. iOS ships as an Xcode project.</p>
+      <div class="downloads">@@DOWNLOADS@@</div>
+      <div class="actions">
+        <a class="link" href="@@FILES@@SHA256SUMS.txt"><svg aria-hidden="true"><use href="#shield"/></svg><span lang="zh-CN">全部 SHA-256 校验值</span><span lang="en">SHA-256 checksums</span></a>
+        <a class="link" href="@@REPO@@/releases/tag/v@@VERSION@@"><span lang="zh-CN">在 GitHub 查看发行版</span><span lang="en">View release on GitHub</span><svg aria-hidden="true"><use href="#go"/></svg></a>
+      </div>
+    </div>
+  </section>
+  <section class="wrap section setup">
+    <div><h2><span lang="zh-CN">使用须知</span><span lang="en">Before you start</span></h2>
+      <p lang="zh-CN">先体验演示，再用一个非敏感的小任务熟悉工作流程。</p>
+      <p lang="en">Start with the demo, then try a small task with non-sensitive files.</p>
+    </div>
+    <div class="ways">
+      <details><summary><span lang="zh-CN">演示会调用我的智能体吗？</span><span lang="en">Does the demo use my agents?</span></summary>
+        <p lang="zh-CN">演示只使用预先准备的示例，不会连接主机或消耗模型额度。安装后运行真实任务时，相关提示和文件内容可能会发送给你所选的模型服务商，并计入相应账户的用量。</p>
+        <p lang="en">The demo uses prepared examples. It never connects to your host or spends model credits. Running real tasks can send prompts and file contents to your chosen providers and use your account quota.</p>
+      </details>
+      <details><summary><span lang="zh-CN">可以控制哪些设备能连接吗？</span><span lang="en">Who can connect to my host?</span></summary>
+        <p lang="zh-CN">远程连接使用 Tailscale、加密传输与设备配对。只授权自己信任的设备。设备丢失时请从主机撤销配对，并在 Tailscale 中移除该设备。</p>
+        <p lang="en">Remote access uses Tailscale, encrypted transport and per-device pairing. Only pair trusted devices. If you lose one, revoke it on the host and remove it from your tailnet.</p>
+      </details>
+      <details><summary><span lang="zh-CN">改语言会翻译历史消息吗？</span><span lang="en">What happens when I switch languages?</span></summary>
+        <p lang="zh-CN">界面会立即切换。已有消息、任务名称与交付物保留原文。每台设备可单独设定语言、主题和深色模式。这里的外观选择也会用于同一浏览器中的网页演示。</p>
+        <p lang="en">The interface changes immediately. Existing messages, task names and files keep their original text. Each device has its own preferences. The online demo uses the choices you make here in this browser.</p>
+      </details>
+      <details><summary><span lang="zh-CN">升级前需要准备什么？</span><span lang="en">How should I prepare for an update?</span></summary>
+        <p lang="zh-CN">先让正在运行的任务结束，按手册备份主机数据和工作目录。通过「版本与更新」或项目发行页核对版本、平台和校验值，再进行安装。</p>
+        <p lang="en">Wait for active tasks to finish, then back up host data and working directories as described in the guide. Check the release, platform and checksum in Version and updates or on GitHub before installing.</p>
+      </details>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <span lang="zh-CN">合流 · 自托管的智能体协作平台</span><span lang="en">Heliu · Self-hosted agent collaboration</span>
+  <a href="@@REPO@@">GitHub</a><a href="@@REPO@@/issues"><span lang="zh-CN">反馈问题</span><span lang="en">Report an issue</span></a>
+</footer>
+<dialog id="verify" aria-labelledby="filename">
+  <div class="line"><h2 id="filename"></h2><button type="button" id="dismiss"><svg aria-hidden="true"><use href="#close"/></svg><span lang="zh-CN" class="sr">关闭</span><span lang="en" class="sr">Close</span></button></div>
+  <p lang="zh-CN">计算下载文件的 SHA-256，与下方校验值逐位对照。若有差异，请勿打开文件。</p>
+  <p lang="en">Calculate the SHA-256 of your download and compare it with the value below. If they differ, do not open the file.</p>
+  <code id="sum" dir="ltr"></code>
+  <div class="actions">
+    <button class="primary" type="button" id="copy"><span lang="zh-CN">复制校验值</span><span lang="en">Copy SHA-256</span></button>
+    <small role="status" id="status"></small>
+  </div>
+</dialog>
+</body>
+</html>

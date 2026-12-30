@@ -22,7 +22,7 @@ test('接待漏列真机验收时保留原句，静态通过不计入，下一�
   assert.equal(next.limits,undefined)
   assert.ok(!next.requirements?.some(v=>v.method==='manual'||v.method==='boundary'))
 })
-test('主 Bot 收到禁改服务端后立即撤回旧写手，独立任务仍可合入',async t=>{
+test('助理收到禁改服务端后立即撤回旧执行者，独立任务仍可合入',async t=>{
   let release!:()=>void
   const late=new Promise<void>(done=>{release=done})
   const {s,e,start}=service(t,{invoke:async(_,r,j)=>{

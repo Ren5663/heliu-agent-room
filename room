@@ -9,7 +9,12 @@ else
   NODE=node
 fi
 if [ ! -f "$HERE/dist/app.mjs" ]; then
-  printf '%s\n' '请在源码目录先运行 npm ci 和 npm run build，或直接解压 Linux 服务端发布包。' >&2
+  case "${HELIU_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in
+    [Ee][Nn]|[Ee][Nn][-_@.]*)
+      printf '%s\n' 'Run npm ci and npm run build in the source directory, or extract the Linux server package.' >&2 ;;
+    *)
+      printf '%s\n' '请在源码目录先运行 npm ci 和 npm run build，或直接解压 Linux 服务端发布包。' >&2 ;;
+  esac
   exit 1
 fi
 exec "$NODE" "$HERE/dist/app.mjs" "$@"

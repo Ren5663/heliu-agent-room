@@ -25,7 +25,7 @@ const env={
   XDG_RUNTIME_DIR:home.dir,LANG:'C.UTF-8',NO_AT_BRIDGE:'1'
 }
 const asar=join(home.dir,'Heliu.asar')
-const args=['--no-sandbox','--disable-gpu','--ozone-platform=headless','--disable-dev-shm-usage',
+const args=['--lang=zh-CN','--no-sandbox','--disable-gpu','--ozone-platform=headless','--disable-dev-shm-usage',
   '--disable-breakpad','--disable-background-networking','--password-store=basic',asar]
 try{
   await createPackage(resolve('dist/desktop'),asar)
@@ -61,13 +61,13 @@ try{
     console.log('Desktop · studio preferences rendered after',ready-start,'ms. Encrypted draft enabled after',Date.now()-ready,'ms.')
     await page.getByRole('dialog',{name:'通知与草稿'}).getByRole('button',{name:'关闭',exact:true}).click()
     const text='本机断开后再继续编辑测试材料'
-    const field=page.getByLabel('发给主 Bot',{exact:true})
+    const field=page.getByLabel('给助理的消息',{exact:true})
     await field.fill(text)
     await page.waitForTimeout(950)
     await page.reload({waitUntil:'domcontentloaded'})
     await btn('继续编辑').waitFor()
     assert.equal(await field.inputValue(),text)
-    assert(await btn('发送给主 Bot').isDisabled())
+    assert(await btn('发给你的助理').isDisabled())
     assert.equal(await page.locator('.room-item').count(),0)
     await btn('继续编辑').click()
     await field.fill('')
@@ -75,7 +75,7 @@ try{
     await page.locator('.host-label').click()
     await btn('运行环境').click()
     assert.equal(await page.getByText('已登录',{exact:true}).count(),2)
-    assert.equal(await page.getByText(/1 个模型 · 1 个支持指定强度/).count(),2)
+    assert.equal(await page.getByText(/1 个模型 · 1 个支持调整思考强度/).count(),2)
     assert.equal(await page.getByText('未安装 CLI',{exact:true}).count(),1)
     assert.equal(await btn('一键安装').count(),1)
     await shotUI('desktop-settings')
@@ -99,7 +99,7 @@ try{
     chmodSync(join(cli,'claude'),0o700)
     await btn('重新检测').click()
     await btn('引导登录').click()
-    await btn('我已登录，重新检测').waitFor()
+    await btn('已登录，重新检测').waitFor()
     const actions=await events()
     assert.equal(actions.prompts.length,2)
     assert.equal(actions.scripts.length,1)
@@ -108,14 +108,14 @@ try{
     assert(!launch.includes('must-not-be-inherited'))
     await shotUI('desktop-login')
     unlinkSync(marker)
-    await btn('我已登录，重新检测').click()
+    await btn('已登录，重新检测').click()
     await page.getByText('已登录',{exact:true}).nth(2).waitFor()
-    await btn('手机共享').click()
-    assert(await page.getByText('仅限本机使用',{exact:true}).isVisible())
+    await btn('共享给手机').click()
+    assert(await page.getByRole('heading',{name:'仅限本机',exact:true}).isVisible())
     assert(await btn('开启共享').isDisabled())
     await btn('关闭').click()
     await page.locator('.bot-compose textarea').first().fill('请写一份本机部署说明')
-    await btn('发送给主 Bot').click()
+    await btn('发给你的助理').click()
     await page.locator('.room-item').first().waitFor()
     await page.locator('.room-item').filter({hasText:'已完成'}).first().waitFor({timeout:22000})
     const rows=readFileSync(join(home.dir,'activity.ndjson'),'utf8').trim().split('\n').map(x=>JSON.parse(x))
@@ -134,8 +134,8 @@ try{
       dialog.showMessageBox=(async(_win:unknown,opts:any)=>({response:opts.buttons[0]==='选择保存位置'?0:1,checkboxChecked:false})) as any
       dialog.showSaveDialog=(async()=>({filePath:path,canceled:false})) as any
     },snapshot)
-    await btn('备份本机协作室').click()
-    await page.getByText(/已导出 1 个协作室/).waitFor()
+    await btn('备份本机协作空间').click()
+    await page.getByText(/已导出 1 个协作空间/).waitFor()
     assert(!readFileSync(snapshot).includes('11111111-1111-4111-8111-111111111111'))
     await btn('停止本机服务').click()
     await btn('确认停止').click()
@@ -144,6 +144,16 @@ try{
     await page.locator('.host-row.local button').click()
     await page.locator('.room-item').filter({hasText:'已完成'}).first().waitFor()
     assert.deepEqual(errors,[])
+    await page.locator('.display-row .display-trigger').click()
+    await page.locator('input[name="art"][value="flora"]').check()
+    await page.locator('html[data-art="flora"]').waitFor({state:'attached'})
+    // Closing the local window leaves the host running. Quit immediately
+    // afterwards to catch preferences which are otherwise only in memory.
+    assert(await app.evaluate(({BrowserWindow})=>{
+      const [win]=BrowserWindow.getAllWindows()
+      win.close()
+      return !win.isDestroyed()
+    }))
     console.log('Desktop · ASAR, setup consent, login UI, isolated shell, discovery, model catalog, Leader, CLI session reuse, review, board, service restart passed')
   }catch(e){
     const page=app.windows()[0]
@@ -153,18 +163,25 @@ try{
     }
     throw e
   }finally{await app.close().catch(()=>{})}
+  const resume=await electron.launch({executablePath,args,env,timeout:18000})
+  try{
+    const w=await resume.firstWindow({timeout:14000})
+    await w.locator('html[lang="zh-CN"][data-art="flora"]').waitFor({state:'attached',timeout:14000})
+    console.log('Desktop · selected art persisted after closing the host window and immediately quitting.')
+  }finally{await resume.close()}
   const next=await electron.launch({executablePath,args,env:{...env,XDG_CONFIG_HOME:join(home.dir,'other')},timeout:18000})
   try{
     const w=await next.firstWindow({timeout:14000})
     w.setDefaultTimeout(15000)
     await w.setViewportSize({width:1280,height:850})
     await w.locator('.restore-host').waitFor()
+    assert.equal(await w.locator('html').getAttribute('data-art'),'pixel')
     await next.evaluate(({dialog},file:string)=>{
       dialog.showMessageBox=(async(_win:unknown,opts:any)=>({response:opts.buttons[0]==='选择可信备份'?0:1,checkboxChecked:false})) as any
       dialog.showOpenDialog=(async()=>({filePaths:[file],canceled:false})) as any
     },snapshot)
     await w.locator('.restore-host').click()
-    await w.getByText(/已恢复 1 个协作室/).waitFor()
+    await w.getByText(/已恢复 1 个协作空间/).waitFor()
     assert.equal(await w.locator('.restore-host').count(),0)
     await w.locator('.host-row.local button').click()
     await w.locator('.room-item').filter({hasText:'已完成'}).first().waitFor()

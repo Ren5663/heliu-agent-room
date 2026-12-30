@@ -35,6 +35,7 @@ test('only signed, bounded, exact project and package manifests are accepted',()
   }
   const r=record()
   for(const invalid of [{...r,schema:2},{...r,project:'someone/else'},{...r,version:'2.3.4+nightly'},{...r,notes:['\u202erelease']},
+    {...r,notesEn:[]},{...r,notesEn:[1]},{...r,notesEn:["\u202e"]},
     {...r,files:{}},{...r,files:{...r.files,'a.exe':r.files[packages[0]]}},
     {...r,files:{...r.files,[packages[0]]:{...r.files[packages[0]],size:0}}}]){
     const f=fixture(invalid)

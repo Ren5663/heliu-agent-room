@@ -73,7 +73,7 @@ test('对比固定基线和预算，必须核对结果版本，选中后只复�
   assert.equal(s.get(b.id).status,'finished')
   assert.throws(()=>run(choice),/更新/)
 })
-test('主 Bot 只能提议已知文件和前置组，不能从模型参数开启调用或提升预算',async t=>{
+test('助理只能提议已知文件和前置组，不能从模型参数开启调用或提升预算',async t=>{
   const {s,e}=service(t,{intake:async call=>{
     assert.equal(call.kind,'outline')
     return {data:{...base,options:{maxTurns:200},confirm:true,action:'start',space:'unknown'}}

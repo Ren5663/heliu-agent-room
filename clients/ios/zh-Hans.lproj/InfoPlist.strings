@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "合流";
+"NSCameraUsageDescription" = "点按“扫一扫”后，用相机识别主机配对码。图像只在本机处理。";
+"NSPhotoLibraryUsageDescription" = "选取配对码图片或要添加的任务资料。";
+"NSLocalNetworkUsageDescription" = "连接已配对的 Tailscale 私网主机，同步对话、任务和文件。";

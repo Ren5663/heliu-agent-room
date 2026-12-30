@@ -41,7 +41,7 @@ try{
     assert(existsSync(join(dir,'called'))&&existsSync(join(dir,'fixture.exe')))
     console.log('NSIS uninstaller finalization hook, success and failure passed')
   }
-  for(const f of ['scripts/sign-macos.sh','scripts/archive.py','scripts/desktop-signing.mjs','clients/desktop/hardened.plist','shared/updates.ts','package.json']){
+  for(const f of ['scripts/sign-macos.sh','scripts/archive.py','scripts/desktop-signing.mjs','clients/desktop/hardened.plist','shared/updates.ts','shared/language.ts','shared/i18n.ts','package.json']){
     put(f,readFileSync(f))
   }
   put('bin/node','#!/bin/bash\nexec "'+process.execPath+'" "$@"\n')

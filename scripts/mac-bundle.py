@@ -37,6 +37,12 @@ def describe(contents,name,identifier,main=False):
     assert (contents/'MacOS'/name).is_file()
     path.write_bytes(plistlib.dumps(info,fmt=plistlib.FMT_XML))
 describe(contents,'Heliu','dev.heliu.room',True)
+for lang,display,detail in [
+        ('en','Heliu','Connect to your chosen host or share this computer with your devices over Tailscale.'),
+        ('zh-Hans','合流','连接所选主机，或通过 Tailscale 与自己的其他设备共享这台电脑。')]:
+    folder=resources/(lang+'.lproj')
+    folder.mkdir(exist_ok=True)
+    (folder/'InfoPlist.strings').write_text(f'"CFBundleDisplayName" = "{display}";\n"NSLocalNetworkUsageDescription" = "{detail}";\n',encoding='utf-8')
 frameworks=contents/'Frameworks'
 helpers=list(frameworks.glob('Electron Helper*.app'))
 assert len(helpers)==4

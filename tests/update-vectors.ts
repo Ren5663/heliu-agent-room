@@ -8,7 +8,7 @@ import {pathToFileURL} from 'node:url'
 export const sample=Buffer.from('Example release package\n')
 export function record():Release{
   const asset={size:sample.length,sha256:createHash('sha256').update(sample).digest('hex')}
-  return {schema:1,project:releaseProject,version:'27.10.1',notes:['更新测试'],windowsSigned:false,macNotarized:false,
+  return {schema:1,project:releaseProject,version:'27.10.1',notes:['更新测试'],notesEn:['Sample release'],windowsSigned:false,macNotarized:false,
     files:Object.fromEntries(packages.map(file=>[file,{...asset}]))}
 }
 export function fixture(post:unknown=record()){

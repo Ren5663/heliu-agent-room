@@ -45,9 +45,9 @@ function fixture(t:TestContext,extra:EngineConfig={}){
 }
 async function eventually(test:()=>boolean){
   const end=Date.now()+4500
-  while(!test()){if(Date.now()>end)throw new Error('等待主 Bot 超时');await wait(5)}
+  while(!test()){if(Date.now()>end)throw new Error('等待助理超时');await wait(5)}
 }
-test('直接派活，主 Bot 接待、Leader 先分派、另一会话复核、Leader 汇报，主 Bot 按真实证据交付一次',async t=>{
+test('直接派活，助理接待、负责人先分派、另一会话复核、负责人汇报，助理按真实证据交付一次',async t=>{
   const {e,s,calls}=fixture(t)
   const request=e.assistant({op:'send',body:'用三个 Codex 会话编写手册'})
   assert.equal(feed(s).pending[0].id,request.id)
@@ -69,8 +69,8 @@ test('直接派活，主 Bot 接待、Leader 先分派、另一会话复核、Le
   assert.equal(a.space.name,'文档计划')
   const document=report(s,r)
   assert.equal(reportTime(Date.UTC(2026,0,2,3,4,5,123)),'2026-01-02 03:04:05')
-  assert.match(document,/工作空间 · 文档计划/)
-  assert.match(document,/向主 Bot 汇报 · \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC/)
+  assert.match(document,/项目 · 文档计划/)
+  assert.match(document,/向你的助理汇报 · \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC/)
   assert.doesNotMatch(document,/\d{4}-\d\d-\d\dT\d\d:/)
   assert(!document.includes(s.dir)&&!document.includes(a.space.id))
   for(const v of entries)assert(statSync(join(s.dir,workPath(a.space,r.id),'sessions',v.id)).isDirectory())
@@ -96,7 +96,7 @@ test('直接派活，主 Bot 接待、Leader 先分派、另一会话复核、Le
   assert.equal(feed(s).messages.filter(m=>m.kind==='delivery').length,1)
   assert.match(feed(s).messages.at(-1)!.body,/确认补充/)
 })
-test('会话数量识别、能力匹配与用户明确指定的 Leader 优先',()=>{
+test('会话数量识别、能力匹配与用户明确指定的负责人优先',()=>{
   assert.deepEqual(requestedSessions('请开两个 codex 会话'),['codex','codex'])
   assert.equal(requestedSessions('Codex × 6')!.length,6)
   assert.deepEqual(requestedSessions('用 2 个 Codex 和 1 个 Claude Code 会话'),['codex','codex','claude'])
@@ -126,7 +126,7 @@ test('显式组队支持六个相同会话，独立空间复用不带入其他�
   assert.equal(other.files['private.md'],undefined)
   assert.throws(()=>s.read(other.id,r.files['private.md']))
   assert.throws(()=>e.assistant({op:'create',goal:'无效引用',space:randomUUID()}))
-  assert.throws(()=>e.assistant({op:'send',body:'测试',provider:'claude'}),/尚未登录/)
+  assert.throws(()=>e.assistant({op:'send',body:'测试',provider:'claude'}),/安装并登录 Claude Code CLI/)
   assert.throws(()=>e.assistant({op:'send',body:'测试',count:10,provider:'codex'}))
   assert.throws(()=>e.assistant({op:'follow',room:id,cycle:2,kind:'next',body:'已经过期'}),/任务已切换/)
 })
@@ -151,7 +151,7 @@ test('交付前补充需求，忽略过期报告；自动队列在每期汇报�
   assert(!JSON.stringify(messages).includes('过期报告'))
   assert(messages.findIndex(m=>m.kind==='delivery')<messages.findIndex(m=>m.cycle===2))
 })
-test('直接聊天和针对性澄清不会误开房间，只有所回复的消息进入上下文',async t=>{
+test('直接聊天和针对性澄清不会误开协作空间，只有所回复的消息进入上下文',async t=>{
   const prompts:string[]=[]
   const {e,s}=fixture(t,{intake:async c=>{
     prompts.push(c.prompt)
@@ -169,7 +169,7 @@ test('直接聊天和针对性澄清不会误开房间，只有所回复的消�
   assert.equal(s.get(s.list()[0].id).goal,'为项目乙写文档\n写安装说明')
   assert.throws(()=>e.assistant({op:'send',body:'继续',parent:m.seq-1}))
 })
-test('主 Bot 失败等待手动重试，撤回后迟到的输出不得创建房间，主 Bot 与房间共享并发上限',async t=>{
+test('助理失败等待手动重试，撤回后迟到的输出不得创建协作空间，助理与协作空间共享并发上限',async t=>{
   let tries=0,active=0,max=0
   const {e,s}=fixture(t,{concurrency:1,intake:async()=>{
     max=Math.max(++active,max);await wait(12);active--
@@ -234,7 +234,7 @@ test('同引擎返回重复外部会话号会停止，不能覆盖另一个成�
   assert.equal(Object.values(room.sessions).filter(v=>v.external===duplicate).length,1)
   assert(!feed(s).messages.some(m=>m.kind==='delivery'))
 })
-test('私聊需要控制权限，重发同一网络请求只产生一条需求；各端仅允许固定的主 Bot API',async t=>{
+test('私聊需要控制权限，重发同一网络请求只产生一条需求；各端仅允许固定的助理 API',async t=>{
   const srv=await testService()
   t.after(()=>srv.cleanup())
   const {master}=JSON.parse(readFileSync(join(srv.dir,'control.json'),'utf8'))
@@ -276,12 +276,12 @@ test('确认分工需要当前期、当前版本和对应的计划决策，不�
   const {id}=e.assistant({op:'create',goal:'请先看计划',options:{askPlan:true}})
   const r=await until(s,id,x=>x.status==='waiting')
   const cmd={op:'approve',room:id,gate:r.gate!.id,rev:r.rev,cycle:r.cycle}
-  assert.throws(()=>e.assistant({...cmd,gate:randomUUID()}),/分工已变化/)
+  assert.throws(()=>e.assistant({...cmd,gate:randomUUID()}),/分工有变化/)
   e.control(id,{op:'assign',task:'T1',to:'a2'})
-  assert.throws(()=>e.assistant(cmd),/分工已变化/)
+  assert.throws(()=>e.assistant(cmd),/分工有变化/)
   assert.equal(s.get(id).status,'waiting')
   e.assistant({...cmd,rev:s.get(id).rev})
-  assert.throws(()=>e.assistant({...cmd,rev:s.get(id).rev}),/分工已变化/)
+  assert.throws(()=>e.assistant({...cmd,rev:s.get(id).rev}),/分工有变化/)
   assert.equal((await until(s,id,v=>v.status==='finished')).cards[0].owner,'a2')
 })
 test('只有 Claude Code 登录时也能自动组建独立的两个会话',async t=>{
@@ -293,31 +293,31 @@ test('只有 Claude Code 登录时也能自动组建独立的两个会话',async
   assert.equal(new Set(r.team.map(m=>m.name)).size,2)
 })
 
-test('离线演示也通过主 Bot 派工和交付，不依赖登录，不调用真实模型',async t=>{
+test('离线演示也通过助理派工和交付，不依赖登录，不调用真实模型',async t=>{
   const {e,s,calls}=fixture(t,{demoMs:2,capabilities:()=>({} as typeof info.cli),
-    intake:async()=>{throw new Error('演示不能调用主 Bot 模型')}})
+    intake:async()=>{throw new Error('演示不能调用助理模型')}})
   const {id}=e.assistant({op:'demo',body:'不会冒充用户发言'})
   const r=await until(s,id,r=>r.status!=='running')
   assert.equal(r.status,'finished',r.gate?.reason)
   assert.equal(calls.length,0)
   const messages=feed(s).messages
   assert.equal(messages[0].body,'体验离线协作演示')
-  assert.match(messages[1].body,/固定脚本/)
+  assert.match(messages[1].body,/固定演示脚本/)
   assert.equal(messages.at(-1)?.kind,'delivery')
   assert.equal(messages.at(-1)?.delivery?.count,3)
   assert.match(r.assistant!.report!.message,/演示已完成/)
   assert.throws(()=>e.assistant({op:'follow',room:r.id,cycle:1,kind:'question',body:'自定义'}))
 })
 
-test('主 Bot 偏好按主机同步，旧版本不得改写，团队与接待模型互不干扰',async t=>{
+test('助理偏好按主机同步，旧版本不得改写，团队与接待模型互不干扰',async t=>{
   const {e,s}=fixture(t,{capabilities:()=>catalogInfo().cli})
   const model={provider:'antigravity',model:'gemini-4-neon',effort:'medium'}
   const result=e.assistant({op:'profile',rev:0,model:{...model,prompt:'不要保存',session:'test'}})
   assert.equal(result.rev,1)
   assert.deepEqual(readProfile(s),{rev:1,model})
-  assert.throws(()=>e.assistant({op:'profile',rev:0,model:null}),/别处更改/)
-  assert.throws(()=>e.assistant({op:'profile',rev:1,model:{...model,effort:'ultra'}}),/档位/)
-  assert.throws(()=>e.assistant({op:'send',profileRev:0,body:'不该转发'}),/已切换/)
+  assert.throws(()=>e.assistant({op:'profile',rev:0,model:null}),/另一台设备更改了助理设置/)
+  assert.throws(()=>e.assistant({op:'profile',rev:1,model:{...model,effort:'ultra'}}),/你的助理 · 这个模型不支持 ultra 档/)
+  assert.throws(()=>e.assistant({op:'send',profileRev:0,body:'不该转发'}),/助理设置已更改/)
   e.assistant({op:'send',profileRev:1,body:'请开三个 Codex 会话'})
   e.assistant({op:'profile',rev:1,model:null})
   assert.equal(readProfile(s).model,undefined)

@@ -1,3 +1,5 @@
+import {language} from './language.ts'
+import {tr} from './i18n.ts'
 // Forks publishing their own channel must change BOTH the repository and the
 // public verification key, then rebuild all clients. No private material here.
 export const releaseProject='Ren5663/heliu-agent-room'
@@ -26,6 +28,7 @@ export interface Release {
   project:string
   version:string
   notes:string[]
+  notesEn?:string[]
   files:Record<string,Asset>
   windowsSigned:boolean
   macNotarized:boolean
@@ -33,6 +36,7 @@ export interface Release {
 export interface Offer extends Asset {
   version:string
   notes:string[]
+  notesEn?:string[]
   file:string
   portable?:Asset&{file:string}
   trustedOS?:boolean
@@ -44,12 +48,15 @@ export interface DownloadState {
   version?:string
   error?:string
 }
+export function releaseNotes(item:Pick<Release,'notes'|'notesEn'>):string[]{
+  return language()==='en'&&item.notesEn?item.notesEn:item.notes
+}
 export function selectOffer(r:Release,platform:NodeJS.Platform,arch:string):Offer {
-  if(!['win32','darwin','linux'].includes(platform)||!['x64','arm64'].includes(arch))throw Error('尚不支持此平台')
+  if(!['win32','darwin','linux'].includes(platform)||!['x64','arm64'].includes(arch))throw Error(tr('暂不支持这个平台'))
   const win=platform==='win32'
   const file=win?'Heliu-Setup-Windows-'+arch+'.exe':platform==='darwin'?'Heliu-macOS-'+arch+'.zip':'Heliu-Server-linux-'+arch+'.tar.gz'
   const alt='Heliu-Windows-'+arch+'.zip'
-  return {version:r.version,notes:r.notes,file,...r.files[file],
+  return {version:r.version,notes:r.notes,...(r.notesEn?{notesEn:r.notesEn}:{}),file,...r.files[file],
     trustedOS:win?r.windowsSigned:platform==='darwin'&&r.macNotarized,
     ...(win?{portable:{file:alt,...r.files[alt]}}:{})}
 }

@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import {native,operation} from './native.ts'
 import {lifetime} from './drafts.ts'
 import type {DraftVault,LocalDocument} from './drafts.ts'
@@ -51,7 +52,7 @@ function unlock(text:string){
   return items
 }
 export function localVault(scope:string):DraftVault{
-  if(!/^[a-f0-9]{64}$/.test(scope))throw new Error('主机未提供草稿范围')
+  if(!/^[a-f0-9]{64}$/.test(scope))throw new Error(tr('主机未提供草稿的保存范围'))
   if(native==='iOS'||native==='Android'){
     const request=(action:string,text?:string)=>operation<{text?:string}>('local/drafts',{action,scope,text})
     return {
@@ -80,7 +81,7 @@ export function localVault(scope:string):DraftVault{
       const box=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:associated},key,bytes)
       const expected=current?.rev
       current=(await access(scope,old=>{
-        if(old?.rev!==expected)throw new Error('另一个窗口已经更新了草稿')
+        if(old?.rev!==expected)throw new Error(tr('另一个窗口已更新这份草稿'))
         return {box,key,iv,rev:Array.from(iv).join('.'),expires:(docs.length?Math.max(...docs.map(d=>d.value.at??0)):Date.now())+lifetime}
       }))??undefined
     },

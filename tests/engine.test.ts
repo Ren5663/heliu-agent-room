@@ -83,7 +83,7 @@ test('并行工作不会占用同一成员两次，每个线程只恢复自己�
  assert.deepEqual(later.original,r.files)
  assert.equal(s.past(r.id,1).status,'finished')
  assert.deepEqual(later.sessions,r.sessions)
- assert.throws(()=>e.control(r.id,{op:'cancel',cycle:1}),/任务已变化/)
+ assert.throws(()=>e.control(r.id,{op:'cancel',cycle:1}),/任务有变化/)
  assert.equal(e.control(r.id,{op:'cancel',cycle:2}).status,'cancelled')
  assert.throws(()=>e.control(r.id,{op:'resume'}))
  assert(e.control(r.id,{op:'archive',value:true}).archived)
@@ -204,7 +204,7 @@ test('不可信计划、依赖环、无效改写和非授权路径全部回滚',
  assert.equal(pending.cards[0].state,'review')
  assert.equal(s.read(r.id,pending.files['content.md']),'line one\nline two')
  assert.equal(s.read(r.id,pending.cards[0].changes[0].after!),'line final\nline two')
- assert.throws(()=>s.update(r.id,tx=>applyTurn(s,tx,{...run,kind:'review'},r.files,pass)),/其他成员/)
+ assert.throws(()=>s.update(r.id,tx=>applyTurn(s,tx,{...run,kind:'review'},r.files,pass)),/其他智能体独立复核/)
 })
 test('并发同路径基线冲突只能合入一个版本，另一个回到待办',t=>{
  const s=db(t)
@@ -225,7 +225,7 @@ test('并发同路径基线冲突只能合入一个版本，另一个回到待�
 })
 test('写锁防止重复调度，异常中断进入恢复决策，不能用重新规划绕过',async t=>{
  const s=db(t)
- assert.throws(()=>new Store(s.dir),/已有进程/)
+ assert.throws(()=>new Store(s.dir),/数据目录正在使用中/)
  const r=create(s,{goal:'恢复测试'})
  const run=next(r).job!
  s.update(r.id,tx=>start(tx,run))

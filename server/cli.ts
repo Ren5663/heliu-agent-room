@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import { join } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import type { Execution } from './process.ts'
@@ -56,27 +57,27 @@ function diagnosis(reason:string, code:number|null) {
   const txt=reason
   // A refusal is never a reason to retry or reroute this person's account.
   if(/account.{0,35}(?:disabled|deactivated|suspended|banned|restricted)|suspended.{0,30}access|(?:access|service).{0,35}suspended|terms of service|violat(?:es|ion of).{0,24}policy|(?:http(?:\/[\d.]+)?|status(?:_?code)?|code|error|denied)["']?\s*[:=]?\s*["']?403\b|\bforbidden\b|permission_denied|\b403\b.*(?:access|denied)/i.test(txt)){
-    return new RunError('服务商拒绝访问。已暂停该引擎，请本人核实官方通知和授权后前往工作台的「登录与会话」。',false,'restricted')
+    return new RunError(tr('服务商拒绝访问，已暂停这个智能体。请本人核实官方通知和授权，再前往工作台的“登录与会话”。'),false,'restricted')
   }
-  if(/\beffort\b|reasoning[_ -]level|reasoning[_ -]effort/i.test(txt)&&/invalid|unknown|support|conflict|--effort|available|adjustable/i.test(txt))return new RunError('模型或思考强度不兼容。请刷新目录并在群成员中调整后重试',false)
-  if(/invalid model selection|not a valid model|invalid value.*--model/i.test(txt))return new RunError('模型标识不可用，请刷新目录后重新选择',false)
-  if(/not logged|sign[ -]?in|authentication|unauthoriz|login required|invalid_grant|401\b/i.test(txt)) return new RunError('CLI 登录或授权已失效，请在该服务账号下重新登录',false,'login')
+  if(/\beffort\b|reasoning[_ -]level|reasoning[_ -]effort/i.test(txt)&&/invalid|unknown|support|conflict|--effort|available|adjustable/i.test(txt))return new RunError(tr('模型或思考强度不兼容。请刷新列表，调整智能体设置后重试'),false)
+  if(/invalid model selection|not a valid model|invalid value.*--model/i.test(txt))return new RunError(tr('模型标识不可用，请刷新列表后重新选择'),false)
+  if(/not logged|sign[ -]?in|authentication|unauthoriz|login required|invalid_grant|401\b/i.test(txt)) return new RunError(tr('CLI 登录或授权已失效，请用运行服务的账号重新登录'),false,'login')
   // A deleted CLI session cannot be restored by retrying the same id. Leave
   // every other session (including the same account) and the accepted files alone.
   if(/\b(?:conversation|session|thread)(?:\s+(?:with\s+)?id)?\s+[\\"' :=]*[a-f0-9-]{8,48}[\\"']*\s+(?:was\s+)?not found\b|\bno (?:conversation|session|thread|rollout) found (?:with|for)\b/i.test(txt)){
-    return new RunError('找不到原 CLI 会话。点「检查成员与模型」，在该成员的「模型与思考强度」中选「使用新会话」，再重试。已通过的文件和群聊会保留。',false)
+    return new RunError(tr('找不到原 CLI 会话。点“检查智能体和模型”，在对应智能体的“模型与思考强度”中选择“使用新会话”，再重试。会保留已通过的文件和群聊记录。'),false)
   }
-  if(/quota|usage limit|resource.exhausted|rate.limit|429\b/i.test(txt))return new RunError('CLI 额度不足或请求受限，请等待恢复或切换成员引擎',false,'quota')
-  if(/unknown option|unexpected argument|unknown flag|flag provided but not defined/i.test(txt)) return new RunError('当前 CLI 不支持所需的命令行参数，请检查版本',false)
-  if(/permission denied|access denied|untrusted workspace|not trusted/i.test(txt))return new RunError('CLI 拒绝访问，请核对登录和工作区权限',false)
-  if(/model (?:not found|is not supported|is not available)|unsupported.model|invalid.model/i.test(txt))return new RunError('所选模型不可用，请修改成员的模型标识',false)
-  if(/ECONN|network|timed out|connection|unavailable|stream disconnected|503\b/i.test(txt)) return new RunError('CLI 与模型服务连接失败，请检查网络或稍后重试')
-  return new RunError(`CLI 未返回成功回合（退出码 ${code??'未知'}）。请在主机检查版本与授权`)
+  if(/quota|usage limit|resource.exhausted|rate.limit|429\b/i.test(txt))return new RunError(tr('CLI 额度不足或请求受限，请等待恢复，或切换智能体使用的 CLI'),false,'quota')
+  if(/unknown option|unexpected argument|unknown flag|flag provided but not defined/i.test(txt)) return new RunError(tr('当前 CLI 不支持所需的命令行参数，请检查版本'),false)
+  if(/permission denied|access denied|untrusted workspace|not trusted/i.test(txt))return new RunError(tr('CLI 拒绝访问，请核对登录和工作区权限'),false)
+  if(/model (?:not found|is not supported|is not available)|unsupported.model|invalid.model/i.test(txt))return new RunError(tr('所选模型不可用，请修改智能体的模型标识'),false)
+  if(/ECONN|network|timed out|connection|unavailable|stream disconnected|503\b/i.test(txt)) return new RunError(tr('CLI 与模型服务连接失败，请检查网络或稍后重试'))
+  return new RunError(tr('CLI 本回合未成功（退出码 {0}）。请在主机检查版本和授权',code??tr('未知')))
 }
 function parsed(s:unknown) {
   if(typeof s!=='string')return s
   try{return JSON.parse(s.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''))}
-  catch {throw new RunError('CLI 输出不符合 JSON 协议，下一轮请仅输出指定字段')}
+  catch {throw new RunError(tr('CLI 输出不符合 JSON 协议，下个回合请只输出指定字段'))}
 }
 export function decode(provider:Provider,out:string,err:string,code:number|null):Output {
   let thread:string|undefined
@@ -131,8 +132,8 @@ export const agyRestrictions={
   permissions:{deny:['read_file(*)','write_file(*)','read_url(*)','execute_url(*)','command(*)','mcp(*)']}
 }
 export function selectionFlags(agent:Pick<Member,'model'|'effort'>){
-  if(agent.model&&!allowedModel.test(agent.model))throw new RunError('模型标识格式无效',false)
-  if(agent.effort&&(!agent.model||!isEffort(agent.effort)))throw new RunError('请明确本回合的模型和思考强度',false)
+  if(agent.model&&!allowedModel.test(agent.model))throw new RunError(tr('模型标识格式无效。'),false)
+  if(agent.effort&&(!agent.model||!isEffort(agent.effort)))throw new RunError(tr('请明确本回合的模型和思考强度'),false)
   return [...(agent.model?['--model',agent.model]:[]),...(agent.effort?['--effort',agent.effort]:[])]
 }
 // Read only the auth method from the official CLI's status response. Personal
@@ -187,14 +188,14 @@ export async function invoke(input:Invocation):Promise<Output> {
       const status=await execute({file:'claude',cwd:dir.dir,args:['auth','status'],signal:input.signal,
         timeout:Math.min(input.timeout,6500),maxOutput:512*1024})
       if(status.code!==0||claudeAuthIssue(status.out)){
-        throw new RunError('未确认 Claude API 或受支持的云服务授权，已停止本轮。请由本人检查运行环境。',false,'login')
+        throw new RunError(tr('未确认 Claude API 或受支持的云服务授权，已停止本回合。请本人检查运行环境。'),false,'login')
       }
     }
     const stdin=isCodex||isClaude?prompt:JSON.stringify({event:'user',message:{content:prompt}})+'\n'
     const {out,err,code}=await execute({...input,file:binary[agent.provider],args,cwd:dir.dir,input:stdin})
     const result=decode(agent.provider,out,err,code)
-    if(sticky&&!result.thread)throw new RunError('CLI 未返回有效会话编号，请切换为逐轮隔离模式',false)
-    if(sticky?.thread&&sticky.thread!==result.thread)throw new RunError('CLI 返回的会话不匹配，已阻止跨会话接收',false)
+    if(sticky&&!result.thread)throw new RunError(tr('CLI 未返回有效会话编号，请改用每回合独立会话'),false)
+    if(sticky?.thread&&sticky.thread!==result.thread)throw new RunError(tr('CLI 返回的会话不匹配，已阻止跨会话接收'),false)
     return result
   } finally {dir.clean()}
 }

@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import {accessSync,constants,readdirSync,readFileSync,realpathSync,statSync} from 'node:fs'
 import {win32,posix} from 'node:path'
 
@@ -6,7 +7,7 @@ export const tools=['codex','agy','claude'] as const
 let managedRoot=''
 export function configureTools(root:string){managedRoot=pathFor(process.platform).resolve(root,'cli')}
 export function managedPaths(tool:Tool){
-  if(!managedRoot||!tools.includes(tool))throw new Error('未设置合流的 CLI 目录')
+  if(!managedRoot||!tools.includes(tool))throw new Error(tr('未设置合流的 CLI 目录'))
   const path=pathFor(process.platform)
   const dir=path.join(managedRoot,tool)
   return {root:managedRoot,dir,home:path.join(dir,'home'),program:path.join(dir,'program'),binary:path.join(dir,'program','bin',tool+(process.platform==='win32'?'.exe':''))}
@@ -135,13 +136,13 @@ function executable(file:string) {
   }catch{return false}
 }
 export function setToolPath(tool:Tool,file?:string,restore=false) {
-  if(!tools.includes(tool))throw new Error('未知 CLI')
+  if(!tools.includes(tool))throw new Error(tr('未知 CLI'))
   if(!file){delete custom[tool];return}
   const path=pathFor(process.platform)
   const name=path.basename(file)
   const win=process.platform==='win32'
   if(!path.isAbsolute(file)||skip.test(file)||(win?name.toLowerCase()!==tool+'.exe'||!/^[a-z]:\\/i.test(file):name!==tool)||!restore&&!executable(file)){
-    throw new Error('请选择本机可执行的 '+tool+(win?'.exe':'')+' 主程序。')
+    throw new Error(tr('请选择本机可执行的 {0}{1} 主程序。',tool,(win?'.exe':'')))
   }
   custom[tool]=file
 }

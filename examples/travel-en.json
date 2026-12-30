@@ -1,0 +1,779 @@
+{
+  "view": {
+    "room": {
+      "engine": "demo",
+      "goal": "Ask three Codex sessions to prepare a travel guide and a reusable checklist for departure day.",
+      "title": "Travel plans · Demo",
+      "team": [
+        {
+          "id": "a1",
+          "name": "Codex-Planning",
+          "provider": "codex",
+          "role": "Plan and coordinate complex work, resolve disagreements",
+          "model": "",
+          "strengths": [
+            "architecture",
+            "core",
+            "analysis"
+          ],
+          "avoid": []
+        },
+        {
+          "id": "a2",
+          "name": "Codex-Review",
+          "provider": "codex",
+          "role": "Review independently, test edge cases and document results",
+          "model": "",
+          "strengths": [
+            "test",
+            "docs",
+            "analysis"
+          ],
+          "avoid": []
+        },
+        {
+          "id": "a3",
+          "name": "Codex-Development",
+          "provider": "codex",
+          "role": "Implement core features, interfaces and integrations",
+          "model": "",
+          "strengths": [
+            "core",
+            "architecture"
+          ],
+          "avoid": []
+        }
+      ],
+      "leader": "a2",
+      "options": {
+        "dispatch": "auto",
+        "discussionRounds": 1,
+        "sessions": "thread",
+        "askPlan": false,
+        "check": "static",
+        "maxTurns": 48,
+        "maxRepairs": 4,
+        "parallel": 2,
+        "timeoutSec": 300
+      },
+      "language": "en",
+      "assistant": {
+        "space": {
+          "id": "journey",
+          "name": "Trip planning"
+        },
+        "request": "sample-3",
+        "origin": 1,
+        "category": "docs",
+        "reason": "I’ll ask the team to separate early preparations from the last checks before you leave.",
+        "planner": {
+          "model": "",
+          "provider": "codex"
+        },
+        "audit": {
+          "message": "I reviewed both documents. Preparations come first, followed by the final checks.",
+          "actor": "a2",
+          "revision": 2
+        },
+        "report": {
+          "message": "Use Preparation.md to plan ahead, then tick off each item in Checklist.md before you leave. Both files are ready to download and reuse.",
+          "actor": "a2",
+          "at": 1798657257063
+        }
+      },
+      "id": "travel",
+      "source": "Empty project",
+      "createdAt": 1798657256656,
+      "cycleStartedAt": 1798657256656,
+      "updatedAt": 1798657257065,
+      "rev": 23,
+      "cycle": 1,
+      "status": "finished",
+      "phase": "done",
+      "archived": false,
+      "draft": "Let’s make two documents. How can we keep the checklists from overlapping?",
+      "advice": {
+        "a1": "I’ll organize the steps by date, from booking through the day before departure.",
+        "a3": "I’ll make a checklist you can tick off as you leave home."
+      },
+      "plan": "The planner will write the preparation guide. The developer will make a checklist. I’ll check the timing and look for missing items.",
+      "cards": [
+        {
+          "id": "T1",
+          "title": "Plan the steps in order",
+          "brief": "Separate booking from the day before departure",
+          "owner": "a1",
+          "category": "analysis",
+          "reason": "Planning experience",
+          "acceptance": "Each stage has clear steps",
+          "paths": [
+            "Preparation.md"
+          ],
+          "deps": [],
+          "reviewer": "a2",
+          "state": "done",
+          "rounds": 0,
+          "attempts": 1,
+          "exchanges": 0,
+          "context": [],
+          "feedback": "",
+          "submission": "Preparation.md is ready for review.",
+          "verdict": "The stages are clear and cover dates, bookings and routes.",
+          "changes": [
+            {
+              "path": "Preparation.md",
+              "before": null,
+              "after": "79b52ee77b6dee113f4e5a8b714ae890b1fe44329397e615e8a1572a30429275"
+            }
+          ],
+          "completedAt": 1798657256883
+        },
+        {
+          "id": "T2",
+          "title": "Make a departure checklist",
+          "brief": "Separate packing from closing up the house",
+          "owner": "a3",
+          "category": "docs",
+          "reason": "Can work independently on the template",
+          "acceptance": "Every item has a check box",
+          "paths": [
+            "Checklist.md"
+          ],
+          "deps": [],
+          "reviewer": "a2",
+          "state": "done",
+          "rounds": 0,
+          "attempts": 1,
+          "exchanges": 0,
+          "context": [],
+          "feedback": "",
+          "submission": "Checklist.md is ready for review.",
+          "verdict": "Separate lists for packing and leaving, with check boxes for each item.",
+          "changes": [
+            {
+              "path": "Checklist.md",
+              "before": null,
+              "after": "fbeefd959b069f6d94a9f575eea621a939cb4e95f94d2dbe326b56a634d9ade6"
+            }
+          ],
+          "completedAt": 1798657256948
+        }
+      ],
+      "questions": [],
+      "notices": [],
+      "active": [],
+      "failures": {},
+      "checks": [
+        {
+          "mode": "static",
+          "name": "Static checks",
+          "at": 1798657256974,
+          "duration": 3,
+          "passed": true,
+          "tests": 0,
+          "exit": null,
+          "log": "2 files changed. Path, version and file size checks passed.\nNo program tests ran. Only file constraints and independent reviews were checked.",
+          "revision": 2
+        }
+      ],
+      "repairs": 0,
+      "turns": 10,
+      "usage": {
+        "a2": {
+          "turns": 6,
+          "input": 0,
+          "output": 0,
+          "received": 0,
+          "ms": 146,
+          "samples": 6
+        },
+        "a1": {
+          "turns": 2,
+          "input": 0,
+          "output": 0,
+          "received": 0,
+          "ms": 23,
+          "samples": 2
+        },
+        "a3": {
+          "turns": 2,
+          "input": 0,
+          "output": 0,
+          "received": 0,
+          "ms": 23,
+          "samples": 2
+        }
+      },
+      "sessions": {},
+      "original": {},
+      "files": {
+        "Preparation.md": "79b52ee77b6dee113f4e5a8b714ae890b1fe44329397e615e8a1572a30429275",
+        "Checklist.md": "fbeefd959b069f6d94a9f575eea621a939cb4e95f94d2dbe326b56a634d9ade6"
+      },
+      "inbox": [],
+      "fileRevision": 2,
+      "conclusion": "Use Preparation.md to plan ahead, then tick off each item in Checklist.md before you leave. Both files are ready to download and reuse.",
+      "queue": [],
+      "initialLimits": {
+        "maxTurns": 48,
+        "maxRepairs": 4
+      },
+      "posts": 0,
+      "receipts": [
+        {
+          "id": "sample-4",
+          "actor": "a2",
+          "at": 1798657256739,
+          "stage": "draft",
+          "status": "accepted",
+          "attempt": 1,
+          "revision": 0,
+          "sequence": 5,
+          "ended": 1798657256752
+        },
+        {
+          "id": "sample-5",
+          "actor": "a1",
+          "at": 1798657256757,
+          "stage": "discuss",
+          "status": "accepted",
+          "attempt": 1,
+          "revision": 0,
+          "sequence": 8,
+          "ended": 1798657256769
+        },
+        {
+          "id": "sample-6",
+          "actor": "a3",
+          "at": 1798657256762,
+          "stage": "discuss",
+          "status": "accepted",
+          "attempt": 1,
+          "revision": 0,
+          "sequence": 9,
+          "ended": 1798657256772
+        },
+        {
+          "id": "sample-7",
+          "actor": "a2",
+          "at": 1798657256775,
+          "stage": "plan",
+          "status": "accepted",
+          "attempt": 1,
+          "revision": 0,
+          "sequence": 11,
+          "ended": 1798657256841
+        },
+        {
+          "id": "sample-8",
+          "task": "T1",
+          "actor": "a1",
+          "at": 1798657256851,
+          "stage": "work",
+          "status": "submitted",
+          "revision": 0,
+          "attempt": 1,
+          "sequence": 14,
+          "ended": 1798657256868
+        },
+        {
+          "id": "sample-9",
+          "task": "T2",
+          "actor": "a3",
+          "at": 1798657256858,
+          "stage": "work",
+          "status": "submitted",
+          "revision": 0,
+          "attempt": 1,
+          "sequence": 15,
+          "ended": 1798657256872
+        },
+        {
+          "id": "sample-10",
+          "task": "T1",
+          "actor": "a2",
+          "at": 1798657256876,
+          "stage": "review",
+          "status": "accepted",
+          "attempt": 1,
+          "revision": 1,
+          "sequence": 17,
+          "ended": 1798657256883
+        },
+        {
+          "id": "sample-11",
+          "task": "T2",
+          "actor": "a2",
+          "at": 1798657256888,
+          "stage": "review",
+          "status": "accepted",
+          "attempt": 1,
+          "revision": 2,
+          "sequence": 19,
+          "ended": 1798657256948
+        },
+        {
+          "id": "sample-12",
+          "actor": "system",
+          "at": 1798657256960,
+          "stage": "check",
+          "status": "accepted",
+          "attempt": 1,
+          "revision": 2,
+          "sequence": 21,
+          "ended": 1798657256978
+        },
+        {
+          "id": "sample-13",
+          "actor": "a2",
+          "at": 1798657256987,
+          "stage": "audit",
+          "status": "accepted",
+          "attempt": 1,
+          "revision": 2,
+          "sequence": 23,
+          "ended": 1798657257044
+        },
+        {
+          "id": "sample-14",
+          "actor": "a2",
+          "at": 1798657257053,
+          "stage": "report",
+          "status": "reported",
+          "attempt": 1,
+          "revision": 2,
+          "ended": 1798657257065,
+          "sequence": 25
+        }
+      ],
+      "latest": {
+        "a2": {
+          "model": "",
+          "provider": "codex",
+          "kind": "report",
+          "at": 1798657257053
+        },
+        "a1": {
+          "model": "",
+          "provider": "codex",
+          "kind": "work",
+          "at": 1798657256851
+        },
+        "a3": {
+          "model": "",
+          "provider": "codex",
+          "kind": "work",
+          "at": 1798657256858
+        }
+      },
+      "routing": "team",
+      "previousProposals": [],
+      "requirements": [
+        {
+          "id": "KT1",
+          "body": "Each stage has clear steps",
+          "method": "review",
+          "source": "plan",
+          "tasks": [
+            "T1"
+          ],
+          "revision": 1
+        },
+        {
+          "id": "KT2",
+          "body": "Every item has a check box",
+          "method": "review",
+          "source": "plan",
+          "tasks": [
+            "T2"
+          ],
+          "revision": 1
+        }
+      ],
+      "specVersion": 1,
+      "finishedAt": 1798657257063
+    },
+    "messages": [
+      {
+        "actor": "user",
+        "kind": "goal",
+        "body": "Ask three Codex sessions to prepare a travel guide and a reusable checklist for departure day.",
+        "at": 1798657256659,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 1
+      },
+      {
+        "actor": "assistant",
+        "kind": "handoff",
+        "to": "a2",
+        "body": "Project “Trip planning” is ready. Assess the work, assign tasks, then report back after verification.",
+        "at": 1798657256664,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 2
+      },
+      {
+        "kind": "system",
+        "actor": "system",
+        "body": "The agents have joined. Codex-Review will lead, first assessing scope and then assigning work.",
+        "at": 1798657256664,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 3
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "body": "Assess scope",
+        "run": "sample-4",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798657256740,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 4
+      },
+      {
+        "actor": "a2",
+        "kind": "discussion",
+        "body": "Let’s make two documents. How can we keep the checklists from overlapping?",
+        "run": "sample-4",
+        "at": 1798657256752,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 5
+      },
+      {
+        "actor": "a1",
+        "kind": "start",
+        "body": "Discuss assignments",
+        "run": "sample-5",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798657256757,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 6
+      },
+      {
+        "actor": "a3",
+        "kind": "start",
+        "body": "Discuss assignments",
+        "run": "sample-6",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798657256762,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 7
+      },
+      {
+        "actor": "a1",
+        "kind": "discussion",
+        "body": "I’ll organize the steps by date, from booking through the day before departure.",
+        "to": "a2",
+        "run": "sample-5",
+        "at": 1798657256769,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 8
+      },
+      {
+        "actor": "a3",
+        "kind": "discussion",
+        "body": "I’ll make a checklist you can tick off as you leave home.",
+        "to": "a2",
+        "run": "sample-6",
+        "at": 1798657256772,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 9
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "body": "Prepare plan",
+        "run": "sample-7",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798657256775,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 10
+      },
+      {
+        "actor": "a2",
+        "kind": "plan",
+        "body": "The planner will write the preparation guide. The developer will make a checklist. I’ll check the timing and look for missing items.",
+        "run": "sample-7",
+        "at": 1798657256781,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 11
+      },
+      {
+        "actor": "a1",
+        "kind": "start",
+        "task": "T1",
+        "body": "Work on task",
+        "run": "sample-8",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798657256852,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 12
+      },
+      {
+        "actor": "a3",
+        "kind": "start",
+        "task": "T2",
+        "body": "Work on task",
+        "run": "sample-9",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798657256859,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 13
+      },
+      {
+        "actor": "a1",
+        "kind": "submit",
+        "body": "Preparation.md is ready for review.",
+        "task": "T1",
+        "to": "a2",
+        "run": "sample-8",
+        "at": 1798657256868,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 14
+      },
+      {
+        "actor": "a3",
+        "kind": "submit",
+        "body": "Checklist.md is ready for review.",
+        "task": "T2",
+        "to": "a2",
+        "run": "sample-9",
+        "at": 1798657256871,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 15
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "task": "T1",
+        "body": "Independent review",
+        "run": "sample-10",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798657256876,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 16
+      },
+      {
+        "actor": "a2",
+        "kind": "approve",
+        "body": "The stages are clear and cover dates, bookings and routes.",
+        "task": "T1",
+        "to": "a1",
+        "run": "sample-10",
+        "at": 1798657256882,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 17
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "task": "T2",
+        "body": "Independent review",
+        "run": "sample-11",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798657256888,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 18
+      },
+      {
+        "actor": "a2",
+        "kind": "approve",
+        "body": "Separate lists for packing and leaving, with check boxes for each item.",
+        "task": "T2",
+        "to": "a3",
+        "run": "sample-11",
+        "at": 1798657256947,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 19
+      },
+      {
+        "actor": "system",
+        "kind": "start",
+        "body": "Run checks",
+        "run": "sample-12",
+        "at": 1798657256960,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 20
+      },
+      {
+        "kind": "check",
+        "actor": "system",
+        "run": "sample-12",
+        "body": "Static checksApproved, No program tests run",
+        "at": 1798657256978,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 21
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "body": "Final review",
+        "run": "sample-13",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798657256988,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 22
+      },
+      {
+        "actor": "a2",
+        "kind": "approve",
+        "body": "I reviewed both documents. Preparations come first, followed by the final checks.",
+        "run": "sample-13",
+        "at": 1798657257044,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 23
+      },
+      {
+        "actor": "a2",
+        "kind": "start",
+        "body": "Lead reporting delivery",
+        "run": "sample-14",
+        "request": {
+          "model": "",
+          "provider": "codex"
+        },
+        "at": 1798657257053,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 24
+      },
+      {
+        "actor": "a2",
+        "kind": "finish",
+        "body": "Use Preparation.md to plan ahead, then tick off each item in Checklist.md before you leave. Both files are ready to download and reuse.",
+        "to": "assistant",
+        "run": "sample-14",
+        "at": 1798657257065,
+        "room": "travel",
+        "cycle": 1,
+        "seq": 25
+      }
+    ],
+    "preview": [
+      {
+        "actor": "user",
+        "kind": "request",
+        "request": "sample-3",
+        "body": "Ask three Codex sessions to prepare a travel guide and a reusable checklist for departure day.",
+        "files": [],
+        "at": 1798657256578,
+        "seq": 1
+      },
+      {
+        "room": "travel",
+        "title": "Travel plans · Demo",
+        "cycle": 1,
+        "space": {
+          "id": "journey",
+          "name": "Trip planning"
+        },
+        "leader": "Codex-Review",
+        "request": "sample-3",
+        "actor": "assistant",
+        "kind": "dispatch",
+        "body": "I created a collaboration space in “Trip planning”. Codex-Review will lead 3 independent sessions.\nI’ll ask the team to separate early preparations from the last checks before you leave.",
+        "model": {
+          "model": "",
+          "provider": "codex"
+        },
+        "parent": 1,
+        "at": 1798657256660,
+        "seq": 2
+      },
+      {
+        "room": "travel",
+        "title": "Travel plans · Demo",
+        "cycle": 1,
+        "space": {
+          "id": "journey",
+          "name": "Trip planning"
+        },
+        "leader": "Codex-Review",
+        "request": "sample-3",
+        "actor": "assistant",
+        "kind": "plan",
+        "body": "Codex-Review assigned the work.\nThe planner will write the preparation guide. The developer will make a checklist. I’ll check the timing and look for missing items.",
+        "at": 1798657256781,
+        "seq": 3
+      },
+      {
+        "room": "travel",
+        "title": "Travel plans · Demo",
+        "cycle": 1,
+        "space": {
+          "id": "journey",
+          "name": "Trip planning"
+        },
+        "leader": "Codex-Review",
+        "request": "sample-3",
+        "actor": "assistant",
+        "kind": "delivery",
+        "body": "Round 1 delivered with 2 file changes. Static checks passed. No program tests ran.\nUse Preparation.md to plan ahead, then tick off each item in Checklist.md before you leave. Both files are ready to download and reuse.",
+        "delivery": {
+          "count": 2,
+          "changes": 2,
+          "check": "Static checks",
+          "tests": 0,
+          "revision": 2,
+          "actor": "Codex-Review",
+          "report": "Use Preparation.md to plan ahead, then tick off each item in Checklist.md before you leave. Both files are ready to download and reuse."
+        },
+        "at": 1798657257065,
+        "seq": 4
+      }
+    ]
+  },
+  "files": {
+    "79b52ee77b6dee113f4e5a8b714ae890b1fe44329397e615e8a1572a30429275": "# Prepare for your trip\n\n## When you book\n\n- Check your travel documents and entry requirements.\n- Verify the names, dates and locations on your bookings.\n- Save offline maps and emergency contacts.\n\n## The day before you leave\n\n- Check the weather, traffic and arrival time.\n- Charge your phone and other devices.\n- Keep essentials in your carry-on bag.\n",
+    "fbeefd959b069f6d94a9f575eea621a939cb4e95f94d2dbe326b56a634d9ade6": "# Departure day\n\n## Pack\n\n- [ ] Travel documents and tickets\n- [ ] Phone, keys and payment cards\n- [ ] Charging cables and adapters\n- [ ] Clothing and personal items\n\n## Before you leave\n\n- [ ] Confirm where to go and when to arrive\n- [ ] Check your offline copies of essential documents\n- [ ] Switch off unused appliances and lock all doors and windows\n"
+  }
+}

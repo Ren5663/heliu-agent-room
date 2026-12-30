@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import type {GateType,Member,ModelRequest,Provider,Skill} from './types.ts'
 
 /** IDs are minted by the host. Names are presentation only and never form paths. */
@@ -54,7 +55,7 @@ export interface AssistantFeed {
 export interface AssistantProfile {rev:number;model?:AssistantModel}
 export type AssistantModel=Pick<Member,'provider'|'model'|'effort'>
 export const categoryLabels:Record<Skill,string>={
-  core:'开发',architecture:'架构',ui:'设计',test:'测试',analysis:'调研',docs:'文档',other:'项目'
+  get core(){return tr('开发')},get architecture(){return tr('架构')},get ui(){return tr('设计')},get test(){return tr('测试')},get analysis(){return tr('调研')},get docs(){return tr('文档')},get other(){return tr('项目')}
 }
 export const sessionLabels:Record<Provider,string>={codex:'Codex',antigravity:'Antigravity',claude:'Claude'}
 export function workPath(space:Space,room:string){return 'workspaces/'+space.id+'/'+room}
@@ -68,12 +69,12 @@ export function mergeFeed(old:AssistantFeed|undefined,fresh:AssistantFeed,cursor
 }
 
 const duties:{name:string;role:string;strengths:Skill[]}[]=[
-  {name:'统筹',role:'统筹计划、复杂实现与协调分歧',strengths:['architecture','core','analysis']},
-  {name:'复核',role:'独立复核、边界验证和文档',strengths:['test','docs','analysis']},
-  {name:'开发',role:'实现核心功能，关注接口和集成',strengths:['core','architecture']},
-  {name:'交互',role:'界面、交互和易用性',strengths:['ui','test']},
-  {name:'调研',role:'需求调研、方案比较和风险分析',strengths:['analysis','architecture']},
-  {name:'文档',role:'使用指南、示例和验收说明',strengths:['docs','test']}
+  {get name(){return tr('统筹')},get role(){return tr('统筹计划、负责复杂实现、协调分歧')},strengths:['architecture','core','analysis']},
+  {get name(){return tr('复核')},get role(){return tr('独立复核、验证边界、整理文档')},strengths:['test','docs','analysis']},
+  {get name(){return tr('开发')},get role(){return tr('实现核心功能，关注接口和集成')},strengths:['core','architecture']},
+  {get name(){return tr('交互')},get role(){return tr('界面、交互和易用性')},strengths:['ui','test']},
+  {get name(){return tr('调研')},get role(){return tr('需求调研、方案比较和风险分析')},strengths:['analysis','architecture']},
+  {get name(){return tr('文档')},get role(){return tr('使用指南、示例和验收说明')},strengths:['docs','test']}
 ]
 export function sessions(ids:Provider[]):Member[]{
   return ids.map((provider,i)=>{

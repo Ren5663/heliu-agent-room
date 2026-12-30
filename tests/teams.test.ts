@@ -198,7 +198,7 @@ test('终端模型目录、默认团队、按名称指定和单会话覆盖使�
   assert.equal(listTeams(s.store)[0].team[0].effort,'auto')
   assert.equal(listTeams(s.store)[0].leader,'a2')
   await api('teams',{...draft,name:'同引擎',team:[configured[0],{...configured[0],name:'同事'}]})
-  await assert.rejects(cli('new','不能猜','--team','同引擎','--codex-effort','high'),/保留一名成员/)
+  await assert.rejects(cli('new','不能猜','--team','同引擎','--codex-effort','high'),/保留一个智能体/)
   await assert.rejects(cli('new','没找到','--team','不存在'),/找不到/)
   assert.equal(s.store.list().length,2)
 })

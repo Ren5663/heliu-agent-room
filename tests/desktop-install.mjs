@@ -108,7 +108,7 @@ int main(int argc, char **argv) {
   app=await electron.launch({executablePath:resolve(process.env.HELIU_LAB_ELECTRON||'.tmp/tools/electron-linux/electron'),
     env:{HOME:home.dir,PATH:bin,TMPDIR:home.dir,XDG_CACHE_HOME:join(home.dir,'cache'),XDG_CONFIG_HOME:join(home.dir,'config'),
       XDG_RUNTIME_DIR:home.dir,LANG:'C.UTF-8',NO_AT_BRIDGE:'1'},
-    args:['--no-sandbox','--disable-gpu','--ozone-platform=headless','--disable-dev-shm-usage',
+    args:['--lang=zh-CN','--no-sandbox','--disable-gpu','--ozone-platform=headless','--disable-dev-shm-usage',
     '--disable-breakpad','--disable-background-networking','--password-store=basic',bundle],timeout:20000})
   await app.evaluate(({dialog,shell})=>{
     globalThis.lab={prompts:[],scripts:[]}
@@ -125,9 +125,9 @@ int main(int argc, char **argv) {
   p.on('pageerror',e=>errors.push(e.name))
   const btn=name=>p.getByRole('button',{name,exact:true})
   await p.locator('.host-row.local button').click()
-  const draft=p.getByRole('textbox',{name:'发给主 Bot',exact:true})
+  const draft=p.getByRole('textbox',{name:'给助理的消息',exact:true})
   await draft.fill('继续我还未提交的工作')
-  await btn('接入第一个 Agent').click()
+  await btn('连接第一个智能体').click()
   const card=p.locator('.member-card').filter({hasText:'Claude Code CLI'})
   const install=card.getByRole('button',{name:'一键安装'})
   phase='cancel'
@@ -147,7 +147,7 @@ int main(int argc, char **argv) {
   assert.equal(await install.count(),0)
   phase='login'
   await btn('引导登录').click()
-  await btn('我已登录，重新检测').waitFor()
+  await btn('已登录，重新检测').waitFor()
   const ops=await app.evaluate(()=>globalThis.lab)
   assert.equal(ops.prompts.length,4)
   assert.equal(ops.scripts.length,1)
@@ -157,14 +157,14 @@ int main(int argc, char **argv) {
   // Execute the generated terminal command only against the exact fixture above.
   await promisify(execFile)(ops.scripts[0],[],{env:{HOME:home.dir,PATH:bin},cwd:home.dir,timeout:3500})
   assert(existsSync(join(data,'fixture-logged-in')))
-  await btn('我已登录，重新检测').click()
+  await btn('已登录，重新检测').click()
   await card.getByText('已登录',{exact:true}).waitFor()
   await btn('关闭').click()
   assert.equal(await draft.inputValue(),'继续我还未提交的工作')
   phase='assistant handoff'
   await p.locator('.bot-settings').click()
   assert.match(await p.locator('.brief-note').innerText(),/Claude Code CLI/)
-  await btn('逐个配置成员').click()
+  await btn('逐个设置智能体').click()
   const members=p.locator('.teamlist .member-row').filter({hasText:'Claude Code'})
   await members.nth(1).waitFor()
   assert.equal(await members.count(),2)

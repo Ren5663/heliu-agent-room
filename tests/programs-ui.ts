@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
 import {strict as assert} from 'node:assert'
 import type {Page} from 'playwright-core'
-import {auditUI,launchUI,shots,touch} from './ui-engine.ts'
+import {alternateView,auditUI,launchUI,shots,touch} from './ui-engine.ts'
 import {startServer} from '../server/http.ts'
 import {tempDir} from '../server/process.ts'
 import {listPrograms,readProgram} from '../server/programs.ts'
@@ -48,6 +48,7 @@ async function view(url:string,width:number){
 async function audit(name:string){
   await p.waitForTimeout(245)
   await p.screenshot({path:shots+'/studio-'+name+'.png'})
+  if(['comparison','comparison-full','project-edit','scoped'].includes(name))await alternateView(p,'studio-'+name)
   const feedback=await p.evaluate(()=>[...document.querySelectorAll('body,.st-program,.st-row,.modalcontent,.st-open,.st-actions,.st-scope,.st-editor,.st-stack,.st-nav,.desk,.sheet,.work-inner,.results')].filter(d=>d.clientWidth&&d.scrollWidth>d.clientWidth+2).map(d=>[d.className,d.scrollWidth-d.clientWidth]))
   if(feedback.length)issues.push(name+' overflow '+JSON.stringify(feedback))
   if(!process.env.HELIU_SKIP_AXE){
@@ -67,11 +68,11 @@ try{
   p=await view(service.link(),390)
   await p.locator('.bot-hello').waitFor()
   await p.getByTitle('协作设置').click()
-  await p.getByLabel('任务组织').selectOption('compare')
+  await p.getByLabel('任务安排').selectOption('compare')
   await p.getByLabel('协作团队').selectOption('codex')
   await btn('应用').click()
-  await p.getByLabel('发给主 Bot',{exact:true}).fill('对比两种行程手册的版式。')
-  await btn('发送给主 Bot').click()
+  await p.getByLabel('给助理的消息',{exact:true}).fill('对比两种行程手册的版式。')
+  await btn('发给你的助理').click()
   await btn('查看协作方案').last().click()
   await btn('确认方案').waitFor()
   const first=listPrograms(service.store)[0]
@@ -79,7 +80,7 @@ try{
   const current=()=>readProgram(service.store,first)
   assert.equal(service.store.list().length,0)
   await audit('comparison-draft')
-  await btn('调整草案').click()
+  await btn('调整草稿').click()
   await p.locator('.st-outline textarea').first().fill('还在写的目标')
   await btn('返回').click()
   await btn('放弃并离开').click()
@@ -89,15 +90,15 @@ try{
   const desktop=await view(service.base+'/#ticket='+desktopTicket,1280)
   p=desktop
   await btn('查看协作方案').last().click()
-  await btn('调整草案').click()
+  await btn('调整草稿').click()
   await p.locator('.st-outline').getByLabel('名称',{exact:true}).first().fill('旅行手册 · 两种版式')
-  await btn('保存草案').click()
+  await btn('保存草稿').click()
   await waitFor(()=>current().program.rev>first.rev)
   p=phone
-  await p.getByText(/方案已更新，请返回核对/).waitFor()
+  await p.getByText(/方案有更新，请返回核对/).waitFor()
   assert(await btn('确认并启动').isDisabled())
   assert.equal(service.store.list().length,0)
-  await p.getByRole('dialog',{name:'核对可用资料和预算'}).getByRole('button',{name:'返回',exact:true}).click()
+  await p.getByRole('dialog',{name:'核对可用资料和回合上限'}).getByRole('button',{name:'返回',exact:true}).click()
   await p.getByText('旅行手册 · 两种版式',{exact:true}).last().waitFor()
   await btn('确认方案').click()
   await btn('确认并启动').click()
@@ -139,18 +140,18 @@ try{
   await p.locator('.st-scope summary').click()
   await p.getByLabel('项目评论').fill('建议把出发时间加粗。')
   await btn('发送评论').click()
-  await p.getByText('项目评论（无操作授权） · 建议把出发时间加粗。').first().waitFor()
+  await p.getByText('项目评论（未授权执行） · 建议把出发时间加粗。').first().waitFor()
   assert.equal(await p.locator('.bot-compose,.st-entry,.st-links').count(),0)
   await audit('scoped')
-  await btn('跨群搜索').click()
+  await btn('搜索所有协作空间').click()
   assert.equal(await p.locator('.st-search option[value="assistant"],.st-search option[value="file"]').count(),0)
-  await p.getByLabel('跨群关键词').fill('出发时间加粗')
+  await p.getByLabel('跨空间关键词').fill('出发时间加粗')
   await btn('搜索').click()
   await p.locator('.st-search-hit').first().click()
   await p.locator('.st-emphasis').waitFor()
   await btn('关闭').click()
   await p.locator('.tabs').getByRole('button',{name:/交付|文件/}).first().click()
-  await p.getByText(/需要下载权限/).waitFor()
+  await p.getByText(/请获取下载权限/).waitFor()
   assert.equal(await btn('打包下载').count(),0)
   assert.equal(issues.length,0,issues.join('\n'))
   console.log('Bot proposal, approval, two Codex candidate rooms, same-baseline selection, safe form navigation and project-only search passed.')

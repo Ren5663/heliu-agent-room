@@ -24,7 +24,7 @@ npm run check
 npm run screens
 ```
 
-`check` 包含严格类型检查、单元和集成测试、带 API 的浏览器测试，以及 Android、iOS、桌面的本地配对界面和 CLI 安装交互测试。普通测试用模拟响应或专门的替身程序，不向模型提交任务。`screens` 先构建可交互的离线回放，再验证分工预演、切换引擎和不同屏幕宽度。更新和下拉手势也可用 `npm run test:updates` 与 `npm run test:sheets` 分别复验。前者只访问本地的测试接口。后者通过 Chromium 的触摸输入验证收起、回弹、反向滑动、滑动中断、内容滚动和草稿保护。
+`check` 包含严格类型检查、单元和集成测试、带 API 的浏览器测试，以及 Android、iOS、桌面的本地配对界面和 CLI 安装交互测试。普通测试用模拟响应或专门的替身程序，不向模型提交任务。`screens` 先构建可交互的离线回放，再验证分工预览、切换引擎和不同屏幕宽度。更新和下拉手势也可用 `npm run test:updates` 与 `npm run test:sheets` 分别复验。前者只访问本地的测试接口。后者通过 Chromium 的触摸输入验证收起、回弹、反向滑动、滑动中断、内容滚动和草稿保护。
 
 SDK 和工具的选装脚本只下载、校验、解压到当前源码的 `.tmp/tools`。使用专用构建用户和私有可写目录。不要复用来源不明的缓存。生成目录为 `dist/`，不会扫描个人协作实例。电脑端和服务器打包脚本会自行获取所需工具。移动端如有签名需求，使用自己的密钥并单独备份。
 
@@ -70,17 +70,17 @@ npm run test:desktop
 
 测试通过 Playwright 启动独立的无界面 Electron 和 ASAR，只使用替身 CLI 和临时用户目录。系统选择器、打开终端和安装确认使用测试替身。测试启动参数限定在此进程，请勿用于生产。
 
-还可以执行三项独立验收。请先完成桌面构建。第一项使用本机 C 编译器 `cc` 构建一个只有版本、状态和模拟登录的本地程序。第二项需要 Android 工具和一张已连接的 Tailscale 接口，使用测试替身模拟系统加密存储和 Tailscale 命令状态。第三项支持此前发布的 1.1、1.2、1.3、1.4 和 2.0 版 Linux x64 原始归档。先运行 `npm run pack:server`，下载任一旧版 `Heliu-Server-linux-x64.tar.gz`，按下例指定归档路径。测试会先校验固定摘要，在全新目录和临时端口启动旧服务，用桌面客户端配对，升级后检查原设备授权、证书和内容能否继续使用。后两项只使用已有的私网地址，不改动网络配置。
+还可以执行三项独立验收。请先完成桌面构建。第一项使用本机 C 编译器 `cc` 构建一个只有版本、状态和模拟登录的本地程序。第二项需要 Android 工具和一张已连接的 Tailscale 接口，使用测试替身模拟系统加密存储和 Tailscale 命令状态。第三项支持此前发布的 1.1、1.2、1.3、1.4、2.0 和 2.1 版 Linux x64 原始归档。先运行 `npm run pack:server`，下载任一旧版 `Heliu-Server-linux-x64.tar.gz`，按下例指定归档路径。测试会先校验固定摘要，在全新目录和临时端口启动旧服务，用桌面客户端配对，升级后检查原设备授权、证书和内容能否继续使用。后两项只使用已有的私网地址，不改动网络配置。
 
 ```sh
 npm run test:desktop-install
 npm run test:share
-HELIU_PREVIOUS_SERVER=/path/to/v2.0.0/Heliu-Server-linux-x64.tar.gz npm run test:upgrade
+HELIU_PREVIOUS_SERVER=/path/to/v2.1.0/Heliu-Server-linux-x64.tar.gz npm run test:upgrade
 ```
 
 ### 在有正式身份的电脑上签名
 
-v2.1.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。
+v2.2.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。
 
 ```sh
 npm run test:signing
@@ -157,7 +157,7 @@ node tests/cross-download.mjs --download darwin-arm64 codex agy claude
 
 ## 离线回放和可选模型验证
 
-主 Bot 示例位于 `examples/travel.*`，回放入口为 `heliu-preview.html#assistant`。`npm run screens` 检查示例派工、交付物、聊天入口、移动布局与零联网。执行 `node scripts/assistant-example.ts` 可以在全新的 `.tmp/assistant-example/` 生成待审阅的样本。该脚本使用固定回应和临时数据库，不调用外部模型。它不会覆盖已存在的目录或公开示例。仅在审阅后更新示例文件。
+你的助理示例的中文版位于 `examples/travel.*`，英文版位于 `examples/travel-en.*`。回放入口为 `heliu-preview.html#assistant`。`npm run screens` 检查示例派工、交付物、聊天入口、移动布局与零联网。执行 `node scripts/assistant-example.ts` 可以在全新的 `.tmp/assistant-example/` 生成待审阅的样本。该脚本使用固定回应和临时数据库，不调用外部模型。它不会覆盖已存在的目录或公开示例。仅在审阅后更新示例文件。
 
 `npm run test:ui` 和 `npm run test:webkit` 包含两个独立客户端的同类会话测试。`npm run test:portable` 用临时 HOME 下的模拟 CLI 检查接待、独立会话、命令行收件箱和交付。
 
@@ -166,7 +166,7 @@ npm run preview
 npm run screens
 ```
 
-`dist/heliu-preview.html` 使用仓库内四份合成任务的真实协作记录，可从「试配团队」交互预演成员分工，资源就地嵌入，内容安全策略禁止网络连接。可以在浏览器中切换房间、查阅对话、查看交付物和比对文件。样例不携带模型外部会话 ID、设备令牌或服务器身份。
+`dist/heliu-preview.html` 使用仓库内四份合成任务的真实协作记录，可从「试试组队」交互预演成员分工，资源就地嵌入，内容安全策略禁止网络连接。可以在浏览器中切换房间、查阅对话、查看交付物和比对文件。样例不携带模型外部会话 ID、设备令牌或服务器身份。
 
 以下测试会消耗已登录模型账号的真实额度。它们专门处理公开的合成材料。运行前请取消 `HELIU_DATA` 环境变量或选择全新测试目录，避免指向个人实例。
 
@@ -179,7 +179,7 @@ HELIU_LIVE=yes node tests/leader-live.ts
 HELIU_LIVE=yes node tests/context-live.ts
 ```
 
-`session-live.ts --effort` 为两个引擎分别选择可用的低、中档型号，先创建会话，再改档续接。`effort-live.ts` 要求先执行 `npm run build`，使用新的临时目录和随机回环端口验证登录、读目录、单人实施、自动调档、固定档复核、运行 Node 测试、交付后追问，最多使用 8 个模型回合。测试不会向个人部署中的协作室发送任何任务。
+`session-live.ts --effort` 为两个引擎分别选择可用的低、中档型号，先创建会话，再改档续接。`effort-live.ts` 要求先执行 `npm run build`，使用新的临时目录和随机回环端口验证登录、读目录、单人实施、自动调档、固定档复核、运行 Node 测试、交付后追问，最多使用 8 个模型回合。测试不会向个人部署中的协作空间发送任何任务。
 
 结果会受模型响应、版本、登录状态、网络和套餐变化影响。测试数据库只供本机构建与验证。请勿将个人实例数据库交给 `scripts/example.ts`，它会输出完整输入与文件内容。
 
@@ -196,7 +196,7 @@ node scripts/release-manifest.mjs --keygen
 
 只把命令显示的公钥写入源码。私钥文件必须位于仓库外的私有目录中并限制读取权限。与 Android 签名材料分别加密离线备份。丢失密钥后旧客户端无法自行信任新密钥，需要重新建立可信安装途径。发现泄露时停止发布，通知使用者暂时关闭自动检查，经其他可信渠道分发内含新公钥的版本。
 
-1. 同步 `package.json`、锁文件、`shared/types.ts`、移动应用内部版本号、文档和打包脚本。更新 `scripts/update-notes.json` 中的版本和简短说明。版本格式为三段数字。Android 的 `versionCode` 和 iOS 的构建号都要增加。
+1. 同步 `package.json`、锁文件、`shared/types.ts`、移动应用内部版本号、文档和打包脚本。更新 `scripts/update-notes.json` 中的版本、中文说明 `notes` 和英文说明 `notesEn`。版本格式为三段数字。Android 的 `versionCode` 和 iOS 的构建号都要增加。
 2. 构建所有客户端和 Linux 服务包。如有正式签名，完成前面的原生签名、验证、归档与回传。审核文件后再签更新清单。所有包均需为本次发行的最终字节。
 3. 安全地指向同一份更新密钥，执行下列命令。验签无需私钥。清单覆盖十个安装或工程包的大小、SHA-256、版本说明和桌面签名状态。它使用 ECDSA P-256 与 SHA-256。清单签名不能替代 Windows 发布者签名、Apple 公证或 Android 签名。
 
@@ -234,7 +234,7 @@ cd dist/share
 sha256sum -c SHA256SUMS.txt
 ```
 
-离线工作台导览带打印版式。使用浏览器的打印功能可一次保存全部 21 个场景。也可执行 `HELIU_TOUR_PDF=1 node tests/studio-tour.mjs dist/share/Heliu-Studio.html` 生成 `dist/Heliu-Studio.pdf`。脚本核对目录和 21 个场景的页数，检查 PDF 外部链接。PDF 单独保管，未加入自动更新清单。
+离线工作台导览带打印版式。使用浏览器的打印功能可一次保存中英文各 21 个场景和两页目录，共 44 页。也可执行 `HELIU_TOUR_PDF=1 node tests/studio-tour.mjs dist/share/Heliu-Studio.html` 生成 `dist/Heliu-Studio.pdf`。脚本核对目录和 21 个场景的页数，检查 PDF 外部链接。PDF 单独保管，未加入自动更新清单。
 
 可在另一台有 Python 3.10 或更新版本的机器运行 `python3 tests/share.py 发布目录 已从其他渠道核对的合集摘要`。这个检查针对同时包含合集 ZIP、各独立安装包和外层校验清单的完整目录。它逐项比对目录与合集里的文件，拒绝丢失、额外或同名文件，不解压或运行成品。若只下载了一个安装包，请直接对照它的 SHA-256。
 
@@ -254,3 +254,9 @@ python3 -B tests/privacy.py /path/to/Heliu --kit /path/to/Heliu-Guide-and-Demo.z
 如目录还包括外层合集 ZIP，检查器会同时核对清单和全部合集条目。请另用独立来源的摘要确认下载文件。对于 Windows 安装程序、Electron 框架、Node 运行时、Android 签名等，应保留前面的 `tests/release.py` 和各平台验证流程。
 
 发布前仍需核对 Git 历史和提交者邮箱，逐张查看截图和二维码，检查回放文字、生成文件及网址。示例只使用隔离测试资料。规则扫描无法识别所有私人内容。不要把出错的文件、匹配到的原文或扫描器的完整调试输出贴到公开工单。
+
+## 构建静态网站
+
+网站和主机独立部署。可在命令行构建含双语演示、手册和校验信息的静态网站。命令、发布目录格式和测试入口见源码中的 `scripts/site/README.md`。正式构建会逐个复算下载文件的 SHA-256。预览使用 `--preview`，不会伪造文件大小和校验值。
+
+网站只公开经过审查的静态文件。不要把主机资料、配对截图、签名证书、个人项目或整个构建工作目录上传到 Pages。

@@ -1,3 +1,5 @@
+import {inLanguage} from '../../server/language.ts'
+import {tr} from './i18n.ts'
 import type {Command,Reply,Instance} from './service.ts'
 import {backup,restore} from '../../server/maintenance.ts'
 import {startServer} from '../../server/http.ts'
@@ -14,11 +16,11 @@ function current():LocalState{
 }
 async function dispatch(c:Command):Promise<Reply>{
   if(c.op==='transfer'){
-    insist(!s,'请使用独立的迁移进程')
+    insist(!s,tr('请使用独立的迁移进程'))
     return {count:c.mode==='backup'?backup(c.dir,c.file):restore(c.dir,c.file,true)}
   }
   if(c.op==='boot'){
-    insist(!s,'本机已在运行')
+    insist(!s,tr('本机已在运行'))
     configureTools(c.dir)
     for(const name of tools){
       // Retain a missing override without ever resolving an unrelated binary.
@@ -32,7 +34,7 @@ async function dispatch(c:Command):Promise<Reply>{
     await s?.close()
     return {}
   }
-  insist(s?.desktop,'请先启动本机服务')
+  insist(s?.desktop,tr('请先启动本机服务'))
   const admin=s.desktop
   switch(c.op){
     case 'attach':await admin.attach(c.host,c.port,material(c.identity,c.host));break
@@ -41,7 +43,7 @@ async function dispatch(c:Command):Promise<Reply>{
     case 'cancel':admin.cancelPair();break
     case 'revoke':admin.revoke(c.id);break
     case 'cli':
-      insist(!admin.status().running,'请先暂停正在运行的本机任务，避免任务中途切换 CLI。')
+      insist(!admin.status().running,tr('请先暂停正在运行的本机任务，避免任务中途切换 CLI。'))
       setToolPath(c.tool,c.path)
       paths=toolReport()
       break
@@ -52,21 +54,21 @@ async function dispatch(c:Command):Promise<Reply>{
 }
 let sequence=Promise.resolve()
 process.parentPort.on('message',event=>{
-  const {id,cmd}=event.data as {id:number;cmd:Command}
-  sequence=sequence.then(async()=>{
+  const {id,cmd,lang}=event.data as {id:number;cmd:Command;lang?:unknown}
+  sequence=sequence.then(()=>inLanguage(lang,async()=>{
     try{
       const reply=await dispatch(cmd)
       process.parentPort.postMessage({id,reply})
     }catch(e){
       const code=(e as NodeJS.ErrnoException)?.code
       const error=e instanceof ClientError?e.message:
-        code==='EADDRINUSE'?'这个端口已在使用，请换一个私网端口。':
-        code==='EADDRNOTAVAIL'?'Tailscale 地址已不可用，请重新连接。':
-        cmd.op==='transfer'?'迁移失败。请核对备份和所在目录的访问权限、空间及文件完整性。':
-        cmd.op==='cli'?'请选择正确的本机 CLI 主程序。':'本机服务操作失败，请检查应用数据目录和运行环境。'
+        code==='EADDRINUSE'?tr('这个端口已在使用，请换一个私网端口。'):
+        code==='EADDRNOTAVAIL'?tr('Tailscale 地址已不可用，请重新连接。'):
+        cmd.op==='transfer'?tr('迁移失败。请核对备份和所在目录的访问权限、空间及文件完整性。'):
+        cmd.op==='cli'?tr('请选择正确的本机 CLI 主程序。'):tr('本机服务操作失败，请检查应用数据目录和运行环境。')
       process.parentPort.postMessage({id,reply:{error}})
     }finally{
       if(cmd.op==='close'||(cmd.op==='boot'||cmd.op==='transfer')&&!s)setImmediate(()=>process.exit(0))
     }
-  })
+  }))
 })

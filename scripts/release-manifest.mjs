@@ -52,7 +52,7 @@ function sealed(platform,prefixes){
 }
 const output=join(folder||'dist',manifestName)
 if(mode==='--sign'){
-  const record={schema:1,project:releaseProject,version,notes:metadata.notes,files,
+  const record={schema:1,project:releaseProject,version,notes:metadata.notes,notesEn:metadata.notesEn,files,
     windowsSigned:sealed('windows',['Heliu-Setup-','Heliu-Windows-']),macNotarized:sealed('macos',['Heliu-macOS-'])}
   const payload=Buffer.from(JSON.stringify(record))
   const file=externalPath(),stat=lstatSync(file)
@@ -68,5 +68,6 @@ if(mode==='--sign'){
 const r=parseManifest(readFileSync(output))
 assert.equal(r.version,version)
 assert.deepEqual(r.notes,metadata.notes)
+assert.deepEqual(r.notesEn,metadata.notesEn)
 assert.deepEqual(r.files,files)
 console.log('Verified release',r.version,'·',packages.length,'packages · Windows signed',r.windowsSigned,'· Mac notarized',r.macNotarized)

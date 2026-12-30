@@ -787,7 +787,7 @@ dialog.drawer{width:min(480px,96vw);margin:0 0 0 auto;border-radius:18px 0 0 18p
   .barhead .overview-trigger{padding:6px;font-size:12px}
   .barhead>.connection{font-size:0;gap:0}
   .barhead .overview-trigger.pending svg{display:none}
-  .barhead .overview-trigger.pending:before{content:"待办";font-size:12px}
+  .barhead .overview-trigger.pending:before{content:attr(data-caption);font-size:12px}
 }
 
 .projection{margin:11px 0 3px;border:1px solid var(--line);border-radius:10px}

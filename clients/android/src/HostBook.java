@@ -54,7 +54,7 @@ final class HostBook {
     }
     private static String label(String value){
         String text=value.trim();
-        if(text.length()==0||text.length()>32||text.equals("本机")||text.equals("这台电脑")||
+        if(text.length()==0||text.length()>32||text.equals("本机")||text.equals("这台电脑")||text.equalsIgnoreCase("this computer")||text.equalsIgnoreCase("local")||
                 text.matches("(?s).*[\\p{Cntrl}\\u202a-\\u202e\\u2066-\\u2069].*"))throw new IllegalArgumentException();
         return text;
     }

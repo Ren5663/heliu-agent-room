@@ -44,6 +44,12 @@ try{
     if(to)to.push(make('PBXBuildFile','fileRef = '+ref+';'))
   }
   for(const f of swift)file('Heliu/'+f,'sourcecode.swift',sources)
+  for(const locale of ['en','zh-Hans']){
+    const folder=locale+'.lproj'
+    const strings=folder+'/InfoPlist.strings'
+    add(strings,readFileSync('clients/ios/'+strings))
+    file(folder,'folder',resources)
+  }
   file('Web','folder',resources)
   file('NOTICE.txt','text',resources)
   file('Assets.xcassets','folder.assetcatalog',resources)
@@ -59,7 +65,7 @@ try{
       const settings=target?`
         ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
         CODE_SIGN_STYLE = Automatic;
-        CURRENT_PROJECT_VERSION = 20100;
+        CURRENT_PROJECT_VERSION = 20200;
         MARKETING_VERSION = ${version};
         PRODUCT_BUNDLE_IDENTIFIER = dev.heliu.room;
         PRODUCT_NAME = Heliu;

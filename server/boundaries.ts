@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import type {Room} from '../shared/types.ts'
 import type {Tx} from './store.ts'
 import {localWaiting} from '../shared/journal.ts'
@@ -20,32 +21,32 @@ export function stopConflicts(tx:Tx,newPaths?:string[]){
   r.active=r.active.filter(j=>!affected.some(c=>c.id===j.task))
   for(const c of affected){
     if(c.changes.some(x=>protectedPath(r,x.path))){
-      c.changes=[];c.state='todo';c.submission='';c.feedback='原候选涉及受保护文件，请重新调整。'
+      c.changes=[];c.state='todo';c.submission='';c.feedback=tr('原修改涉及受保护文件，请重新调整。')
     }
-    if(!localWaiting(r,c.id))hold(tx,{type:'decision',task:c.id,actor:c.owner,reason:'该任务涉及新保护范围，请指定其他文件、调整分工或重拟计划。'},'task')
+    if(!localWaiting(r,c.id))hold(tx,{type:'decision',task:c.id,actor:c.owner,reason:tr('这项任务涉及新保护范围。请指定其他文件、调整分工或重新规划。')},'task')
   }
 }
 export function protect(tx:Tx,cmd:Record<string,unknown>){
   const r=tx.room
-  insist(r.engine==='live'&&r.phase!=='done'&&r.gate?.type!=='recovery'&&cmd.version===(r.constraintVersion??0),'保护范围已变化，请重新核对',409)
+  insist(r.engine==='live'&&r.phase!=='done'&&r.gate?.type!=='recovery'&&cmd.version===(r.constraintVersion??0),tr('保护范围有变化，请重新核对'),409)
   const path=cmd.path==='*'?'*':safePath(cmd.path,true)
   if(cmd.remove===true){
-    insist(cmd.confirm===true&&r.status!=='running','解除保护前请先暂停，并确认操作',409)
+    insist(cmd.confirm===true&&r.status!=='running',tr('解除保护前请先暂停，并确认操作'),409)
     r.limits=r.limits?.filter(p=>p!==path)
   }else{
     r.limits??=[]
-    insist((path==='*'||r.limits.length<32)&&!r.limits.includes(path),'路径已保护或达到上限')
+    insist((path==='*'||r.limits.length<32)&&!r.limits.includes(path),tr('路径已保护或达到上限'))
     r.limits.push(path)
     if(path==='*'&&r.status==='running'){
       r.active=[]
       r.status='paused'
-      tx.system('已停止本组，后续所有路径禁止写入。解除后再恢复。')
+      tx.system(tr('整组已停止，所有路径都禁止写入。请解除保护后再恢复。'))
     }
     stopConflicts(tx,[path])
   }
   r.constraintVersion=(r.constraintVersion??0)+1
   if(r.gate?.type==='plan')r.gate.id=uid()
-  tx.note({kind:'note',actor:'user',body:(cmd.remove?'解除路径保护 · ':'禁止后续提交更改 · ')+path})
+  tx.note({kind:'note',actor:'user',body:(cmd.remove?tr('解除路径保护 · '):tr('禁止后续修改 · '))+path})
 }
 
 // Interpret direct prohibitions only. Never infer permission to remove a
@@ -97,11 +98,11 @@ function restrictText(tx:Tx,text:string,update:boolean){
     for(const name of names)if(!protectedPath(r,name))list.add(name)
   }
   if(!list.size&&!(unsure&&update))return
-  if(r.gate?.type==='recovery')insist(false,'当前没有派工。请先核实中断的进程，随后从保护范围指定禁改路径。',409)
+  if(r.gate?.type==='recovery')insist(false,tr('当前没有分配任务。请先核实中断的进程，再在“保护范围”中指定禁止修改的路径。'),409)
   // If an in-flight change cannot be scoped safely, require a human to
   // refine it. An initial goal with no matching paths stays in the checklist.
   if(unsure&&update||list.size+(r.limits?.length??0)>32){
-    tx.system('无法确定禁改路径。先暂停全部写入，请在保护范围指定路径并核对后解除。')
+    tx.system(tr('无法确定禁止修改的路径，已暂停全部写入。请在“保护范围”中指定并核对路径，再解除保护。'))
     list.clear()
     list.add('*')
   }
@@ -128,7 +129,7 @@ function preserveChecks(r:Room,text:string,target?:string){
     if(list.length>=80)break
     let number=1
     while(list.some(v=>v.id==='G'+number))number++
-    list.push({id:'G'+number,body:line.length<=600?line:line.slice(0,562)+'…（请核对原始要求全文）',
+    list.push({id:'G'+number,body:line.length<=600?line:tr('{0}…（请核对原始要求全文）',line.slice(0,562)),
       method,revision:1,source:'user',tasks:target?[target]:[]})
     r.specVersion=(r.specVersion??0)+1
   }

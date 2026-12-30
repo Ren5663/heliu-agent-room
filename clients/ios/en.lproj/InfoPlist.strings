@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Heliu";
+"NSCameraUsageDescription" = "Scan a host pairing code when you tap Scan. Images are processed on this device.";
+"NSPhotoLibraryUsageDescription" = "Choose a pairing code image or files to attach to your task.";
+"NSLocalNetworkUsageDescription" = "Connect to paired hosts over your private Tailscale network to sync conversations, tasks and files.";

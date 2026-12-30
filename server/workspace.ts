@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import {lstatSync,mkdirSync,mkdtempSync,rmdirSync,rmSync,writeFileSync} from 'node:fs'
 import {join,basename,dirname} from 'node:path'
 import type {Room} from '../shared/types.ts'
@@ -11,7 +12,7 @@ function child(parent:string,part:string,created?:string[]){
   try{mkdirSync(dir,{mode:0o700});created?.push(dir)}catch(e){if((e as NodeJS.ErrnoException).code!=='EEXIST')throw e}
   const s=lstatSync(dir)
   insist(s.isDirectory()&&!s.isSymbolicLink()&&(process.platform==='win32'||
-    (!(s.mode&0o077)&&s.uid===process.getuid?.())),'工作目录不是当前账号的私有目录，请检查主机数据目录')
+    (!(s.mode&0o077)&&s.uid===process.getuid?.())),tr('工作目录不是当前账号的私有目录，请检查主机数据目录'))
   return dir
 }
 /** Never derive filesystem paths from project names, prompts or model output.
@@ -19,7 +20,7 @@ function child(parent:string,part:string,created?:string[]){
  * (only the response schema, no other members' work or unreviewed files). */
 export function roomDirectory(root:string,r:Room,created?:string[]){
   const id=r.assistant?.space.id
-  insist(id&&idPattern.test(id)&&idPattern.test(r.id),'工作空间标识无效')
+  insist(id&&idPattern.test(id)&&idPattern.test(r.id),tr('项目标识无效'))
   return child(child(child(root,'workspaces',created),id,created),r.id,created)
 }
 export function prepareDirectory(store:Store,r:Room){
@@ -30,10 +31,10 @@ export function prepareDirectory(store:Store,r:Room){
     for(const part of created.reverse())try{rmdirSync(part)}catch{/* in use */}
   })
   try{roomDirectory(store.dir,r,created)}
-  catch{insist(false,'无法建立私有工作目录，请检查数据目录、权限与可用空间')}
+  catch{insist(false,tr('无法建立私有工作目录，请检查数据目录、权限与可用空间'))}
 }
 export function sessionDirectory(root:string,r:Room,session:string) {
-  insist(idPattern.test(session),'会话标识无效')
+  insist(idPattern.test(session),tr('会话标识无效'))
   const base=r.assistant?roomDirectory(root,r):root
   return child(child(base,'sessions'),session)
 }

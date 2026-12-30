@@ -6,7 +6,7 @@ enum UpdatePolicy {
     private struct File: Decodable { let size: Int; let sha256: String }
     private struct Payload: Decodable {
         let project: String, version: String, schema: Int
-        let notes: [String], files: [String:File]
+        let notes: [String], notesEn: [String]?, files: [String:File]
     }
     static let file = "Heliu-iOS-Xcode.zip"
     static let limit = 32768
@@ -31,7 +31,7 @@ enum UpdatePolicy {
                 u.percentEncodedPath.hasPrefix("/github-production-release-asset-"))
     }
     static func offer(_ bytes: Data, tag: String?, verify: (Data,Data) throws -> Bool) throws -> [String:Any] {
-        let fail = RoomError.invalid("更新签名或版本校验失败。")
+        let fail = RoomError.invalid(AppCopy.text("更新签名或版本校验失败。", "Couldn’t verify the update signature or version."))
         guard bytes.count <= limit else { throw fail }
         let envelope = try JSONDecoder().decode(Envelope.self,from:bytes)
         guard try verify(envelope.payload,envelope.signature) else { throw fail }
@@ -39,11 +39,16 @@ enum UpdatePolicy {
         guard r.schema == 1, r.project == Profile.PROJECT, version(r.version), tag == nil || tag == r.version,
               let f = r.files[file], f.size > 0, f.size <= 512*1024*1024,
               f.sha256.range(of:"\\A[a-f0-9]{64}\\z",options:.regularExpression) != nil,
-              (1...8).contains(r.notes.count), r.notes.allSatisfy({ note in
-                  (1...200).contains(note.utf16.count) && !note.unicodeScalars.contains {
-                      CharacterSet.controlCharacters.contains($0) || (0x202a...0x202e).contains($0.value) || (0x2066...0x2069).contains($0.value)
-                  }
-              }) else { throw fail }
-        return ["version":r.version,"notes":r.notes,"file":file,"size":f.size,"sha256":f.sha256]
+              validNotes(r.notes), r.notesEn.map(validNotes) ?? true else { throw fail }
+        var offer: [String:Any] = ["version":r.version,"notes":r.notes,"file":file,"size":f.size,"sha256":f.sha256]
+        if let notes = r.notesEn { offer["notesEn"] = notes }
+        return offer
+    }
+    private static func validNotes(_ notes: [String]) -> Bool {
+        (1...8).contains(notes.count) && notes.allSatisfy({ note in
+            (1...200).contains(note.utf16.count) && !note.unicodeScalars.contains {
+                CharacterSet.controlCharacters.contains($0) || (0x202a...0x202e).contains($0.value) || (0x2066...0x2069).contains($0.value)
+            }
+        })
     }
 }

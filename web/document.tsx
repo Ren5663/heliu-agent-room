@@ -1,3 +1,5 @@
+import {language} from '../shared/language.ts'
+import {tr} from './i18n.ts'
 import {money,moneyColumn} from './format.ts'
 import {Square,SquareCheck} from 'lucide-react'
 import { Fragment, useMemo } from 'react'
@@ -25,7 +27,7 @@ function render(tokens:Token[],depth=0):ReactNode {
         return <List key={i} start={v.ordered?Number(v.start):undefined}>{v.items.map((item:{tokens:Token[];task:boolean;checked?:boolean},index:number)=>
           <li key={index}>{child(item.tokens)}</li>)}</List>
       }
-      case 'checkbox':return <span className="doc-checkbox" key={i}>{v.checked?<SquareCheck aria-label="已选" size={16}/>:<Square aria-label="未选" size={16}/>}</span>
+      case 'checkbox':return <span className="doc-checkbox" key={i}>{v.checked?<SquareCheck aria-label={tr('已选')} size={16}/>:<Square aria-label={tr('未选')} size={16}/>}</span>
       case 'strong':return <strong key={i}>{child(v.tokens)}</strong>
       case 'em':return <em key={i}>{child(v.tokens)}</em>
       case 'del':return <del key={i}>{child(v.tokens)}</del>
@@ -33,7 +35,7 @@ function render(tokens:Token[],depth=0):ReactNode {
       case 'code':return <pre key={i}>{v.text}</pre>
       case 'codespan':return <code key={i}>{v.text}</code>
       case 'link':return <span key={i} className="doc-link">{child(v.tokens)} <small>({v.href})</small></span>
-      case 'image':return <span className="doc-link" key={i}>[图片 · {v.text||'未命名'}] <small>{v.href}</small></span>
+      case 'image':return <span className="doc-link" key={i}>{tr('[图片 · {0}] ',v.text||tr('未命名'))}<small>{v.href}</small></span>
       case 'table':{
         const amounts=v.header.map((h:{text:string})=>moneyColumn(h.text))
         const cells=(row:{tokens:Token[];text?:string}[],head=false)=>row.map((cell,index)=>{
@@ -56,6 +58,6 @@ export function Document({source}:{source:string}) {
       if(source.length>150000)return <pre>{source}</pre>
       return render(marked.lexer(source,{gfm:true,breaks:true}))
     }catch{return <pre>{source}</pre>}
-  },[source])
+  },[source,language()])
   return <article className="article">{elements}</article>
 }

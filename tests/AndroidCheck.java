@@ -27,7 +27,7 @@ public final class AndroidCheck implements Network.Callback {
     private void send(String path,JSONObject body,int expected) throws Exception {
         text="";status=0;
         network.handle(new JSONObject().put("id",String.valueOf(++i)).put("scope",scope)
-            .put("key",UUID.randomUUID().toString().replace("-","")).put("path",path)
+            .put("lang","zh").put("key",UUID.randomUUID().toString().replace("-","")).put("path",path)
             .put("body",body==null?"":body.toString()).toString(),this);
         if(status!=expected)throw new AssertionError(path+" returned "+status+", expected "+expected);
     }
@@ -53,6 +53,7 @@ public final class AndroidCheck implements Network.Callback {
         String pub=java.util.Base64.getEncoder().encodeToString(Files.readAllBytes(temp.resolve("release.pub")));
         UpdateChannel.Offer found=UpdateChannel.verify(release,pub);
         check(found.version.equals("27.10.1")&&found.notes.length()==1&&found.size>0);
+        check(found.notesEn.getString(0).equals("Sample release"));
         byte[] sample=Files.readAllBytes(temp.resolve("release.sample"));
         MessageDigest hash=MessageDigest.getInstance("SHA-256");
         byte[] valid=hash.digest(sample);
@@ -160,5 +161,11 @@ public final class AndroidCheck implements Network.Callback {
             System.out.println("Android transport · HTTPS pin, read-only desktop host, list, write denial and logout passed");
         }
     }
-    public static void main(String[] argv)throws Exception{new AndroidCheck().suite(argv);}
+    public static void main(String[] argv)throws Exception{
+        UiText.select("en");
+        check(UiText.header("en").equals("en-US") && UiText.choose("中文", "English").equals("English"));
+        UiText.select("zh");
+        check(UiText.header("en\nHost: test").equals("zh-CN") && UiText.choose("中文", "English").equals("中文"));
+        new AndroidCheck().suite(argv);
+    }
 }

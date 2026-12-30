@@ -137,7 +137,7 @@ test('分开核对两个会话的回执，切换用途、收件人、附件不�
   const composing=a.current('room')
   a.change('room',{draftMode:'next',target:'T1',recipient:'a2',files:[]})
   assert.equal(a.current('room'),composing)
-  await assert.rejects(a.markSending('room',composing,'again'),/输入已变化/)
+  await assert.rejects(a.markSending('room',composing,'again'),/内容有变化/)
   const received=await a.reconcile(async keys=>{
     assert.deepEqual(keys,['room-sent'])
     return []

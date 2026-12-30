@@ -1,3 +1,6 @@
+import {language,locale} from '../shared/language.ts'
+import {tr} from './i18n.ts'
+const englishDate=new Intl.DateTimeFormat('en-US',{year:'numeric',month:'short',day:'numeric'})
 const two=(n:number)=>String(n).padStart(2,'0')
 export const clock=(n:number)=>{
   const d=new Date(n)
@@ -5,12 +8,13 @@ export const clock=(n:number)=>{
 }
 export const date=(n:number)=>{
   const d=new Date(n)
+  if(language()==='en')return englishDate.format(d)
   return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())
 }
 export const stamp=(n:number)=>date(n)+' '+clock(n)
-export const integer=(n:number)=>n.toLocaleString('zh-CN')
+export const integer=(n:number)=>n.toLocaleString(locale())
 export function fileSize(bytes:number){
-  if(bytes<1024)return integer(bytes)+' 字节'
+  if(bytes<1024)return tr('{0} 字节',integer(bytes))
   if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KiB'
   if(bytes<1024**3)return (bytes/1024**2).toFixed(1)+' MiB'
   return (bytes/1024**3).toFixed(1)+' GiB'

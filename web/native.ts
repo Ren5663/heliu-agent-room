@@ -1,3 +1,5 @@
+import {language} from '../shared/language.ts'
+import {tr} from './i18n.ts'
 // A narrow local bridge. No native endpoint accepts URLs, shell commands or arbitrary headers.
 import type {LocalPath,HostDirectory} from '../shared/hosts.ts'
 type Reply={id:string;status:number;text:string}
@@ -19,20 +21,20 @@ export const storageScope=()=>selected?selected+'.':''
 // Bind one document to exactly one host. Switching always opens a fresh document.
 export async function readHosts(){
   const value=await operation<HostDirectory>('local/hosts')
-  if(!value.scope||!Array.isArray(value.hosts)||!value.platform)throw new Error('无法读取主机列表')
+  if(!value.scope||!Array.isArray(value.hosts)||!value.platform)throw new Error(tr('无法读取主机列表。'))
   return value
 }
 export function bindHosts(value:HostDirectory) {
-  if(scope&&value.scope!==scope)throw new Error('主机已变更，请重新打开')
+  if(scope&&value.scope!==scope)throw new Error(tr('主机已变更，请重新打开合流。'))
   scope=value.scope
   selected=value.active
 }
 export async function operation<T=unknown>(path:LocalPath,body?:unknown):Promise<T>{
-  if(!managed)throw new Error('此操作只能在客户端内完成')
+  if(!managed)throw new Error(tr('请在客户端内完成这项操作。'))
   const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
   const response=await request(path,body,key)
   const data=await response.json()
-  if(!response.ok)throw new Error(data?.error||'操作失败')
+  if(!response.ok)throw new Error(data?.error||tr('操作失败，请重试。'))
   return data as T
 }
 const pending=new Map<string,Finish>()
@@ -60,19 +62,19 @@ export async function request(path:string,data:unknown,key:string,signal?:AbortS
       pending.delete(id)
       signal?.removeEventListener('abort',abort)
     }
-    const abort=()=>{clear();reject(signal?.reason??new Error('请求终止'))}
-    const timer=setTimeout(()=>{clear();reject(new Error(path==='local/update'?'更新请求超时，请稍后重试。':'连接超时，请检查所选主机和 Tailscale'))},path.includes('/download?')||['local/cli','local/scan','local/login','local/install','local/backup','local/restore','local/update'].includes(path)?300000:49000)
+    const abort=()=>{clear();reject(signal?.reason??new Error(tr('请求已取消')))}
+    const timer=setTimeout(()=>{clear();reject(new Error(path==='local/update'?tr('更新请求超时，请稍后重试。'):tr('连接超时，请检查所选主机和 Tailscale。')))},path.includes('/download?')||['local/cli','local/scan','local/login','local/install','local/backup','local/restore','local/update'].includes(path)?300000:49000)
     signal?.addEventListener('abort',abort,{once:true})
     pending.set(id,v=>{clear();resolve(v)})
-    const text=JSON.stringify({id,scope,path,key,body:data===undefined?'':JSON.stringify(data)})
+    const text=JSON.stringify({id,scope,path,key,lang:language(),body:data===undefined?'':JSON.stringify(data)})
     if(android){
       if(port)port.postMessage(text)
       else outbox.push(text)
     }
     else if(app||ios){
       const result=app?app.request(text):ios!.postMessage(text)
-      void result.then(receive).catch(()=>{clear();reject(new Error('主机连接已中断，请重新打开。'))})
+      void result.then(receive).catch(()=>{clear();reject(new Error(tr('主机连接已中断，请重新打开合流。')))})
     }
-    else{clear();reject(new Error('无可用原生连接'))}
+    else{clear();reject(new Error(tr('客户端连接暂不可用。')))}
   })
 }

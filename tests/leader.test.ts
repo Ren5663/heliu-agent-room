@@ -31,7 +31,7 @@ function fixture(t:TestContext,output:(r:Room,run:Run,prompt:string)=>unknown=si
  return {s,e,calls}
 }
 const options={check:'static',parallel:4}
-test('自选 Leader 第一个发言，小任务恰好一位作者，复核者无写权',async t=>{
+test('自选负责人第一个发言，小任务恰好一位作者，复核者无写权',async t=>{
  const {s,e,calls}=fixture(t)
  const {id}=e.create({goal:'修一处',leader:'a2',options})
  const r=await until(s,id,r=>r.status!=='running')
@@ -50,7 +50,7 @@ test('声明小任务但同时派两张卡会被拒绝，停止前未派任何�
  const {id}=e.create({goal:'简单',options})
  const r=await until(s,id,r=>r.status!=='running')
  assert.equal(r.status,'waiting')
- assert.match(r.gate!.reason,/一张卡/)
+ assert.match(r.gate!.reason,/一张任务卡和一个执行人/)
  assert(calls.every(j=>j.kind==='draft'))
 })
 test('工作类型偏好、路径范围和重复项验证在服务端执行',t=>{
@@ -66,12 +66,12 @@ test('工作类型偏好、路径范围和重复项验证在服务端执行',t=>
  assert.deepEqual(plan[1].serialized,['T1'])
  assert.deepEqual(plan[2].deps,[])
  assert.throws(()=>create(s,{goal:'bad',team:[{...team[0],avoid:['core']},team[1]]}),/重复/)
- assert.throws(()=>create(s,{goal:'bad',leader:'bad'}),/Leader/)
+ assert.throws(()=>create(s,{goal:'bad',leader:'bad'}),/未知的负责人/)
  const out=promptFor(s,r,{kind:'draft',actor:'a1',startedAt:1,key:'draft',id:'x'},r.team[0])
  assert.match(out,/strengths/)
  assert(out.includes('"avoid":["core"]'))
 })
-test('跨设备提问先由 Leader 转达，成员只读答复，交付后可以继续追问',async t=>{
+test('跨设备提问先由负责人转达，成员只读答复，交付后可以继续追问',async t=>{
  const {e,s,calls}=fixture(t)
  const {id}=e.create({goal:'先交付',options})
  const start=await until(s,id,r=>r.status==='finished')
@@ -155,8 +155,8 @@ test('队列只在上一项验收后自动接续，保留已交付的快照和�
   e.control(id,{op:'pause'})
   const submit=(body:string,auto=false)=>e.control(id,{op:'queue',action:'add',body,auto})
   submit('内部代号青藤',true)
-  assert.throws(()=>submit(' 内部代号青藤 '),/已经/)
-  assert.throws(()=>submit('第一项'),/已经/)
+  assert.throws(()=>submit(' 内部代号青藤 '),/已在当前协作空间执行或排队/)
+  assert.throws(()=>submit('第一项'),/已在当前协作空间执行或排队/)
   submit('暂缓任务')
   const queued=submit('队尾任务',true)
   assert.equal(queued.queue?.length,3)
@@ -173,7 +173,7 @@ test('队列只在上一项验收后自动接续，保留已交付的快照和�
   assert.equal(r.sessions.a1.id,prev.sessions.a1.id)
   assert.equal(s.read(id,r.original['summary.md']),'version 1')
   assert.equal(s.read(id,r.files['summary.md']),'version 2')
-  assert.throws(()=>e.control(id,{op:'queue',action:'start',item:r.queue![1].id}),/置顶/)
+  assert.throws(()=>e.control(id,{op:'queue',action:'start',item:r.queue![1].id}),/移到队首/)
   assert.throws(()=>e.control(id,{op:'next',body:'跳过队列'}),/排队/)
   const start=r.queue![0].id
   e.control(id,{op:'queue',action:'start',item:start})
@@ -234,7 +234,7 @@ test('三人团队两轮协商，第二轮能看到前轮异议，互不重叠�
   assert(done.cards.every(c=>c.owner!==c.reviewer))
 })
 
-test('重新规划保留旧问题时必须等 Leader 先确认新范围，查阅或重试期间也不能让另一人抢答',async t=>{
+test('重新规划保留旧问题时必须等负责人先确认新范围，查阅或重试期间也不能让另一人抢答',async t=>{
   let resume!:()=>void
   const hold=new Promise<void>(finish=>{resume=finish})
   const log:string[]=[]
@@ -282,12 +282,12 @@ test('用户明确要求单人或团队时，服务端拒绝相反的派工方�
   const b=e.create({goal:'要求团队讨论',options:{...options,dispatch:'team'}})
   const stop=await until(s,b.id,r=>r.status!=='running')
   assert.equal(stop.status,'waiting')
-  assert.match(stop.gate!.reason,/指定团队协商/)
+  assert.match(stop.gate!.reason,/指定团队讨论/)
   assert.deepEqual(calls.slice(n).map(j=>j.kind),['draft','draft','draft'])
-  assert.throws(()=>e.create({goal:'无效模式',options:{dispatch:'everyone'}}),/派工方式/)
+  assert.throws(()=>e.create({goal:'无效模式',options:{dispatch:'everyone'}}),/分工方式/)
 })
 
-test('来回转交触发独占的 Leader 协调，拒绝第二次转回，之后只有被指定成员提交',async t=>{
+test('来回转交触发独占的负责人协调，拒绝第二次转回，之后只有被指定成员提交',async t=>{
   let steps=0
   let coordinated=false
   const {e,s,calls}=fixture(t,(r,run,prompt)=>{
@@ -296,7 +296,7 @@ test('来回转交触发独占的 Leader 协调，拒绝第二次转回，之后
       assert.equal(run.actor,'a1')
       assert.equal(r.active.length,1)
       assert.equal(r.cards[0].owner,'a2')
-      assert.match(prompt,/转回上一位负责人/)
+      assert.match(prompt,/转回上一个执行人/)
       coordinated=true
       return {action:'assign',to:'a1',message:'仅补充接口示例并校验边界',edits:[{op:'delete',path:'summary.md'}]}
     }
@@ -329,7 +329,7 @@ test('相同问题不重复打扰成员，协调后仍停滞则交给用户，�
   const {id}=e.create({goal:'确认约定',options})
   const r=await until(s,id,v=>v.status!=='running')
   assert.equal(r.gate?.type,'decision')
-  assert.match(r.gate!.reason,/协调后仍出现停滞/)
+  assert.match(r.gate!.reason,/协调后仍无法继续/)
   assert.equal(calls.filter(v=>v.kind==='mediate').length,1)
   assert.equal(r.questions.length,2)
   assert(r.questions.every(q=>q.answer))
@@ -340,7 +340,7 @@ test('相同问题不重复打扰成员，协调后仍停滞则交给用户，�
   assert.equal(done.cards[0].attempts,1)
   assert.equal(calls.filter(v=>v.kind==='mediate').length,1)
 })
-test('二次退回保留候选文件，Leader 不能通过协调直接合入代码或跳过复核',async t=>{
+test('二次退回保留候选文件，负责人不能通过协调直接合入代码或跳过复核',async t=>{
   let n=0,work=0
   const {e,s,calls}=fixture(t,(r,run,prompt)=>{
     if(run.kind==='work')return {action:'submit',message:'说明已更新',edits:[{op:'write',path:'summary.md',content:'候选文本 '+(++work)}]}

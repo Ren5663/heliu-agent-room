@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import 'reflect-metadata'
 import {createPrivateKey,randomBytes} from 'node:crypto'
 import {BasicConstraintsExtension,ExtendedKeyUsageExtension,ExtendedKeyUsage,KeyUsageFlags,KeyUsagesExtension,SubjectAlternativeNameExtension,X509CertificateGenerator} from '@peculiar/x509'
@@ -9,12 +10,12 @@ import {verifiedLeaf} from '../../server/pinned.ts'
 export {verifiedLeaf}
 export function material(value:SecretIdentity,address:string){
   const cert=verifiedLeaf(value.cert,address)
-  insist(cert.checkPrivateKey(createPrivateKey(value.key)),'本机共享密钥与证书不匹配。')
+  insist(cert.checkPrivateKey(createPrivateKey(value.key)),tr('本机共享密钥与证书不匹配。'))
   return {cert:Buffer.from(value.cert),key:Buffer.from(value.key),fingerprint:cert.fingerprint256,until:cert.validTo}
 }
 // Desktop has no dependency on a system openssl executable or a global trust store.
 export async function createIdentity(host:string):Promise<SecretIdentity>{
-  insist(tailRange(host),'只允许为 Tailscale 私网地址签发证书')
+  insist(tailRange(host),tr('只允许为 Tailscale 私网地址签发证书'))
   const alg={name:'ECDSA',namedCurve:'P-256',hash:'SHA-256'}
   const keys=await crypto.subtle.generateKey(alg,true,['sign','verify']) as CryptoKeyPair
   const cert=await X509CertificateGenerator.createSelfSigned({

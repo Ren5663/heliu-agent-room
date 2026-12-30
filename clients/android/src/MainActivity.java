@@ -59,7 +59,7 @@ public final class MainActivity extends Activity implements Network.Callback {
             updates=new AndroidUpdates(this,pool);
             network=new Network(new HostBook(new SecretStore(getApplicationContext())),updates,new DraftStore(getApplicationContext()));
         }
-        catch(Exception e){toast("设备安全存储或内置证书不可用，无法启动");finish();return;}
+        catch(Exception e){toast(UiText.choose("设备安全存储或内置证书不可用，无法启动", "Can’t start Heliu. Secure storage or a built-in certificate is unavailable."));finish();return;}
 
         WebView.setWebContentsDebuggingEnabled(false);
         FrameLayout root=new FrameLayout(this);
@@ -120,6 +120,7 @@ public final class MainActivity extends Activity implements Network.Callback {
                         final String data=msg.getData();
                         if(data!=null&&data.length()<2048)try{
                             JSONObject pkt=new JSONObject(data);
+                            UiText.select(pkt.optString("lang"));
                             if(network.canScan(pkt)){beginScan(pkt.getString("id"));return;}
                         }catch(Exception ignored){}
                         try{pool.execute(()->network.handle(data,new Network.Callback(){
@@ -130,7 +131,7 @@ public final class MainActivity extends Activity implements Network.Callback {
                                 runOnUiThread(()->{if(port==p)MainActivity.this.save(path,bytes);});
                             }
                         }));}
-                        catch(RejectedExecutionException e){toast("请求较多，请稍后再试");}
+                        catch(RejectedExecutionException e){toast(UiText.choose("请求较多，请稍后再试", "Too many requests. Try again shortly."));}
                     }
                 });
                 w.postWebMessage(new WebMessage("heliu-port-v1",new WebMessagePort[]{channel[1]}),Uri.parse(ORIGIN));
@@ -144,7 +145,7 @@ public final class MainActivity extends Activity implements Network.Callback {
                     .setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
                 chooser=cb;
                 try{startActivityForResult(intent,GET_FILES);}
-                catch(Exception e){chooser=null;cb.onReceiveValue(null);toast("找不到文件选择器");}
+                catch(Exception e){chooser=null;cb.onReceiveValue(null);toast(UiText.choose("找不到文件选择器", "Can’t open the file picker."));}
                 return true;
             }
         });
@@ -160,14 +161,14 @@ public final class MainActivity extends Activity implements Network.Callback {
                 JSONObject msg=new JSONObject();
                 msg.put("id",id);msg.put("status",status);msg.put("text",text);
                 port.postMessage(new WebMessage(msg.toString()));
-            }catch(Exception e){toast("无法传递响应，请重新打开应用");}
+            }catch(Exception e){toast(UiText.choose("无法传递响应，请重新打开应用", "Couldn’t deliver the response. Reopen Heliu."));}
         });
     }
 
     @Override public void save(String path,byte[] bytes){
         runOnUiThread(()->{
             if(closed)return;
-            if(export!=null){toast("请先结束上一次保存");return;}
+            if(export!=null){toast(UiText.choose("请先结束上一次保存", "Finish the previous save first."));return;}
             String kind=path.substring(path.indexOf("type=")+5).split("&")[0];
             String ext=kind.equals("report")?"md":kind.equals("json")?"json":kind.equals("patch")?"patch":"zip";
             String mime=ext.equals("zip")?"application/zip":ext.equals("json")?"application/json":"text/plain";
@@ -175,7 +176,7 @@ public final class MainActivity extends Activity implements Network.Callback {
                 .setType(mime).putExtra(Intent.EXTRA_TITLE,"heliu-"+path.substring(6,14)+"-"+kind+"."+ext);
             export=bytes;
             try{startActivityForResult(intent,SAVE);}
-            catch(Exception e){export=null;toast("找不到文件保存器");}
+            catch(Exception e){export=null;toast(UiText.choose("找不到文件保存器", "Can’t open the file saver."));}
         });
     }
 
@@ -208,8 +209,8 @@ public final class MainActivity extends Activity implements Network.Callback {
                 try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
                     if(out==null)throw new IllegalStateException();
                     out.write(bytes);out.flush();
-                    toast("已保存文件");
-                }catch(Exception e){toast("保存失败，请重新选择位置");}
+                    toast(UiText.choose("已保存文件", "File saved"));
+                }catch(Exception e){toast(UiText.choose("保存失败，请重新选择位置", "Save failed. Choose a different location."));}
             });
         }
     }
@@ -240,7 +241,7 @@ public final class MainActivity extends Activity implements Network.Callback {
         scanId=null;
         scanner=null;
         if(id==null||closed)return;
-        if(code==null)complete(id,400,"{\"error\":\"没有读取到配对码，可使用图片识别或粘贴。\"}");
+        if(code==null)complete(id,400,UiText.choose("{\"error\":\"没有读取到配对码，可使用图片识别或粘贴。\"}", "{\"error\":\"No code detected. Use an image or paste the pairing code.\"}"));
         else complete(id,200,"{\"code\":"+JSONObject.quote(code)+"}");
     }
     @Override protected void onPause(){

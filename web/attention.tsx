@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import {useState} from 'react'
 import {ArrowRight,CalendarClock,CheckCheck,Clock3,Filter,ListChecks,MessageCircleQuestion,PauseCircle,ScanEye,TriangleAlert} from 'lucide-react'
 import type {Summary} from '../shared/types.ts'
@@ -5,7 +6,7 @@ import {gateTitles,needsDecision,phases,states,summaryState} from '../shared/typ
 import {Empty,Modal,useTime,waitText} from './ui.tsx'
 
 type Mode='waiting'|'running'|'paused'|'all'
-const modes:Record<Mode,string>={waiting:'等我处理',running:'进行中',paused:'已暂停',all:'全部'}
+const modes:Record<Mode,string>={get waiting(){return tr('待你处理')},get running(){return tr('进行中')},get paused(){return tr('已暂停')},get all(){return tr('全部')}}
 export function Attention({rooms,open,close,readonly,skew,filter}:{
   rooms:Summary[];open:(s:Summary)=>void;close:()=>void;readonly:boolean;skew:number;filter:()=>void
 }){
@@ -21,18 +22,18 @@ export function Attention({rooms,open,close,readonly,skew,filter}:{
     const rank={waiting:0,running:1,paused:2,finished:3,cancelled:4}
     return rank[a.status]-rank[b.status]
   })
-  return <Modal title="协作总览" close={close} wide>
+  return <Modal title={tr('协作概览')} close={close} wide>
     <div className="padded overview-list">
-      <div className="overview-modes" role="group" aria-label="按状态查看协作室">
+      <div className="overview-modes" role="group" aria-label={tr('按状态查看协作空间')}>
         {options.map(k=><button key={k} type="button" aria-pressed={mode===k} onClick={()=>set(k)}>
           <span>{modes[k]}</span><strong>{rows(k).length}</strong>
         </button>)}
       </div>
       <div className="overview-caption flex between wrap">
-        <span>{mode==='waiting'?'等待最久的排在前面。打开协作室可核对完整上下文。':'进度和剩余时间基于最近一次更新，不含已归档的协作室。'}</span>
-        {mode==='waiting'&&sorted.length>0&&<button className="textbtn" onClick={filter}><Filter size={13}/>在侧栏筛选</button>}
+        <span>{mode==='waiting'?tr('等待最久的排在前面。打开协作空间可以查看完整记录。'):tr('进度和剩余时间以最近一次更新为准。这里会隐藏已归档的协作空间。')}</span>
+        {mode==='waiting'&&sorted.length>0&&<button className="textbtn" onClick={filter}><Filter size={13}/>{tr('在侧栏筛选')}</button>}
       </div>
-      {sorted.length===0&&<Empty><CheckCheck size={25}/>{mode==='waiting'?'需要处理的事项已清空':'此分类暂时没有协作室'}</Empty>}
+      {sorted.length===0&&<Empty><CheckCheck size={25}/>{mode==='waiting'?tr('待办事项都已处理。'):tr('这个分类下还没有协作空间。')}</Empty>}
       {sorted.map(s=>{
         const g=s.attention,p=s.progress
         const pending=s.status==='finished'&&!!s.proof?.pending
@@ -41,8 +42,8 @@ export function Attention({rooms,open,close,readonly,skew,filter}:{
         const queued=s.status==='finished'&&!!p?.queued
         return <button key={s.id} type="button" className={'overview-row '+(g||pending?'waiting':s.status)} onClick={()=>open(s)}>
           <span className="row-status">
-            <span className="row-type"><Icon size={15}/>{g?(s.status==='waiting'?'':states[s.status]+' · ')+gateTitles[g.type]:pending?summaryState(s):queued?'有后续任务待启动':states[s.status]+' · '+phases[s.phase]}</span>
-            {g&&<span><Clock3 size={13}/>已等待 {waitText((now-g.at)/1000)}</span>}
+            <span className="row-type"><Icon size={15}/>{g?(s.status==='waiting'?'':states[s.status]+' · ')+gateTitles[g.type]:pending?summaryState(s):queued?tr('有后续任务等待开始'):states[s.status]+' · '+phases[s.phase]}</span>
+            {g&&<span><Clock3 size={13}/>{tr('已等待 {0}',waitText((now-g.at)/1000))}</span>}
             {!g&&s.status==='running'&&p&&s.phase!=='done'&&<span>{p.left}</span>}
           </span>
           <strong>{s.title}</strong>
@@ -50,10 +51,10 @@ export function Attention({rooms,open,close,readonly,skew,filter}:{
             !!p?.active.length&&<span className="row-reason">{p.active.join('　')}</span>}
           {p&&<span className="row-track" aria-hidden="true"><i style={{width:p.percent+'%'}}/></span>}
           <span className="row-foot">
-            <span>{p&&<b>{pending?'实施 ':''}{p.percent}%</b>}{s.count>0&&<span>{s.done}/{s.count} 卡</span>}
-              {p&&<span className={warn?'amber':''}>{warn?'注意预算 · ':''}{p.turns}/{p.limit} 轮</span>}{!!p?.queued&&<span>队列 {p.queued}</span>}
+            <span>{p&&<b>{pending?tr('实施 '):''}{p.percent}%</b>}{s.count>0&&<span>{tr('{0}/{1} 项任务',s.done,s.count)}</span>}
+              {p&&<span className={warn?'amber':''}>{tr('{0}{1}/{2} 回合',warn?tr('接近上限 · '):'',p.turns,p.limit)}</span>}{!!p?.queued&&<span>{tr('排队中 {0}',p.queued)}</span>}
             </span>
-            <b>{readonly?<><ScanEye size={14}/>查看</>:g?<>去处理<ArrowRight size={14}/></>:<>打开<ArrowRight size={14}/></>}</b>
+            <b>{readonly?<><ScanEye size={14}/>{tr('查看')}</>:g?<>{tr('去处理')}<ArrowRight size={14}/></>:<>{tr('打开')}<ArrowRight size={14}/></>}</b>
           </span>
         </button>
       })}

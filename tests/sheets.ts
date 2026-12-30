@@ -112,6 +112,17 @@ try{
   await page.waitForTimeout(230)
   await drag(193,short.y+12,2,121)
   await dialog.waitFor({state:'detached'})
+  await page.setViewportSize({width:390,height:844})
+  await page.locator('.barhead .display-trigger').tap()
+  await dialog.locator('.display-settings').waitFor()
+  await dialog.locator('input[value="hills"]').tap()
+  await page.locator('html[data-art="hills"]').waitFor({state:'attached'})
+  await page.waitForTimeout(300)
+  const options=(await dialog.boundingBox())!
+  assert(options.height<=844*.75+1)
+  await drag(178,options.y+24,0,165)
+  await dialog.waitFor({state:'detached'})
+  assert.equal(await page.locator('html').getAttribute('data-art'),'hills')
   assert.deepEqual(errors,[])
   console.log('Bottom sheet · 75% portrait and landscape, scrolling, horizontal pan, cancelled gesture, short drag and both dismiss paths OK')
 }finally{await browser.close()}

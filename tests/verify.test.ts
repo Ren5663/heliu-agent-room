@@ -48,7 +48,7 @@ test('静态检查明确标记无程序验证，不能用无变更或删除测�
  const {s,r,edit,run}=fixture(t)
  assert.equal((await run()).passed,false)
  edit('guide.md','说明')
- assert.match((await run()).log,/未执行/)
+ assert.match((await run()).log,/未运行程序测试/)
  r.original['x.test.js']=s.put(r.id,'// initial')
  assert.equal((await run()).passed,false)
  delete r.original['x.test.js']
@@ -209,8 +209,8 @@ class Expected(unittest.TestCase):
 })
 
 test('验收摘要区分只检查文件、空测试组、执行报错和真实通过，兼容旧主机计数',async t=>{
- assert.equal(testEvidence({passed:true,tests:0,exit:null}),'未执行程序测试')
- assert.equal(testEvidence({passed:false,tests:0,exit:null}),'未执行程序测试')
+ assert.equal(testEvidence({passed:true,tests:0,exit:null}),'未运行程序测试')
+ assert.equal(testEvidence({passed:false,tests:0,exit:null}),'未运行程序测试')
  assert.equal(testEvidence({passed:false,tests:0,exit:0}),'没有用例通过')
  assert.equal(testEvidence({passed:false,tests:1,exit:0}),'部分测试组没有用例通过')
  assert.equal(testEvidence({passed:false,tests:0,exit:1}),'用例失败或运行出错')
@@ -221,7 +221,7 @@ test('验收摘要区分只检查文件、空测试组、执行报错和真实�
  const onlyFiles=await run()
  r.checks.push(onlyFiles,{...onlyFiles,name:'Python',exit:1,tests:5,passed:false})
  const output=report(s,r)
- assert.match(output,/静态检查 · 通过 · 未执行程序测试/)
+ assert.match(output,/静态检查 · 通过 · 未运行程序测试/)
  assert.match(output,/Python · 失败 · 用例失败或运行出错/)
  assert.doesNotMatch(output,/5 项测试通过|0 项测试通过/)
 })

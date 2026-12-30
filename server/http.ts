@@ -1,3 +1,6 @@
+import {inLanguage,requestLanguage} from './language.ts'
+import {locale} from '../shared/language.ts'
+import {tr} from './i18n.ts'
 import {Inspections,inspectionBytes} from './inspections.ts'
 import {Publications} from './publications.ts'
 import {claimAlert} from './focus.ts'
@@ -46,16 +49,16 @@ function json(res:ServerResponse,value:unknown,status=200) {
   res.end(data)
 }
 async function body(req:IncomingMessage,max=limits.body) {
-  insist(req.headers['content-type']?.split(';')[0]==='application/json','仅接受 JSON 请求',415)
+  insist(req.headers['content-type']?.split(';')[0]==='application/json',tr('仅接受 JSON 请求'),415)
   const data:Buffer[]=[]
   let size=0
   for await(const chunk of req) {
     size+=chunk.length
-    insist(size<=max,'请求体过大',413)
+    insist(size<=max,tr('请求体过大'),413)
     data.push(chunk)
   }
   let value:unknown
-  try{value=JSON.parse(Buffer.concat(data).toString('utf8'))}catch {throw new ClientError('请求体格式错误')}
+  try{value=JSON.parse(Buffer.concat(data).toString('utf8'))}catch {throw new ClientError(tr('请求体格式错误'))}
   return obj(value)
 }
 function headers(res:ServerResponse){
@@ -113,14 +116,17 @@ export async function startServer(cfg:ServiceConfig) {
   store.events.on('change',(id:string)=>{change++;if(!id)preferenceCount++})
   const listener=(req:IncomingMessage,res:ServerResponse,binding?:Sharing)=>{
     headers(res)
-    handle(req,res,binding).catch(e=>{
-      if(res.headersSent){res.end();return}
-      if(e instanceof DuplicateRequest)json(res,{error:e.message,matches:e.matches},409)
-      else if(e instanceof ClientError)json(res,{error:e.message},e.status)
-      else{
-        console.error('处理请求失败',redact(e instanceof Error?e.message:'未知错误').slice(0,160))
-        json(res,{error:'服务内部错误，请检查服务日志'},500)
-      }
+    inLanguage(requestLanguage(req.headers['accept-language']),()=>{
+      res.setHeader('Content-Language',locale())
+      return handle(req,res,binding).catch(e=>{
+        if(res.headersSent){res.end();return}
+        if(e instanceof DuplicateRequest)json(res,{error:e.message,matches:e.matches},409)
+        else if(e instanceof ClientError)json(res,{error:e.message},e.status)
+        else{
+          console.error(tr('处理请求失败'),redact(e instanceof Error?e.message:tr('未知错误')).slice(0,160))
+          json(res,{error:tr('服务内部错误，请检查服务日志')},500)
+        }
+      })
     })
   }
   async function handle(req:IncomingMessage,res:ServerResponse,binding?:Sharing) {
@@ -128,19 +134,19 @@ export async function startServer(cfg:ServiceConfig) {
     const remote=!!binding
     // A request that began on a retired listener must never become a local request.
     const current=()=>!closing&&(!binding||binding===sharing)
-    insist(current(),'连接已关闭',403)
+    insist(current(),tr('连接已关闭'),403)
     const source=remote?req.socket.remoteAddress!:'local'
-    if(binding) insist(req.socket.localAddress===binding.host&&host===binding.host+':'+binding.port&&tailRange(req.socket.remoteAddress??''),'仅允许已连接的 Tailscale 客户端',403)
-    else insist(/^(127\.0\.0\.1|localhost)(:\d{1,5})?$/.test(host),'仅支持回环地址',403)
-    if(req.headers.origin)insist(req.headers.origin==='http://'+host,'禁止跨站请求',403)
-    if(req.headers['sec-fetch-site']==='cross-site' && req.headers['sec-fetch-mode']!=='navigate')throw new ClientError('禁止跨站请求',403)
-    insist(req.url?.startsWith('/')&&!req.url.startsWith('//')&&!req.url.includes('\\'),'请求路径无效')
+    if(binding) insist(req.socket.localAddress===binding.host&&host===binding.host+':'+binding.port&&tailRange(req.socket.remoteAddress??''),tr('仅允许已连接的 Tailscale 客户端'),403)
+    else insist(/^(127\.0\.0\.1|localhost)(:\d{1,5})?$/.test(host),tr('仅支持回环地址'),403)
+    if(req.headers.origin)insist(req.headers.origin==='http://'+host,tr('禁止跨站请求'),403)
+    if(req.headers['sec-fetch-site']==='cross-site' && req.headers['sec-fetch-mode']!=='navigate')throw new ClientError(tr('禁止跨站请求'),403)
+    insist(req.url?.startsWith('/')&&!req.url.startsWith('//')&&!req.url.includes('\\'),tr('请求路径无效'))
     const url=new URL(req.url!,'http://'+host)
     const path=url.pathname
     const method=req.method
     if(remote){
-      insist(!req.headers.origin&&req.headers['x-heliu-client']==='1'&&path.startsWith('/api/'),'仅允许固定证书的应用接口',403)
-      if(method==='POST'&&path==='/api/session')insist(Number(req.headers['content-length'])<=2048,'配对请求过大',413)
+      insist(!req.headers.origin&&req.headers['x-heliu-client']==='1'&&path.startsWith('/api/'),tr('仅允许固定证书的应用接口'),403)
+      if(method==='POST'&&path==='/api/session')insist(Number(req.headers['content-length'])<=2048,tr('配对请求过大'),413)
     }
     if(method==='GET'&&path==='/health')return json(res,{ok:true,version})
     if(!cfg.desktop&&method==='GET'&&(path==='/'||assets.has(path.slice(1)))) {
@@ -149,19 +155,19 @@ export async function startServer(cfg:ServiceConfig) {
       res.end(assets.get(name))
       return
     }
-    insist(path.startsWith('/api/'),'路径不存在',404)
-    if(cfg.desktop&&!remote)insist(!req.headers.origin&&req.headers['x-heliu-client']==='1'&&!['/api/link','/api/stop','/api/devices','/api/session'].includes(path),'仅允许本机应用访问',403)
+    insist(path.startsWith('/api/'),tr('路径不存在'),404)
+    if(cfg.desktop&&!remote)insist(!req.headers.origin&&req.headers['x-heliu-client']==='1'&&!['/api/link','/api/stop','/api/devices','/api/session'].includes(path),tr('仅允许本机应用访问'),403)
     if(path==='/api/session'&&method==='POST'){
       const data=await body(req,2048)
-      insist(current(),'配对已关闭',403)
+      insist(current(),tr('配对已关闭'),403)
       return json(res,devices.pair(data.ticket,data.name,remote&&data.persist===true,source))
     }
     if(path==='/api/inspect'){
       const key=req.headers['x-heliu-inspection']
-      insist(remote&&inspectors&&method==='POST'&&typeof key==='string'&&/^[\w-]{27}$/.test(key),'未开启跨主机检查',403)
-      insist(Number(req.headers['content-length'])<=inspectionBytes,'仅可传输小型文本材料',413)
+      insist(remote&&inspectors&&method==='POST'&&typeof key==='string'&&/^[\w-]{27}$/.test(key),tr('未开启跨主机检查'),403)
+      insist(Number(req.headers['content-length'])<=inspectionBytes,tr('仅可传输小型文本材料'),413)
       const data=await body(req,inspectionBytes)
-      insist(current(),'共享已关闭',403)
+      insist(current(),tr('共享已关闭'),403)
       return json(res,inspectors.receive(key,source,data))
     }
     const auth=req.headers.authorization
@@ -169,19 +175,19 @@ export async function startServer(cfg:ServiceConfig) {
     const owner=!remote&&token===master
     const device=owner?null:devices.get(token,source)
     const scope=device?.scope
-    insist(owner||device,remote?'授权已失效，请从主机获取新的配对码':'请通过服务器生成的登录链接打开',401)
+    insist(owner||device,remote?tr('授权已失效，请从主机获取新的配对码'):tr('请通过服务器生成的登录链接打开'),401)
     if(path==='/api/link'&&method==='POST') {
-      insist(owner,'请在服务端生成登录链接',403)
+      insist(owner,tr('请在服务端生成登录链接'),403)
       const data=await body(req)
-      insist(data.remote!==true||sharing,'当前未开启 Tailscale 访问',409)
-      insist(data.setup!==true||assisted,'此主机不支持临时安装授权')
+      insist(data.remote!==true||sharing,tr('当前未开启 Tailscale 访问'),409)
+      insist(data.setup!==true||assisted,tr('此主机不支持临时安装授权'))
       const ticket=devices.issue(data.viewer===true,data.remote===true,data.ip?str(data.ip,'IP',16):undefined,data.setup===true,data.scope)
       const expires=devices.tickets.get(ticket)!.expires
       const code=data.remote===true&&sharing?pairCode(sharing.host,sharing.port,sharing.tls.fingerprint,ticket,expires):undefined
       return json(res,{ticket,code,expires,setup:data.setup===true,restricted:!!data.scope})
     }
     if(path==='/api/stop'&&method==='POST') {
-      insist(owner,'请在服务端停止服务',403)
+      insist(owner,tr('请在服务端停止服务'),403)
       json(res,{ok:true})
       setImmediate(()=>void close())
       return
@@ -191,14 +197,14 @@ export async function startServer(cfg:ServiceConfig) {
       return json(res,{ok:true})
     }
     if(path==='/api/devices'){
-      insist(owner,'仅服务器管理命令可查看或撤销设备',403)
+      insist(owner,tr('仅服务器管理命令可查看或撤销设备'),403)
       if(method==='GET')return json(res,devices.list().map(v=>({...v,setupUntil:devices.setupUntil(String(v.id))||undefined})))
-      if(method==='POST')return json(res,{revoked:devices.drop(str((await body(req)).id,'设备 ID',60))})
+      if(method==='POST')return json(res,{revoked:devices.drop(str((await body(req)).id,tr('设备 ID'),60))})
     }
-    if(method!=='GET')insist(!device?.viewer||method==='POST'&&path==='/api/studio'||!!scope&&/^\/api\/rooms\/[a-f0-9-]{36}\/actions$/.test(path),'此设备仅可查看',403)
+    if(method!=='GET')insist(!device?.viewer||method==='POST'&&path==='/api/studio'||!!scope&&/^\/api\/rooms\/[a-f0-9-]{36}\/actions$/.test(path),tr('此设备仅可查看'),403)
     const draftScope=hash(hostId+'/'+(device?.id??'host'))
     const receipt=(k:unknown)=>{
-      insist(typeof k==='string'&&/^[a-f0-9]{32}$/.test(k),'无效的发送编号')
+      insist(typeof k==='string'&&/^[a-f0-9]{32}$/.test(k),tr('无效的发送编号'))
       return 'draft_'+hash(draftScope+'/'+k)
     }
     const currentInfo=()=>({...info,studio:2,scope,hostOwner:owner,draftScope,assistant:!device?.viewer&&info?.assistant!==false,now:Date.now(),tailscale:!!sharing,viewer:!!device?.viewer,
@@ -213,12 +219,12 @@ export async function startServer(cfg:ServiceConfig) {
         const stamp=device?.viewer?()=>boot+'.'+hash(store.list().filter(r=>accessible(scope,r)).map(r=>r.id+'.'+r.rev).join(',')).slice(0,24):()=>boot+'.'+change
         const preferences=device?.viewer?0:preferenceCount
         if(cursor!==stamp())return json(res,{cursor:stamp(),changed:true,preferences})
-        insist(clients.size<40,'连接过多，请稍后重试',429)
+        insist(clients.size<40,tr('连接过多，请稍后重试'),429)
         clients.add(res)
         const done=()=>{
           clearTimeout(timer)
           if(res.writableEnded||res.destroyed)return
-          if(!owner&&!devices.get(token,source))return json(res,{error:'此设备已撤销'},401)
+          if(!owner&&!devices.get(token,source))return json(res,{error:tr('此设备已撤销')},401)
           json(res,{cursor:stamp(),changed:cursor!==stamp(),preferences})
         }
         const revoked=(id:string)=>{if(id===device?.id)done()}
@@ -232,18 +238,18 @@ export async function startServer(cfg:ServiceConfig) {
       if(path==='/api/info')return json(res,currentInfo())
       if(path==='/api/rooms')return json(res,store.list().filter(r=>accessible(scope,r)))
       if(path==='/api/studio'){
-        insist(!device?.viewer,'需要完整控制权限',403)
+        insist(!device?.viewer,tr('需要完整控制权限'),403)
         return json(res,dashboard(store))
       }
       if(path==='/api/assistant'){
-        insist(!device?.viewer,'只读设备无法访问个人助理',403)
+        insist(!device?.viewer,tr('只读设备无法访问你的助理'),403)
         const key=url.searchParams.has('before')?'before':'after'
         const cursor=url.searchParams.get(key)??'0'
-        insist(/^[0-9]{1,15}$/.test(cursor)&&[...url.searchParams.keys()].every(k=>k===key),'对话游标无效')
+        insist(/^[0-9]{1,15}$/.test(cursor)&&[...url.searchParams.keys()].every(k=>k===key),tr('对话游标无效'))
         return json(res,feed(store,Number(cursor)*(key==='before'?-1:1)))
       }
       if(path==='/api/events'){
-        insist(clients.size<40,'打开的页面太多',429)
+        insist(clients.size<40,tr('打开的页面太多'),429)
         res.writeHead(200,{'Content-Type':'text/event-stream','Connection':'keep-alive','X-Accel-Buffering':'no'})
         res.write('event: ready\ndata: {}\n\n')
         clients.add(res)
@@ -265,14 +271,14 @@ export async function startServer(cfg:ServiceConfig) {
         return
       }
       const found=path.match(/^\/api\/rooms\/([a-f0-9-]{36})(?:\/(file|download))?$/)
-      insist(found,'未找到接口',404)
-      insist(canAccess(store,scope,found[1]),'未找到协作室',404)
-      if(found[2])insist(canAccess(store,scope,found[1],'download'),'此设备无下载权限',403)
+      insist(found,tr('未找到接口'),404)
+      insist(canAccess(store,scope,found[1]),tr('未找到协作空间'),404)
+      if(found[2])insist(canAccess(store,scope,found[1],'download'),tr('此设备无下载权限'),403)
       const cycle=url.searchParams.get('cycle')
       const r=cycle?store.past(found[1],Number(cycle)):store.get(found[1])
-      if(found[2]==='file')return json(res,{content:store.read(r.id,str(url.searchParams.get('v'),'版本号',64,64))})
+      if(found[2]==='file')return json(res,{content:store.read(r.id,str(url.searchParams.get('v'),tr('版本号'),64,64))})
       if(found[2]==='download'){
-        const kind=str(url.searchParams.get('type'),'导出类型',16)
+        const kind=str(url.searchParams.get('type'),tr('导出类型'),16)
         const file=download(store,visibleRoom(publicRoom(r),scope),kind)
         res.writeHead(200,{'Content-Type':file.mime,'Content-Disposition':`attachment; filename="heliu-${r.id.slice(0,8)}-${kind}.${file.ext}"`})
         res.end(file.data)
@@ -281,50 +287,50 @@ export async function startServer(cfg:ServiceConfig) {
       if(!cycle&&(url.searchParams.has('after')||url.searchParams.has('before'))){
         const key=url.searchParams.has('before')?'before':'after'
         const value=url.searchParams.get(key)
-        insist(value&&/^[0-9]{1,15}$/.test(value),'消息游标无效')
+        insist(value&&/^[0-9]{1,15}$/.test(value),tr('消息游标无效'))
         return json(res,{room:visibleRoom(publicRoom(r),scope),...store.page(r.id,key,Number(value))})
       }
       return json(res,{room:visibleRoom(publicRoom(r),scope),messages:store.history(r.id).filter(m=>m.cycle<=r.cycle)})
     }
-    insist(method==='POST','方法不可用',405)
+    insist(method==='POST',tr('方法不可用'),405)
     if(path==='/api/cli-setup'){
-      insist(assisted&&device&&!device.viewer&&!cfg.desktop,'只能由获临时安装授权的设备执行。',403)
+      insist(assisted&&device&&!device.viewer&&!cfg.desktop,tr('只能由获临时安装授权的设备执行。'),403)
       const data=await body(req,512)
-      insist(current()&&devices.get(token,source)?.id===device.id,'设备授权已失效',401)
+      insist(current()&&devices.get(token,source)?.id===device.id,tr('设备授权已失效'),401)
       return json(res,assisted.run(String(device.id),String(req.headers['idempotency-key']??''),data))
     }
     if(path==='/api/probe') {
       const latest=await inspect()
-      insist(current()&&(owner||devices.get(token,source)),'设备授权已失效',401)
+      insist(current()&&(owner||devices.get(token,source)),tr('设备授权已失效'),401)
       engine.config.sandbox=latest.sandbox
       refreshLogins(store,latest.cli)
       store.events.emit('change','')
       return json(res,currentInfo())
     }
     const data=await body(req,path==='/api/teams'?32768:device?.viewer&&path==='/api/studio'?4096:limits.body)
-    insist(current()&&(owner||devices.get(token,source)),'设备授权已失效',401)
+    insist(current()&&(owner||devices.get(token,source)),tr('设备授权已失效'),401)
     const key=String(req.headers['idempotency-key']??'')
     if(path==='/api/studio'){
       if(device?.viewer){
         const access=(id:string,files:boolean)=>canAccess(store,scope,id,files?'download':'view')
         if(data.op==='search'){
           const page=find(store,data,access)
-          insist(devices.get(token,source),'设备授权已失效',401)
+          insist(devices.get(token,source),tr('设备授权已失效'),401)
           return json(res,page)
         }
         if(data.op==='context'){
-          insist(data.assistant!==true&&typeof data.room==='string'&&access(data.room,false),'未找到记录',404)
+          insist(data.assistant!==true&&typeof data.room==='string'&&access(data.room,false),tr('未找到记录'),404)
           return json(res,around(store,data))
         }
-        throw new ClientError('此操作需要完整控制权限',403)
+        throw new ClientError(tr('此操作需要完整控制权限'),403)
       }
       if(data.op==='accountReviewed'){
         await inspect()
-        insist(current()&&(owner||devices.get(token,source)),'设备授权已失效',401)
+        insist(current()&&(owner||devices.get(token,source)),tr('设备授权已失效'),401)
       }
       if(data.op==='claim')return json(res,store.atomic(()=>claimAlert(store)))
       if(data.op==='received'){
-        insist(Array.isArray(data.keys)&&data.keys.length<=80,'最多核对 80 条发送记录')
+        insist(Array.isArray(data.keys)&&data.keys.length<=80,tr('最多核对 80 条发送记录'))
         const query=store.db.prepare('SELECT 1 FROM requests WHERE key=?')
         return json(res,{keys:data.keys.filter(k=>query.get(receipt(k)))})
       }
@@ -336,7 +342,7 @@ export async function startServer(cfg:ServiceConfig) {
         const permitted=()=>current()&&(owner||!!device&&!device.viewer&&!!devices.get(token,source))
         const target=sharing?{host:sharing.host,port:sharing.port,pin:sharing.tls.fingerprint}:undefined
         const result=await inspectors!.handle(data,target,permitted)
-        insist(permitted(),'设备授权已失效',401)
+        insist(permitted(),tr('设备授权已失效'),401)
         return json(res,result)
       }
       const result=study(store,data)
@@ -344,11 +350,11 @@ export async function startServer(cfg:ServiceConfig) {
     }
     let preferencesChanged=false
     const tracked=data.track===true&&(path==='/api/assistant'||path.endsWith('/actions')||path==='/api/studio')
-    insist(tracked||!key.startsWith('draft_'),'该编号保留给草稿回执')
+    insist(tracked||!key.startsWith('draft_'),tr('该编号保留给草稿回执'))
     const result=store.once(tracked?receipt(key):key,hash((scope?device!.id+'/':'')+path+'\n'+JSON.stringify(data)),()=>{
       if(scope){
         const m=path.match(/^\/api\/rooms\/([a-f0-9-]{36})\/actions$/)
-        insist(m,'此操作需要完整控制权限',403)
+        insist(m,tr('此操作需要完整控制权限'),403)
         const target=scopedAction(store,engine,scope,m[1],data)
         return {id:target.id,rev:target.rev}
       }
@@ -366,19 +372,19 @@ export async function startServer(cfg:ServiceConfig) {
       if(path==='/api/rooms') {
         target=engine.create(data.team===undefined?{...data,team:availableTeam(info!.cli)}:data)
         if(target.engine==='live'&&!cfg.invoke) {
-          if(['node','python'].includes(target.options.check))insist(info!.sandbox,'当前主机无法隔离执行测试',409)
-          if(cfg.desktop&&target.options.check!=='static')insist(false,'桌面主机只接受静态验收，请在运行设置选择静态检查。',409)
+          if(['node','python'].includes(target.options.check))insist(info!.sandbox,tr('当前主机无法隔离执行测试'),409)
+          if(cfg.desktop&&target.options.check!=='static')insist(false,tr('桌面主机只支持静态验收，请在运行设置中选择静态检查。'),409)
         }
       } else {
         const found=path.match(/^\/api\/rooms\/([a-f0-9-]{36})\/actions$/)
-        insist(found,'未找到接口',404)
+        insist(found,tr('未找到接口'),404)
         target=engine.control(found[1],data)
       }
       if(target.engine==='live'&&(path==='/api/rooms'||data.op==='engine'||data.op==='add')){
         const changed=path==='/api/rooms'?target.team:data.op==='add'?target.team.slice(-1):target.team.filter(m=>m.id===data.actor)
         for(const agent of changed){
           const capability=info!.cli[agent.provider]
-          if(!cfg.invoke)insist(capability.signedIn,agent.name+' 未登录或未安装，请先登录再刷新检测。',409)
+          if(!cfg.invoke)insist(capability.signedIn,tr('请先安装并登录 {0}，再刷新检测结果。',agent.name),409)
           const problem=selectionError(agent,capability)
           insist(!problem,agent.name+' · '+problem,409)
         }
@@ -394,8 +400,8 @@ export async function startServer(cfg:ServiceConfig) {
   let acquiring=false
   let desktopTicket=''
   async function attach(host:string,port:number,tls:Identity){
-    insist(!closing&&!sharing&&!acquiring,'请关闭现有共享后再更改地址')
-    insist(tailRange(host)&&Number.isInteger(port)&&port>=1024&&port<=65535,'只允许在 Tailscale IPv4 高端口上共享')
+    insist(!closing&&!sharing&&!acquiring,tr('请关闭现有共享后再更改地址'))
+    insist(tailRange(host)&&Number.isInteger(port)&&port>=1024&&port<=65535,tr('只允许在 Tailscale IPv4 高端口上共享'))
     acquiring=true
     try{
       const peer=createTLS({key:tls.key,cert:tls.cert,minVersion:'TLSv1.2',handshakeTimeout:8000,requestTimeout:30000,headersTimeout:12000})
@@ -409,7 +415,7 @@ export async function startServer(cfg:ServiceConfig) {
       peer.maxConnections=64
       peer.listen({host,port,exclusive:true})
       await once(peer,'listening')
-      if(closing){peer.close();throw new Error('服务正在关闭')}
+      if(closing){peer.close();throw new Error(tr('服务正在关闭'))}
       sharing=state
       peer.on('error',()=>{if(sharing===state)void detach()})
       store.events.emit('change','')
@@ -434,7 +440,7 @@ export async function startServer(cfg:ServiceConfig) {
   }
   function offer(viewer:boolean,ip?:string,scope?:unknown){
     if(scope)viewer=true
-    insist(sharing&&!closing,'请先打开 Tailscale 共享')
+    insist(sharing&&!closing,tr('请先打开 Tailscale 共享'))
     cancelPair()
     desktopTicket=devices.issue(viewer,true,ip,false,scope)
     const expires=devices.tickets.get(desktopTicket)!.expires
@@ -456,7 +462,7 @@ export async function startServer(cfg:ServiceConfig) {
     server.listen({host:'127.0.0.1',port:cfg.desktop?0:cfg.port,exclusive:true})
     await once(server,'listening')
     const addr=server.address()
-    if(!addr||typeof addr==='string')throw new Error('无法启动本地服务')
+    if(!addr||typeof addr==='string')throw new Error(tr('无法启动本地服务'))
     base='http://127.0.0.1:'+addr.port
     const tls=tail?identity(dir,tail):undefined
     if(tail&&tls)await attach(tail,addr.port,tls)
@@ -478,7 +484,7 @@ export async function startServer(cfg:ServiceConfig) {
   const stopWatching=watchPrograms(engine)
   const heartbeat=()=>{
     if(closing)return
-    try{tick(engine);inspectors!.tick();publications.tick()}catch(e){console.error('定时任务检查失败',redact(String(e)).slice(0,140))}
+    try{tick(engine);inspectors!.tick();publications.tick()}catch(e){console.error(tr('定时任务检查失败'),redact(String(e)).slice(0,140))}
   }
   const periodic=setInterval(heartbeat,20000)
   periodic.unref()

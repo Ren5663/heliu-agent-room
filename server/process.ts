@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs'
 import { join, delimiter, dirname } from 'node:path'
@@ -56,7 +57,7 @@ export async function execute(p:Proc):Promise<{out:string;err:string;code:number
   let file=p.file
   if(file==='codex'||file==='agy'||file==='claude'){
     const path=locate(file,(env.PATH??'').split(delimiter).filter(Boolean))
-    if(!path)throw new RunError('未找到所需命令 '+file,false)
+    if(!path)throw new RunError(tr('未找到所需命令 {0}',file),false)
     Object.assign(env,managedEnvironment(file,path))
     if(file==='claude')Object.assign(env,{DISABLE_AUTOUPDATER:'1',CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1'})
     file=path
@@ -88,14 +89,14 @@ export async function execute(p:Proc):Promise<{out:string;err:string;code:number
     kill('SIGTERM')
     force=setTimeout(()=>kill('SIGKILL'),1200)
   }
-  const timeout=setTimeout(()=>stop(new RunError('本轮超过 '+Math.ceil(p.timeout/1000)+' 秒，进程已请求停止')),p.timeout)
-  const abort=()=>stop(new RunError('收到停止指令',false))
+  const timeout=setTimeout(()=>stop(new RunError(tr('本回合超过 {0} 秒，已请求停止进程',Math.ceil(p.timeout/1000)))),p.timeout)
+  const abort=()=>stop(new RunError(tr('收到停止指令'),false))
   p.signal.addEventListener('abort',abort,{once:true})
   const stdout:Buffer[]=[],stderr:Buffer[]=[]
   let bytes=0
   const collect=(a:Buffer[])=>(data:Buffer)=>{
     bytes+=data.length
-    if(bytes>(p.maxOutput??6*1024*1024)) {stop(new RunError('本轮输出超出上限，请拆分任务'));return}
+    if(bytes>(p.maxOutput??6*1024*1024)) {stop(new RunError(tr('本回合输出超出上限，请拆分任务')));return}
     a.push(data)
   }
   child.stdout.on('data',collect(stdout))
@@ -103,12 +104,12 @@ export async function execute(p:Proc):Promise<{out:string;err:string;code:number
   child.stdin.on('error',()=>{}) // CLI can refuse a request before reading stdin.
   const closed=new Promise<number|null>((resolve)=>{
     child.once('error',error=>{
-      failed=new RunError((error as NodeJS.ErrnoException).code==='ENOENT'?'未找到所需命令 '+p.file:'无法启动 '+p.file,false)
+      failed=new RunError((error as NodeJS.ErrnoException).code==='ENOENT'?tr('未找到所需命令 {0}',p.file):tr('无法启动 {0}',p.file),false)
     })
     child.once('close',code=>resolve(code))
   })
   if(child.pid && p.onPid){
-    try {p.onPid(child.pid)} catch {stop(new RunError('无法保存回合进程标识',false))}
+    try {p.onPid(child.pid)} catch {stop(new RunError(tr('无法保存回合进程标识'),false))}
   }
   child.stdin.end(p.input??'')
   try {
@@ -116,7 +117,7 @@ export async function execute(p:Proc):Promise<{out:string;err:string;code:number
     if(process.platform!=='win32' && child.pid && alive(child.pid)){
       kill('SIGKILL')
       for(let i=0;i<10 && alive(child.pid);i++)await delay(40)
-      if(alive(child.pid)) throw new RunError('工作进程组退出状态不明确，请检查后再继续',false)
+      if(alive(child.pid)) throw new RunError(tr('工作进程组退出状态不明确，请检查后再继续'),false)
     }
     if(failed) throw failed
     return {out:Buffer.concat(stdout).toString('utf8'),err:Buffer.concat(stderr).toString('utf8'),code}

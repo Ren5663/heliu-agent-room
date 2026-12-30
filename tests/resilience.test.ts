@@ -32,7 +32,7 @@ async function eventually(check:()=>boolean){
     await delay(20)
   }
 }
-test('两台设备同时派工，12 次重传只有一个房间和一份交付。相同目标与过期批准被拦下',{timeout:35000},async t=>{
+test('两台设备同时派工，12 次重传只有一个协作空间和一份交付。相同目标与过期批准被拦下',{timeout:35000},async t=>{
   const temp=webFixture(),calls:Run[]=[]
   let planned=0
   let go!:()=>void
@@ -81,7 +81,7 @@ test('两台设备同时派工，12 次重传只有一个房间和一份交付�
   assert.equal(planned,1)
 })
 
-test('八间独立协作室并发运行，禁止串用会话，重启保留全部历史和文件且不重复派单',{timeout:45000},async t=>{
+test('八个独立协作空间并发运行，禁止串用会话，重启保留全部历史和文件且不重复派单',{timeout:45000},async t=>{
   const temp=webFixture(),calls:Run[]=[],threads=new Map<string,string>()
   const active=new Set<string>()
   let high=0

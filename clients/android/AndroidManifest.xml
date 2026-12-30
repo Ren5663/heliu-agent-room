@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dev.heliu.room" android:versionCode="20100" android:versionName="2.1.0">
+    package="dev.heliu.room" android:versionCode="20200" android:versionName="2.2.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CAMERA"/>
@@ -9,7 +9,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <application android:allowBackup="false" android:fullBackupContent="false"
         android:usesCleartextTraffic="false" android:debuggable="false"
-        android:label="合流" android:icon="@drawable/heliu" android:roundIcon="@drawable/heliu"
+        android:label="@string/app_name" android:icon="@drawable/heliu" android:roundIcon="@drawable/heliu"
         android:theme="@style/RoomTheme" android:resizeableActivity="true">
         <provider android:name=".UpdateProvider" android:authorities="dev.heliu.room.updates"
             android:exported="false" android:grantUriPermissions="true"/>

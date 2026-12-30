@@ -28,6 +28,7 @@ const invite=pairCode('100.100.10.15',43210,fingerprint,ticket,Date.now()+590000
 const site='https://ios-test.invalid'
 const device=randomUUID()
 const events:string[]=[]
+let display:Record<string,string>={}
 const errors:string[]=[]
 let auth='',scope=randomUUID(),download:string[]=[]
 let stage='launch'
@@ -50,7 +51,8 @@ try{
     return route.fulfill({...resource,headers:{'Content-Security-Policy':csp,'Cache-Control':'no-store'}})
   })
   await p.exposeFunction('simulate',async(raw:string)=>{
-    const {id,path,body,key,scope:client}=JSON.parse(raw)
+    const {id,path,body,key,scope:client,lang}=JSON.parse(raw)
+    assert(lang==='zh'||lang==='en')
     const ok=(data:unknown)=>({id,status:200,text:JSON.stringify(data)})
     events.push(path)
     if(path==='local/hosts')return ok({platform:'iOS',active:auth?device:'',scope,vault:true,
@@ -68,7 +70,7 @@ try{
     }
     assert(auth)
     const response=await fetch(host.base+'/api/'+path,{method:body?'POST':'GET',body:body||undefined,
-      headers:{Authorization:'Bearer '+auth,'Content-Type':'application/json','Idempotency-Key':key,'X-Heliu-Client':'1'},
+      headers:{'Accept-Language':lang,Authorization:'Bearer '+auth,'Content-Type':'application/json','Idempotency-Key':key,'X-Heliu-Client':'1'},
       signal:AbortSignal.timeout(35000)})
     if(path.includes('/download?')&&response.ok){
       download=Object.keys(unzipSync(new Uint8Array(await response.arrayBuffer())))
@@ -78,12 +80,32 @@ try{
     if(text.includes(auth)||text.includes(ticket))throw Error('Unexpected credentials in a response')
     return {id,status:response.status,text}
   })
+  await p.exposeFunction('preferences',(next:unknown)=>{
+    if(next==='read')return display
+    assert.deepEqual(Object.keys(next as object).sort(),['art','language','theme'])
+    display=next as Record<string,string>
+    return true
+  })
   await p.addInitScript(()=>{
     const host=window as any
-    host.webkit={messageHandlers:{heliu:{postMessage:host.simulate}}}
+    host.webkit={messageHandlers:{heliu:{postMessage:host.simulate},heliuDisplay:{postMessage:host.preferences}}}
   })
   stage='pair'
   await p.goto(site+'/index.html')
+  await p.locator('.identity-row .display-trigger').click()
+  await p.locator('.display-settings select').selectOption('en')
+  await p.locator('input[name="art"][value="flora"]').check()
+  await p.locator('.display-settings [role=switch]').check()
+  await p.locator('dialog header button').click()
+  await p.evaluate(()=>localStorage.clear())
+  await p.reload()
+  await p.locator('html[data-art="flora"][data-theme="dark"][lang="en-US"]').waitFor({state:'attached'})
+  assert.deepEqual(display,{language:'en',theme:'dark',art:'flora'})
+  await p.locator('.identity-row .display-trigger').click()
+  await p.locator('.display-settings select').selectOption('zh')
+  await p.locator('input[name="art"][value="pixel"]').check()
+  await p.locator('.display-settings [role=switch]').uncheck()
+  await p.locator('dialog header button').click()
   await button('扫一扫').click()
   await p.locator('.peer strong').waitFor()
   await button('配对并连接').click()
@@ -91,7 +113,7 @@ try{
   assert.equal(events.filter(v=>v==='session').length,1)
   assert.equal(await p.getByText('在这台电脑上运行').count(),0)
   stage='begin demo'
-  await button('打开协作室列表').click()
+  await button('打开协作空间列表').click()
   await button('体验离线演示').click()
   await p.locator('.mobile-nav').waitFor()
   await p.getByText('已交付',{exact:true}).first().waitFor({timeout:30000})
@@ -102,7 +124,7 @@ try{
   await p.locator('.chat .msg').last().waitFor()
   assert(await p.locator('.chat .msg').count()>=15)
   await checkScreen('chat')
-  await button('搜索群消息').click()
+  await button('搜索群聊消息').click()
   await p.getByLabel('搜索内容').fill('温度')
   await p.locator('.chat .msg').filter({hasText:'温度'}).first().waitFor()
   stage='files'

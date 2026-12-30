@@ -21,6 +21,18 @@ func digest(_ data: Data) -> Data {
 }
 @main struct Check {
     @MainActor static func main() async throws {
+        for art in ["pixel","hills","bau","space","flora","deco"] {
+            let pref = ["language":"en","art":art,"theme":"dark"]
+            precondition(DisplaySettings.checked(pref) == pref)
+            precondition(DisplaySettings.checked(pref.merging(["input":"user message"]) {_,b in b}) == nil)
+        }
+        precondition(DisplaySettings.checked(["language":"zh","art":"unknown","theme":"light"]) == nil)
+        precondition(DisplaySettings.checked(["language":"en\nHost: test","art":"pixel","theme":"dark"]) == nil)
+        AppCopy.select("en")
+        precondition(AppCopy.header == "en-US" && AppCopy.text("中文", "English") == "English")
+        AppCopy.select("zh")
+        precondition(AppCopy.header == "zh-CN" && AppCopy.text("中文", "English") == "中文")
+
         let data = try Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1]))
         let v = try JSONDecoder().decode([String:String].self,from:data)
         let folder = URL(fileURLWithPath:CommandLine.arguments[1]).deletingLastPathComponent()
@@ -44,6 +56,7 @@ func digest(_ data: Data) -> Data {
             #endif
         }
         precondition(found["file"] as? String == "Heliu-iOS-Xcode.zip")
+        precondition(found["notesEn"] as? [String] == ["Sample release"])
         precondition((try? UpdatePolicy.offer(release,tag:nil,verify:{_,_ in false})) == nil)
         precondition((try? UpdatePolicy.offer(release,tag:"1.0.0",verify:{_,_ in true})) == nil)
         let tag = Profile.RELEASES+"/download/v1.3.0/"+Profile.MANIFEST
@@ -88,7 +101,7 @@ func digest(_ data: Data) -> Data {
         func packet(_ path:String,_ body:[String:Any]?=nil) throws -> Packet {
             serial += 1
             let text = try jsonText(["id":String(serial),"key":String(repeating:"a",count:32),"path":path,
-                                     "body":try body.map(jsonText) ?? "", "scope":scope])
+                                     "body":try body.map(jsonText) ?? "", "scope":scope, "lang":"zh"])
             return try Packet.decode(text)
         }
         for p in ["stop","link","devices","local/share","local/cli","local/stop","https://invalid","info\n","rooms/../../link",

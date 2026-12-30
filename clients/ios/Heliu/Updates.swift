@@ -16,7 +16,7 @@ final class Updates {
         return folder.appendingPathComponent("update-preferences.json")
     }
     func run(_ request: [String:Any], _ done: @escaping RoomBridge.Done) throws {
-        let invalid = RoomError.invalid("更新请求无效。")
+        let invalid = RoomError.invalid(AppCopy.text("更新请求无效。", "Invalid update request."))
         guard request.keys.allSatisfy({ ["action","version","prefs"].contains($0) }),
               let action = request["action"] as? String else { throw invalid }
         switch action {
@@ -39,14 +39,14 @@ final class Updates {
             }
             guard let url = URL(string:Profile.RELEASES+suffix) else { throw invalid }
             UIApplication.shared.open(url,options:[:]) { ok in
-                done(ok ? 200 : 503,ok ? "{}" : "{\"error\":\"请用浏览器访问合流的 GitHub 发布页。\"}")
+                done(ok ? 200 : 503,ok ? "{}" : AppCopy.text("{\"error\":\"请用浏览器访问合流的 GitHub 发布页。\"}", "{\"error\":\"Open Heliu Releases on GitHub in your browser.\"}"))
             }
         case "check":
-            guard !busy else { throw RoomError.invalid("正在检查更新。") }
+            guard !busy else { throw RoomError.invalid(AppCopy.text("正在检查更新。", "Checking for updates…")) }
             busy = true
             ManifestDownload().start { [weak self] bytes,tag in
                 self?.busy = false
-                guard let bytes else { done(503,"{\"error\":\"无法从 GitHub 获取更新，请检查网络后重试。\"}");return }
+                guard let bytes else { done(503,AppCopy.text("{\"error\":\"无法从 GitHub 获取更新，请检查网络后重试。\"}", "{\"error\":\"Couldn’t reach GitHub. Check your connection and try again.\"}"));return }
                 do {
                     let offer = try UpdatePolicy.offer(bytes,tag:tag) { payload,der in
                         guard let data = Data(base64Encoded:Profile.UPDATE_KEY) else { return false }
@@ -56,7 +56,7 @@ final class Updates {
                     }
                     self?.verified = offer["version"] as? String
                     done(200,try jsonText(offer))
-                } catch { done(400,"{\"error\":\"更新签名或版本校验失败，已停止更新。\"}") }
+                } catch { done(400,AppCopy.text("{\"error\":\"更新签名或版本校验失败，已停止更新。\"}", "{\"error\":\"Update stopped. Couldn’t verify the signature or version.\"}")) }
             }
         default: throw invalid
         }

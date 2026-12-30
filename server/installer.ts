@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import {createHash} from 'node:crypto'
 import {createReadStream,createWriteStream,chmodSync,lstatSync,mkdirSync,existsSync,renameSync,openSync,readSync,closeSync} from 'node:fs'
 import {join} from 'node:path'
@@ -21,7 +22,7 @@ const maxBytes=512*1024*1024
 const maxInflated=1400*1024*1024
 export function release(tool:Tool,os=process.platform,arch=process.arch):Release {
   const entry=releases[(os+'-'+arch) as keyof typeof releases]
-  insist(entry&&tools.includes(tool),'此平台暂不支持一键安装，可手动选择已安装的 CLI。')
+  insist(entry&&tools.includes(tool),tr('此平台暂不支持一键安装，可手动选择已安装的 CLI。'))
   return entry[tool]
 }
 export function installChoices(){
@@ -39,7 +40,7 @@ export function allowedDownload(target:URL,tool:Tool,redirect=false){
 }
 async function fetchArtifact(link:string,tool:Tool,signal:AbortSignal,depth=0):Promise<IncomingMessage>{
   const target=new URL(link)
-  insist(depth<=3&&allowedDownload(target,tool,depth>0),'已阻止非官方的下载地址。')
+  insist(depth<=3&&allowedDownload(target,tool,depth>0),tr('已阻止非官方的下载地址。'))
   const res=await new Promise<IncomingMessage>((resolve,reject)=>{
     const req=get(target,{agent:false,rejectUnauthorized:true,minVersion:'TLSv1.2',signal,
       headers:{'User-Agent':'Heliu-CLI-Setup','Accept-Encoding':'identity','Accept':'application/octet-stream',Connection:'close'}},resolve)
@@ -50,19 +51,19 @@ async function fetchArtifact(link:string,tool:Tool,signal:AbortSignal,depth=0):P
     res.destroy()
     return fetchArtifact(new URL(res.headers.location,target).toString(),tool,signal,depth+1)
   }
-  if(res.statusCode!==200){res.destroy();throw new ClientError('官方下载不可用，请稍后重试或检查新版合流。')}
+  if(res.statusCode!==200){res.destroy();throw new ClientError(tr('官方下载不可用，请稍后重试或检查新版合流。'))}
   return res
 }
 function folder(path:string){
   if(!existsSync(path))mkdirSync(path,{mode:0o700})
   const st=lstatSync(path)
-  insist(st.isDirectory()&&!st.isSymbolicLink()&&(process.platform==='win32'||(!(st.mode&0o077)&&st.uid===process.getuid?.())),'CLI 存储目录必须为当前用户独有。')
+  insist(st.isDirectory()&&!st.isSymbolicLink()&&(process.platform==='win32'||(!(st.mode&0o077)&&st.uid===process.getuid?.())),tr('CLI 存储目录必须为当前用户独有。'))
 }
 function limit(max:number,onChunk?:(chunk:Buffer,n:number)=>void){
   let size=0
   return new Transform({transform(chunk:Buffer,_encoding,cb){
     size+=chunk.length
-    if(size>max){cb(new ClientError('安装包超过大小限制。'));return}
+    if(size>max){cb(new ClientError(tr('安装包超过大小限制。')));return}
     onChunk?.(chunk,size)
     cb(null,chunk)
   }})
@@ -98,7 +99,7 @@ function verifyNative(file:string){
       }
     }
   }finally{closeSync(fd)}
-  insist(valid,'安装包没有包含当前系统的可执行程序。')
+  insist(valid,tr('安装包没有包含当前系统的可执行程序。'))
 }
 async function extractPackage(file:string,program:string,tool:Tool,signal:AbortSignal){
   const unpack=extract()
@@ -111,13 +112,13 @@ async function extractPackage(file:string,program:string,tool:Tool,signal:AbortS
     for await(const stream of unpack){
       const h=stream.header
       const name=h.name.replace(/^(\.\/)+/,'')
-      insist(++count<256,'安装包内容异常')
+      insist(++count<256,tr('安装包内容异常'))
       if(h.type==='directory'){stream.resume();continue}
       if(tool==='agy'&&name!=='antigravity'){stream.resume();continue}
-      insist(h.type==='file'&&!h.linkname&&h.size>0&&h.size<maxInflated,'安装包包含受限类型的文件')
+      insist(h.type==='file'&&!h.linkname&&h.size>0&&h.size<maxInflated,tr('安装包包含受限类型的文件'))
       const out=tool==='agy'?'bin/agy':name
       insist(/^(?:(?:bin|codex-path|codex-resources(?:\/voice(?:\/(?:bin|lib(?:\/gstreamer-1\.0)?|plugins|licenses))?)?)\/)?[a-zA-Z0-9][a-zA-Z0-9_.-]{0,120}$/.test(out)&&
-        !out.endsWith('.')&&!/(^|\/)(con|nul|prn|aux|com[0-9]|lpt[0-9])(\.|$)/i.test(out)&&!names.has(out.toLowerCase()),'安装包文件名异常')
+        !out.endsWith('.')&&!/(^|\/)(con|nul|prn|aux|com[0-9]|lpt[0-9])(\.|$)/i.test(out)&&!names.has(out.toLowerCase()),tr('安装包文件名异常'))
       names.add(out.toLowerCase())
       const target=join(program,out)
       let parent=program
@@ -136,7 +137,7 @@ export async function stage(tool:Tool,spec:Release,source:Readable,signal:AbortS
   const to=managedPaths(tool)
   folder(to.root)
   folder(to.dir)
-  insist(!existsSync(to.program),'当前已有合流托管版，不会覆盖。')
+  insist(!existsSync(to.program),tr('当前已有合流托管版，不会覆盖。'))
   const tmp=tempDir(to.dir)
   try{
     const archive=join(tmp.dir,'download')
@@ -145,7 +146,7 @@ export async function stage(tool:Tool,spec:Release,source:Readable,signal:AbortS
     folder(join(program,'bin'))
     const binary=join(program,'bin',tool+(process.platform==='win32'?'.exe':''))
     const total=spec.size??(Number.isSafeInteger(length)&&length!>0?length:undefined)
-    insist(!total||total<=maxBytes,'下载文件过大。')
+    insist(!total||total<=maxBytes,tr('下载文件过大。'))
     const hash=createHash(spec.sha.length===128?'sha512':'sha256')
     let bytes=0,last=0
     await pipeline(source,limit(maxBytes,(chunk,n)=>{
@@ -153,7 +154,7 @@ export async function stage(tool:Tool,spec:Release,source:Readable,signal:AbortS
       if(Date.now()-last>=200){last=Date.now();update({phase:'download',bytes,total})}
     }),createWriteStream(archive,{flags:'wx',mode:0o600}),{signal})
     update({phase:'check',bytes,total})
-    insist((!total||bytes===total)&&hash.digest('hex')===spec.sha,'安装包校验失败，已丢弃文件，请确认合流版本与网络来源。')
+    insist((!total||bytes===total)&&hash.digest('hex')===spec.sha,tr('安装包校验失败，已丢弃文件，请确认合流版本与网络来源。'))
     signal.throwIfAborted()
     update({phase:'unpack',bytes,total:bytes})
     if(spec.format==='raw'){
@@ -162,7 +163,7 @@ export async function stage(tool:Tool,spec:Release,source:Readable,signal:AbortS
     }else await extractPackage(archive,program,tool,signal)
     verifyNative(binary)
     signal.throwIfAborted()
-    insist(!existsSync(to.program)&&!locate(tool)&&!toolReport()[tool].custom,'检测到已有 CLI，不会覆盖或替换。')
+    insist(!existsSync(to.program)&&!locate(tool)&&!toolReport()[tool].custom,tr('检测到已有 CLI，不会覆盖或替换。'))
     folder(to.home)
     // Codex requires an explicit CODEX_HOME to exist even on the very first
     // login. Prepare only the managed profile, before making the CLI visible.
@@ -178,15 +179,15 @@ export async function stage(tool:Tool,spec:Release,source:Readable,signal:AbortS
 export async function installTool(tool:Tool,abort:AbortSignal,update:Update=()=>{}){
   const spec=release(tool)
   const paths=managedPaths(tool)
-  insist(!locate(tool)&&!toolReport()[tool].custom&&!existsSync(paths.program),'已检测到 CLI 或手动路径，不会覆盖现有安装。')
+  insist(!locate(tool)&&!toolReport()[tool].custom&&!existsSync(paths.program),tr('已检测到 CLI 或手动路径，不会覆盖现有安装。'))
   const signal=AbortSignal.any([abort,AbortSignal.timeout(25*60_000)])
   let source:IncomingMessage|undefined
   try{
     source=await fetchArtifact(spec.url,tool,signal)
     return await stage(tool,spec,source,signal,update,Number(source.headers['content-length']))
   }catch(e){
-    if(abort.aborted)throw new ClientError('已取消安装。')
+    if(abort.aborted)throw new ClientError(tr('已取消安装。'))
     if(e instanceof ClientError)throw e
-    throw new ClientError('无法完成下载或解包，请检查官方站点连通性、系统时间和磁盘空间。')
+    throw new ClientError(tr('无法完成下载或解包，请检查官方站点连通性、系统时间和磁盘空间。'))
   }finally{source?.destroy()}
 }

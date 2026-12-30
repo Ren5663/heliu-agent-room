@@ -1,3 +1,5 @@
+import {language} from '../../shared/language.ts'
+import {tr} from './i18n.ts'
 import {utilityProcess} from 'electron'
 import type {UtilityProcess} from 'electron'
 import {ClientError,insist} from '../../server/validate.ts'
@@ -33,7 +35,7 @@ export class ServiceClient implements Service {
       this.#worker=undefined
       for(const p of this.#calls.values()){
         clearTimeout(p.timeout)
-        p.reject(new ClientError('本机服务已退出，请重新启动本机。'))
+        p.reject(new ClientError(tr('本机服务已退出，请重新启动本机。')))
       }
       this.#calls.clear()
       this.#notify()
@@ -42,17 +44,17 @@ export class ServiceClient implements Service {
   async send(cmd:Command){
     if((cmd.op==='boot'||cmd.op==='transfer')&&!this.#worker&&!this.#closing)this.#spawn()
     const worker=this.#worker
-    insist(worker,'本机服务尚未启动')
+    insist(worker,tr('本机服务尚未启动'))
     const id=++this.#seq
     return new Promise<Reply>((resolve,reject)=>{
       const timeout=setTimeout(()=>{
         this.#calls.delete(id)
         if(cmd.op==='boot'||cmd.op==='close'||cmd.op==='transfer')worker.kill()
-        reject(new ClientError('本机服务未及时响应。'))
+        reject(new ClientError(tr('本机服务未及时响应。')))
       },cmd.op==='transfer'?150000:cmd.op==='boot'?38000:12000)
       this.#calls.set(id,{resolve,reject,timeout})
-      try{worker.postMessage({cmd,id})}
-      catch{clearTimeout(timeout);this.#calls.delete(id);reject(new ClientError('本机服务已中断。'))}
+      try{worker.postMessage({cmd,id,lang:language()})}
+      catch{clearTimeout(timeout);this.#calls.delete(id);reject(new ClientError(tr('本机服务已中断。')))}
     })
   }
   async close(){

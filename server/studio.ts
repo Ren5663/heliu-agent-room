@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import type {Engine} from './engine.ts'
 import type {Store} from './store.ts'
 import type {Annotation,Aside,Dashboard,Rule} from '../shared/studio.ts'
@@ -27,7 +28,7 @@ export function study(s:Store,data:Record<string,unknown>){
   if(data.op==='context')return around(s,data)
   if(data.op==='search')return find(s,data)
   if(data.op==='detail'){
-    const r=s.get(str(data.room,'协作室',36))
+    const r=s.get(str(data.room,tr('协作空间'),36))
     return {notes:library<Annotation>(s,'note').list().filter(v=>v.room===r.id),
       asides:library<Aside>(s,'aside').list().filter(v=>v.room===r.id)}
   }
@@ -36,9 +37,9 @@ export function study(s:Store,data:Record<string,unknown>){
   if(data.op==='today')return brief(s,Date.now(),true)
 }
 function acknowledge(s:Store,data:Record<string,unknown>){
-  const current=s.get(str(data.room,'协作室',36,36))
+  const current=s.get(str(data.room,tr('协作空间'),36,36))
   const r=current.cycle===data.cycle?current:s.past(current.id,Number(data.cycle))
-  insist(r.status==='finished'&&r.assistant?.report&&r.cycle===data.cycle&&r.fileRevision===data.revision,'没有找到此版本的已交付结果',409)
+  insist(r.status==='finished'&&r.assistant?.report&&r.cycle===data.cycle&&r.fileRevision===data.revision,tr('没有找到此版本的已交付结果'),409)
   const row=s.db.prepare("SELECT seq FROM conversation WHERE (body->>'$.room')=? AND (body->>'$.cycle')=? AND (body->>'$.kind')='delivery'").get(r.id,r.cycle)
   if(row)return {id:r.id,rev:Number(row.seq),existing:true}
   observe(s,r,{kind:'finish',actor:leaderOf(r).id,to:'assistant',body:r.assistant.report.message})
@@ -59,7 +60,7 @@ export function studio(e:Engine,data:Record<string,unknown>){
     case 'annotate':return annotations(e,data)
     case 'accountReviewed':return accountReviewed(s,data,e.config.capabilities!())
     case 'routes':return saveRoutes(s,data,e.config.capabilities!())
-    default:insist(false,'未找到协作操作',404)
+    default:insist(false,tr('未找到协作操作'),404)
   }
 }
 export function tick(e:Engine){

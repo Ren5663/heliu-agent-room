@@ -24,7 +24,7 @@ assert json.loads((dist/'desktop/package.json').read_text())['version']==version
 assert 'VIProductVersion ${VERSION}.0' in Path('clients/windows/installer.nsi').read_text()
 assert json.loads(Path('scripts/update-notes.json').read_text())['version']==version
 assert version in Path('scripts/start.html').read_text()
-assert {p.stem for p in (base/'docs').glob('*.md')}==set('Agents Assistant Build DesignNotes Install Models Operations Orca PLAN Security Studio Verification'.split())
+assert {p.stem for p in (base/'docs').glob('*.md')}==set('Agents Appearance English Assistant Build DesignNotes Install Models Operations Orca PLAN Security Studio Verification'.split())
 assert set(p.name for p in out.glob('Heliu-*') if not p.name.endswith('.idsig')) == {
    'Heliu-Android.apk','Heliu-iOS-Xcode.zip',
    *('Heliu-'+target+'-'+arch+'.zip' for target in ('macOS','Windows') for arch in ('arm64','x64')),
@@ -74,7 +74,7 @@ if (dist/'Heliu-Update.json').exists():
         subprocess.run(['node','scripts/client-profile.mjs',tmp],check=True)
         subprocess.run([jdk/'javac','-J-Xmx224m','-J-XX:ActiveProcessorCount=2','-encoding','UTF-8',
             '-cp',cp,'-d',tmp,Path(tmp)/'Profile.java','clients/android/src/Peer.java',
-            'clients/android/src/UpdateChannel.java','tests/AndroidRelease.java'],check=True)
+            'clients/android/src/UiText.java','clients/android/src/UpdateChannel.java','tests/AndroidRelease.java'],check=True)
         subprocess.run([jdk/'java','-Xmx160m','-XX:ActiveProcessorCount=2','-cp',cp,
             'dev.heliu.room.AndroidRelease'],check=True)
 with zipfile.ZipFile(out/'Heliu-Android.apk') as apk:
@@ -109,7 +109,7 @@ with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(out/'Heliu-iOS-Xcode.
             assert data==(dist/'web'/PurePosixPath(rel).name).read_bytes()
         elif rel=='NOTICE.txt':assert data==(dist/'web-NOTICE.txt').read_bytes()
         elif rel=='Heliu/Profile.swift':assert data==(Path(tmp)/'Profile.swift').read_bytes()
-        elif rel.endswith('.swift') or rel in ['build-simulator.sh','Info.plist','README.md']:
+        elif rel.endswith('.swift') or rel in ['build-simulator.sh','Info.plist','README.md','en.lproj/InfoPlist.strings','zh-Hans.lproj/InfoPlist.strings']:
             assert data==(Path('clients/ios')/rel).read_bytes()
         elif rel.startswith('Assets.xcassets/'):
             if rel.endswith('.json'):json.loads(data)
@@ -126,6 +126,9 @@ with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(out/'Heliu-iOS-Xcode.
     assert all(el.attrib['BlueprintIdentifier']+' = { isa = PBXNativeTarget;' in pbx for el in scheme.iter('BuildableReference'))
     for file in Path('clients/ios/Heliu').glob('*.swift'):
         assert ('Heliu-iOS/Heliu/'+file.name) in paths and ('Heliu/'+file.name) in pbx
+    for lang in ('en','zh-Hans'):
+        folder=lang+'.lproj'
+        assert 'Heliu-iOS/'+folder+'/InfoPlist.strings' in paths and 'path = "'+folder+'"' in pbx
     assert 'Heliu/Profile.swift' in pbx and ios.getinfo('Heliu-iOS/build-simulator.sh').external_attr>>16&0o111
     print('iOS offline Xcode project, Swift, bridge routes, scheme, assets and Info.plist verified.')
 for file in (dist/'desktop').rglob('*'):
@@ -201,12 +204,12 @@ assert b'window.HELIU_SAMPLES=' in preview and b'window.HELIU_EXAMPLE_SETUP=' in
 check_content('preview',preview)
 manual=(dist/'Heliu-Guide.html').read_bytes()
 assert b"default-src 'none'" in manual and b'<script' not in manual.lower()
-assert manual.count(b'<article id=')==13 and manual.count(b'data:image/png;base64,')>=20
+assert manual.count(b'<article id=')==15 and manual.count(b'data:image/png;base64,')>=20
 assert version.encode() in manual
 check_content('manual',manual)
 tour=(dist/'Heliu-Studio.html').read_bytes()
 assert b"default-src 'none'" in tour and b'<script' not in tour.lower()
-assert tour.count(b'<section class="step"')==tour.count(b'data:image/png;base64,')==21
+assert tour.count(b'<section class="step"')==tour.count(b'data:image/png;base64,')==42
 assert version.encode() in tour
 check_content('tour',tour)
 for path in ('desktop','desktop-home','desktop-login','desktop-settings','mobile-install','pair-phone','w390'):

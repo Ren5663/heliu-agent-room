@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import type {Scope} from '../shared/studio.ts'
 import {readScope} from './access.ts'
 import { randomBytes,randomUUID } from 'node:crypto'
@@ -14,7 +15,7 @@ export function tailRange(ip:string) {
 export function tailAddress() {
   const nic=networkInterfaces().tailscale0
   const ip=nic?.find(row=>row.family==='IPv4'&&!row.internal&&tailRange(row.address))?.address
-  insist(ip,'未发现 tailscale0 的 IPv4 地址。不会退回到公网监听。')
+  insist(ip,tr('未找到 tailscale0 的 IPv4 地址。服务不会改为监听公网地址。'))
   return ip
 }
 export class Devices {
@@ -38,8 +39,8 @@ export class Devices {
   issue(viewer=false,remote=false,ip?:string,setup=false,access?:unknown) {
     const scope=readScope(this.s,access)
     if(scope)viewer=true
-    insist(!setup||!viewer,'只读设备不能获得安装权限')
-    if(ip)insist(remote&&tailRange(ip),'请提供接收设备的 Tailscale IPv4 地址')
+    insist(!setup||!viewer,tr('只读设备不能获得安装权限'))
+    if(ip)insist(remote&&tailRange(ip),tr('请提供接收设备的 Tailscale IPv4 地址'))
     for(const [ticket,v] of this.tickets)if(v.expires<=Date.now())this.tickets.delete(ticket)
     const ticket=randomBytes(20).toString('base64url')
     this.tickets.set(ticket,{expires:Date.now()+10*60_000,viewer,remote,ip,setup,scope})
@@ -49,11 +50,11 @@ export class Devices {
     for(const [ip,a] of this.attempts)if(a.until<Date.now())this.attempts.delete(ip)
     const limit=this.attempts.get(peer)??{until:Date.now()+60_000,count:0}
     this.attempts.set(peer,limit)
-    insist(++limit.count<=10,'配对尝试过多，请一分钟后再试',429)
-    const ticket=str(value,'登录码',80)
-    const label=str(name??'浏览器','设备名称',60)
+    insist(++limit.count<=10,tr('配对尝试过多，请一分钟后再试'),429)
+    const ticket=str(value,tr('登录码'),80)
+    const label=str(name??'浏览器',tr('设备名称'),60)
     const t=this.tickets.get(ticket)
-    insist(t&&t.expires>Date.now()&&t.remote===(peer!=='local')&&(!t.ip||t.ip===peer),'配对码无效、已过期或设备不匹配，请重新生成',401)
+    insist(t&&t.expires>Date.now()&&t.remote===(peer!=='local')&&(!t.ip||t.ip===peer),tr('配对码无效、已过期或设备不匹配，请重新生成'),401)
     this.tickets.delete(ticket)
     this.attempts.delete(peer)
     const now=Date.now()

@@ -1,3 +1,5 @@
+import type {Language} from './language.ts'
+import {tr} from './i18n.ts'
 import type {Provider,Room,Summary,TeamSetup,MessageKind,Member} from './types.ts'
 import type {Decision} from './journal.ts'
 
@@ -42,6 +44,7 @@ export interface Brief {
   since:number;through:number;cursor:number;items:BriefLine[];more:boolean
 }
 export interface Alerts {
+  language?:Language
   enabled:boolean;quiet:boolean;from:string;to:string;daily:boolean;start:string;zone:string;rev:number
 }
 export const defaultAlerts:Alerts={enabled:true,quiet:true,from:'22:00',to:'08:00',daily:false,start:'08:00',zone:'UTC',rev:0}
@@ -59,6 +62,7 @@ export interface Availability {
   review?:string
 }
 export interface Workflow extends Entry,TeamSetup {
+  language?:Language
   name:string;goal:string;steps?:string;checklist:string;variables:string[]
   schedule?:{every:'daily'|'weekly'|'once';at:string;zone:string;weekday:number;date:string;active:boolean;values:Record<string,string>}
   lastSlot?:string;last?:string;lastRoom?:string;missed?:number;failures?:number
@@ -77,6 +81,7 @@ export interface Annotation extends Entry {
   room:string;cycle:number;targetCycle:number;supplement?:string;marks:Mark[]
 }
 export interface Aside extends Entry {
+  language?:Language
   room:string;cycle:number;actor:string;revision:number;replyTo?:number;question:string
   state:'queued'|'busy'|'answered'|'failed'
   response?:string
@@ -106,6 +111,7 @@ export interface Stage {
   room?:string;stale?:string;history?:string[];candidateCycle?:number
 }
 export interface Program extends Entry,TeamSetup {
+  language?:Language
   mode:Structure;title:string;goal:string;nodes:Stage[];checklist:Checkpoint[]
   space:import('./assistant.ts').Space
   files:Record<string,string>
@@ -141,10 +147,10 @@ export interface InspectionList {
   records:(Inspection&{connected:boolean})[]
   offers:{id:string;expires:number;received?:string;provider:Provider}[]
 }
-export const inspectionStatus:Record<InspectionState,string>={sending:'核对送达',waiting:'等待设备',absent:'对方未接收',busy:'只读检查中',done:'已返回意见',failed:'未完成',revoked:'已撤销'}
+export const inspectionStatus:Record<InspectionState,string>={get sending(){return tr('核对送达状态')},get waiting(){return tr('等待设备')},get absent(){return tr('对方未接收')},get busy(){return tr('只读检查中')},get done(){return tr('已收到意见')},get failed(){return tr('未完成')},get revoked(){return tr('已撤销')}}
 
 export type CheckStatus='unknown'|'pending'|'success'|'failure'
-export const checkState:Record<CheckStatus,string>={unknown:'未核实',pending:'进行中',success:'成功',failure:'失败'}
+export const checkState:Record<CheckStatus,string>={get unknown(){return tr('未核实')},get pending(){return tr('进行中')},get success(){return tr('成功')},get failure(){return tr('失败')}}
 export interface Repository {
   repo:string;pr:number;tag?:string;workflow?:string
 }

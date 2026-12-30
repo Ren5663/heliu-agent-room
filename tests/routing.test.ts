@@ -68,7 +68,7 @@ test('预演和当前预算不重复计入在途调用、隔离检查或已交�
 test('协作总览只有简短决策上下文，不泄露审批凭证或任务正文，记录最初等待时刻',()=>{
   const d=tempDir(),s=new Store(d.dir)
   try{
-    const r=create(s,{goal:'仅限任务详情',title:'测试协作室'})
+    const r=create(s,{goal:'仅限任务详情',title:'测试协作空间'})
     const gate:Room['gate']={at:10,id:'never-expose',type:'decision',reason:'x'.repeat(1000),actor:'a2',task:'T1'}
     const summary=summarize({...r,updatedAt:150,gate,status:'waiting'})
     assert.equal(summary.attention?.at,10)

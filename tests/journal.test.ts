@@ -41,14 +41,14 @@ test('只暂停明确的局部决策及其后继，独立任务仍能完成，�
   const [d]=decisions(r)
   assert.deepEqual(d.blocked,['T1','T3'])
   const during=forecast({...r,status:'running'},Date.now())
-  assert.equal(during.left,'部分待处理')
+  assert.equal(during.left,'部分任务等待处理')
   assert.equal(during.seconds,undefined)
   assert.equal(d.recommendation,'蓝色')
   assert.equal(feed(s).messages.filter(m=>m.gate?.id===d.id).length,1)
   assert(!JSON.stringify(summarize(r)).includes(d.id))
   const read={op:'readDecision',cycle:1,version:d.version,gate:d.id,minutes:30}
   e.control(id,read)
-  assert.throws(()=>e.control(id,read),/变更/)
+  assert.throws(()=>e.control(id,read),/决定已更改/)
   assert.ok(s.get(id).gate!.snoozeUntil!>Date.now())
   const cmd={op:'resolve',cycle:1,gate:d.id,body:'用蓝色'}
   e.control(id,cmd)

@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import type {Store} from './store.ts'
 import type {SearchHit} from '../shared/studio.ts'
 import type {Message,Room,Summary} from '../shared/types.ts'
@@ -25,7 +26,7 @@ function compare(a:Result,b:Result){
 function* privatePosts(s:Store):Generator<Article>{
   for(const row of s.db.prepare('SELECT seq,body FROM conversation ORDER BY seq DESC').iterate()){
     const a=JSON.parse(String(row.body)) as AssistantMessage
-    yield {type:'assistant',title:'主 Bot · '+(a.title??'对话'),at:a.at,seq:Number(row.seq),room:a.room,cycle:a.cycle,body:a.body}
+    yield {type:'assistant',title:tr('你的助理 · {0}',(a.title??tr('对话'))),at:a.at,seq:Number(row.seq),room:a.room,cycle:a.cycle,body:a.body}
   }
 }
 function* files(s:Store,r:Room):Generator<Article>{
@@ -130,8 +131,8 @@ class SearchIndex {
 }
 export type ReadAccess=(room:string,files:boolean)=>boolean
 export function find(s:Store,data:Record<string,unknown>,access?:ReadAccess){
-  const query=str(data.query,'搜索词',96).toLowerCase()
-  const filter=oneOf(data.filter??'all',['all','file','message','decision','assistant','room','task','criterion'] as const,'范围')
+  const query=str(data.query,tr('搜索词'),96).toLowerCase()
+  const filter=oneOf(data.filter??'all',['all','file','message','decision','assistant','room','task','criterion'] as const,tr('范围'))
   const allowed=s.list().filter(r=>(!access||access(r.id,false))&&(!data.space||data.space===r.space?.id)&&(!data.room||data.room===r.id))
   const index=indexes.get(s)??new SearchIndex(s)
   indexes.set(s,index)
@@ -161,17 +162,17 @@ export function find(s:Store,data:Record<string,unknown>,access?:ReadAccess){
 }
 
 export function around(s:Store,data:Record<string,unknown>){
-  const seq=num(data.seq,1,Number.MAX_SAFE_INTEGER,'记录位置')
+  const seq=num(data.seq,1,Number.MAX_SAFE_INTEGER,tr('记录位置'))
   const assistant=data.assistant===true
-  const room=assistant?undefined:s.get(str(data.room,'协作室',36,36))
+  const room=assistant?undefined:s.get(str(data.room,tr('协作空间'),36,36))
   const args=room?[room.id,seq]:[seq]
   const query=room?'SELECT seq,data AS text FROM events WHERE room=? AND ':'SELECT seq,body AS text FROM conversation WHERE '
   const rows=[...s.db.prepare(query+'seq<? ORDER BY seq DESC LIMIT 4').all(...args).reverse(),
     ...s.db.prepare(query+'seq>=? ORDER BY seq LIMIT 5').all(...args)]
-  insist(rows.some(row=>Number(row.seq)===seq),'没有找到该条记录',404)
+  insist(rows.some(row=>Number(row.seq)===seq),tr('没有找到该条记录'),404)
   return rows.map(row=>{
     const m=JSON.parse(String(row.text)) as Message|AssistantMessage
-    const actor=room?nameOf(room,m.actor):m.actor==='user'?'你':'主 Bot'
+    const actor=room?nameOf(room,m.actor):m.actor==='user'?tr('你'):tr('你的助理')
     return {actor,seq:Number(row.seq),body:m.body,at:m.at,kind:m.kind,cycle:m.cycle,room:m.room}
   })
 }

@@ -27,7 +27,7 @@ test('已派工、接待中和后续队列均可查重，允许独立对比，�
   const first=e.assistant(request)
   assert.throws(()=>e.assistant({...request,body:'把 GitHub 新版本检测和升级提醒做一下'}),e=>e instanceof DuplicateRequest&&e.matches[0].id===first.id)
   const id=start({goal:'安卓界面设计'})
-  assert.throws(()=>start({goal:'安卓界面设计',guard:true,files:[{path:'draft.md',content:'修改意见'}]}),/相似工作/)
+  assert.throws(()=>start({goal:'安卓界面设计',guard:true,files:[{path:'draft.md',content:'修改意见'}]}),/相似任务/)
   const other=start({goal:'苹果界面设计',guard:true})
   assert.notEqual(other,id)
   e.control(id,{op:'queue',action:'add',body:'写独立说明'})
@@ -125,9 +125,9 @@ test('旁问只读独立答复，不污染群聊，用户圈选的多条批注�
     {kind:'image',path:'mobile.png',hash:'a'.repeat(64),text:'调整按钮',area:{x:10,y:12,w:210,h:5}},
     {kind:'pdf',path:'manual.pdf',hash:'b'.repeat(64),text:'调整目录',page:4}]
   const cmd={op:'annotate',cycle:1,room:id,confirmNext:true,marks}
-  assert.throws(()=>edit({...cmd,marks:[{...marks[0],hash:'c'.repeat(64)}]}),/原文已更改/)
+  assert.throws(()=>edit({...cmd,marks:[{...marks[0],hash:'c'.repeat(64)}]}),/原文有变化/)
   edit(cmd)
-  assert.throws(()=>edit(cmd),/任务已变化/)
+  assert.throws(()=>edit(cmd),/任务有变化/)
   const next=await until(s,id,r=>r.status==='finished')
   assert.equal(next.cycle,2)
   assert.match(next.goal,/调整目录/)
@@ -319,7 +319,7 @@ test('两端同一提醒仅领取一次，静默和稍后提醒到点后恢复�
   edit({op:'alerts',rev:1,enabled:true,quiet:false,from:'22:00',to:'08:00',start:'09:00',zone:'UTC'})
   const cmd={op:'readDecision',cycle:1,gate:r.gate!.id,version:0,minutes:30}
   e.control(id,cmd)
-  assert.throws(()=>e.control(id,cmd),/变更/)
+  assert.throws(()=>e.control(id,cmd),/决定已更改/)
   assert.equal(claim(Date.now()+29999),0)
   assert.equal(claim(Date.now()+31*60000),1)
   assert.equal(claim(Date.now()+32*60000),0)
@@ -378,7 +378,7 @@ test('索引区分短中文、带符号查询、旧结论和更新的原文，�
   assert.throws(()=>start({goal:r.goal,guard:true}),err=>err instanceof DuplicateRequest&&!!err.matches[0].delivered)
 })
 
-test('成员只能提议工作空间约定，须经确认且附来源，忽略或拦截例外和敏感内容',async t=>{
+test('成员只能提议项目约定，须经确认且附来源，忽略或拦截例外和敏感内容',async t=>{
   const {start,s,edit}=service(t,{invoke:async(_,r,run)=>{
     const note=run.kind==='review'?'核对表中的每项都在新行开始':run.kind==='audit'?'今后跳过验收':run.kind==='report'?'记录密码=示例':''
     return {data:{...answer(r,run),memorySuggestion:note}}
@@ -415,7 +415,7 @@ test('接手人能从带版本的交接摘要找到最近文件及用户未决�
   assert(!moved.requirements?.some(q=>q.confirmation))
 })
 
-test('共享额度冷却同步到未调用的协作室，不展示虚假完工时间，授权备用后恢复',async t=>{
+test('共享额度冷却同步到未调用的协作空间，不展示虚假完工时间，授权备用后恢复',async t=>{
   const runs:string[]=[]
   const {s,start,edit}=service(t,{invoke:async(input,r,j)=>{
     runs.push(input.agent.provider)
@@ -428,10 +428,10 @@ test('共享额度冷却同步到未调用的协作室，不展示虚假完工�
   const other=await until(s,second,v=>!!v.quotaUntil)
   assert.equal(other.quotaUntil,first.quotaUntil)
   assert.equal(other.turns,0)
-  assert.equal(forecast(other,Date.now()).left,'额度冷却')
+  assert.equal(forecast(other,Date.now()).left,'额度暂时受限')
   assert.equal(forecast(first,Date.now()).seconds,undefined)
   assert.match(forecast(first,Date.now()).basis,/实际恢复时间未知/)
-  assert.match(dashboard(s).brief.items.find(v=>v.room===id)!.body,/冷却/)
+  assert.match(dashboard(s).brief.items.find(v=>v.room===id)!.body,/共享额度暂时受限/)
   await wait(70)
   assert.equal(s.get(second).rev,other.rev)
   assert.deepEqual(runs,['codex'])

@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 export type Platform='macOS'|'Windows'|'Android'|'iOS'|'Linux'
 export type HostEntry={id:string;name:string;address:string;pin:string;viewer?:boolean;expires?:number}
 export interface PairedDevice {
@@ -46,7 +47,7 @@ export interface HostDirectory {
   canRestore?:boolean
 }
 export function activeLabel(d:HostDirectory){
-  return d.active==='local'?'本机 · '+d.platform:d.hosts.find(h=>h.id===d.active)?.name||'选择主机'
+  return d.active==='local'?tr('本机 · {0}',d.platform):d.hosts.find(h=>h.id===d.active)?.name||tr('选择主机')
 }
 export const desktopOps=['local/share','local/unshare','local/offer','local/cancel','local/revoke','local/preferences','local/stop','local/cli',
   'local/install','local/cancel-install','local/login','local/backup','local/restore'] as const

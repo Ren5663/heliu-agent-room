@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import type {Member,Options,PlanItem,Room,Skill} from './types.ts'
 
 /** Soft hints for the planning model. Explicit user instructions and the
@@ -8,7 +9,7 @@ export function candidates(team:Member[],category:Skill){
 
 export function reviewer(team:Member[],owner:string,category?:Skill,queue:Pick<Room['cards'][number],'reviewer'|'state'>[]=[]){
   const i=team.findIndex(a=>a.id===owner)
-  if(i<0||team.length<2)throw new Error('独立复核需要另一位成员')
+  if(i<0||team.length<2)throw new Error(tr('独立复核需要另一个智能体。'))
   const ordered=[...team.slice(i+1), ...team.slice(0,i)]
   // Preserve round-robin order for ties. Avoid tags are hard limits on authorship.
   const score=(m:Member)=>{

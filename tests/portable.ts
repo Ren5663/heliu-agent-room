@@ -73,7 +73,7 @@ async function exercise(arch:'x64'|'arm64'){
         assert.equal(peer.pin,configData().fingerprint)
       }
       const state=JSON.parse(command(['status']))
-      assert.equal(state.version,'2.1.0')
+      assert.equal(state.version,'2.2.0')
       assert.equal(state.cliSetup,true)
       assert.equal(state.cli.claude.installed,false)
       assert.equal(state.cli.codex.installed,false)
@@ -201,14 +201,14 @@ async function exercise(arch:'x64'|'arm64'){
         await delay(250)
       }
       const delivered=page!.messages.find(m=>m.request===two.id&&m.kind==='delivery')
-      assert.ok(delivered?.room,'三会话分工未收到主 Bot 交付消息')
+      assert.ok(delivered?.room,'三会话分工未收到助理交付消息')
       const pair=((await (await api('rooms/'+delivered.room)).json()) as View).room
       assert.equal(pair.leader,'a1')
       assert.equal(pair.team.length,3)
       assert(pair.team.every(m=>m.provider==='codex'))
       assert.deepEqual(Object.keys(pair.sessions).sort(),['a1','a2','a3'])
       const allIds=[...ids,...Object.values(pair.sessions).map(session=>session.id)]
-      assert.equal(new Set(allIds).size,5,'两间协作室不得复用同一会话编号')
+      assert.equal(new Set(allIds).size,5,'两个协作空间不得复用同一会话编号')
       assert.deepEqual(Object.keys(pair.files).sort(),['SETUP.md','VERIFY.md'])
       assert.deepEqual(pair.cards.map(c=>c.owner).sort(),['a2','a3'])
       const work=pair.receipts!.filter(v=>v.stage==='work')

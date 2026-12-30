@@ -101,7 +101,7 @@ final class AndroidUpdates implements Network.Updates {
             if(!action.equals("install")||!"ready".equals(state))throw new SecurityException();
             File file=UpdateProvider.path(activity,release.sha);
             try{verifyPackage(file,release);}
-            catch(Exception ex){state="failed";error="已下载的安装包不可用，请重新下载。";file.delete();throw new SecurityException();}
+            catch(Exception ex){state="failed";error=UiText.choose("已下载的安装包不可用，请重新下载。", "This package is unavailable. Download it again.");file.delete();throw new SecurityException();}
             if(!activity.getPackageManager().canRequestPackageInstalls()){
                 launch(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+activity.getPackageName())));
                 return new JSONObject().put("permission",true);
@@ -116,7 +116,7 @@ final class AndroidUpdates implements Network.Updates {
         activity.runOnUiThread(()->{
             if(closed||activity.isFinishing()||!activity.hasWindowFocus())return;
             try{activity.startActivity(intent);}
-            catch(RuntimeException unavailable){Toast.makeText(activity,"无法打开系统界面，请手动访问合流的 GitHub 发布页。",Toast.LENGTH_LONG).show();}
+            catch(RuntimeException unavailable){Toast.makeText(activity,UiText.choose("无法打开系统界面，请手动访问合流的 GitHub 发布页。", "Couldn’t open system settings. Visit Heliu Releases on GitHub."),Toast.LENGTH_LONG).show();}
         });
     }
     private void download(UpdateChannel task,UpdateChannel.Offer offer){
@@ -137,7 +137,7 @@ final class AndroidUpdates implements Network.Updates {
             }
         }catch(Exception ex){
             synchronized(this){if(!"cancelled".equals(state))error=ex instanceof SecurityException?
-                "安装包校验未通过。请使用与本机应用同一发布者签名的升级包。":"无法下载更新，请检查网络和存储空间。";}
+                UiText.choose("安装包校验未通过。请使用与本机应用同一发布者签名的升级包。", "Verification failed. Use a package signed by the same publisher as the installed app."):UiText.choose("无法下载更新，请检查网络和存储空间。", "Download failed. Check your connection and available space.");}
         }finally{
             if(tmp!=null)tmp.delete();
             synchronized(this){

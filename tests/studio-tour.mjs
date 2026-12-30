@@ -15,40 +15,57 @@ try{
   await p.goto(address)
   assert.equal(await p.locator('script,form,iframe,object').count(),0)
   assert.equal(await p.locator('#home .index a').count(),21)
+  assert.equal(await p.locator('#english .index a').count(),21)
   const check=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
-    document.querySelectorAll('section').length===22&&[...document.querySelectorAll('section')].filter(e=>e.clientWidth>0).length===1))
+    document.querySelectorAll('section').length===44&&[...document.querySelectorAll('section')].filter(e=>e.clientWidth>0).length===1))
   assert(await p.evaluate(()=>[...document.links].every(l=>l.getAttribute('href').startsWith('#')&&document.querySelector(l.hash))&&
     [...document.images].every(i=>i.complete&&i.naturalWidth>0&&i.alt.length)))
   for(const width of [390,1440,320]){
     await p.setViewportSize({width,height:width<400?820:933})
-    await check()
-    await p.locator('#home .main').click()
-    for(let i=1;i<=21;i++){
-      const section=p.locator('#s'+String(i).padStart(2,'0'))
-      await section.waitFor()
+    for(const en of [false,true]){
+      if(en)await p.locator('#home a.language').click()
+      const home=p.locator(en?'#english':'#home')
       await check()
-      if((i===1||i===19)&&width!==320)await p.screenshot({path:'.tmp/screens/studio-tour-'+i+'-'+width+'.png'})
-      await section.locator('nav .main').click()
+      await home.locator('.main').click()
+      for(let i=1;i<=21;i++){
+        const id=String(i).padStart(2,'0')
+        const section=p.locator((en?'#en':'#s')+id)
+        await section.waitFor()
+        await check()
+        if(en)assert.doesNotMatch(await section.locator('.copy').innerText(),/\p{Script=Han}/u)
+        if(i===12){
+          await section.locator('header a.language').click()
+          const other=p.locator((en?'#s':'#en')+id)
+          await other.waitFor()
+          await check()
+          await other.locator('header a.language').click()
+          await section.waitFor()
+        }
+        if((i===1||i===19)&&width!==320)await p.screenshot({path:'.tmp/screens/studio-tour-'+(en?'en-':'')+i+'-'+width+'.png'})
+        await section.locator('nav .main').click()
+      }
+      await home.waitFor()
+      if(en)await home.locator('.language').click()
+      await p.locator('#home').waitFor()
     }
-    await p.locator('#home').waitFor()
   }
   await p.locator('a[href="#s12"]:visible').first().click()
   await p.getByRole('heading',{name:'把问题交给具体会话'}).waitFor()
-  await p.locator('#s12 header a').click()
+  await p.locator('#s12 header a[href="#home"]').click()
   await p.locator('#home').waitFor()
   if(process.env.HELIU_TOUR_PDF==='1'){
     // Generate on a blank document so the build path cannot become a link.
     await p.goto('about:blank')
     await p.setContent(readFileSync(new URL(address),'utf8'))
     await p.emulateMedia({media:'print',colorScheme:'light'})
-    assert.equal(await p.locator('section:visible').count(),22)
+    assert.equal(await p.locator('section:visible').count(),44)
     const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true,tagged:true,outline:true,displayHeaderFooter:false})
     const content=pdf.toString('latin1')
-    assert.equal(content.match(/\/Type\s*\/Page\b/g)?.length,22)
+    assert.equal(content.match(/\/Type\s*\/Page\b/g)?.length,44)
     assert(!/\/URI\b|\/JavaScript\b|\/EmbeddedFile\b|file:\/\//i.test(content))
     writeFileSync('dist/Heliu-Studio.pdf',pdf)
-    console.log('Print · 22 pages, no external links')
+    console.log('Print · 44 pages, no external links')
   }
   assert.deepEqual(errors,[])
-  console.log('Offline studio tour · 21 screens, navigation, 3 sizes, local images only')
+  console.log('Offline studio tour · 21 screens × 2 languages, navigation, 3 sizes, local images only')
 }finally{await browser.close()}

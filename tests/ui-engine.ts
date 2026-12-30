@@ -18,3 +18,37 @@ export function launchUI(){
   return chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
     args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--disable-background-networking']})
 }
+
+// Capture the same screen in both languages, including dialogs that remain
+// open during a change in another tab. Only synthetic fixtures reach this path.
+export async function alternateView(p:Page,name:string){
+  const root=p.locator('html')
+  const original=await root.getAttribute('lang')
+  const next=original==='zh-CN'?'en':'zh'
+  const before=await p.evaluate(()=>localStorage.getItem('heliu.language'))
+  const dialogs=await p.locator('dialog[open]').count()
+  const change=async(value:string|null,expected:string)=>{
+    await p.evaluate(choice=>{
+      const key='heliu.language'
+      const oldValue=localStorage.getItem(key)
+      if(choice===null)localStorage.removeItem(key)
+      else localStorage.setItem(key,choice)
+      window.dispatchEvent(new StorageEvent('storage',{key,oldValue,newValue:choice}))
+    },value)
+    await p.locator('html[lang="'+expected+'"]').waitFor({state:'attached'})
+    await p.evaluate(async()=>{
+      await document.fonts.ready
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))
+    })
+    if(await p.locator('dialog[open]').count()!==dialogs)throw Error('Language change closed a dialog on '+name)
+    const overflow=await p.evaluate(()=>Array.from(document.querySelectorAll('html,body,dialog[open],.modalcontent,.work,.barhead,.st-tiles,.personal'))
+      .filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+2).map(el=>el.className||el.tagName))
+    if(overflow.length)throw Error('Language change caused overflow on '+name+' in '+overflow.join(', '))
+  }
+  try{
+    await change(next,next==='zh'?'zh-CN':'en-US')
+    await p.screenshot({path:shots+'/'+(next==='en'?'en-':'zh-')+name+'.png',animations:'disabled'})
+  }finally{
+    await change(before,original!)
+  }
+}

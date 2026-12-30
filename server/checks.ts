@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import type { Room, CheckResult, Manifest } from '../shared/types.ts'
@@ -98,23 +99,23 @@ export async function verify(store:Store,room:Room,exec:Execution):Promise<Check
   manifestGuard(room.files,sha=>store.size(sha))
   const diff=changedFiles(room.original,room.files)
   const steps=suites(room.files,mode)
-  const name=steps.length?[...new Set(steps.map(s=>s.type==='node'?'Node.js':'Python'))].join(' + '):'静态检查'
+  const name=steps.length?[...new Set(steps.map(s=>s.type==='node'?'Node.js':'Python'))].join(' + '):tr('静态检查')
   const cases:NonNullable<CheckResult['examples']>=[]
   function result(passed:boolean,tests:number,exit:number|null,log:string):CheckResult{
     return {mode,name,at,duration:Date.now()-at,passed,tests,examples:passed&&cases.length?cases:undefined,exit,log:redact(log).slice(-6500),revision:room.fileRevision}
   }
-  if(!diff.length||!Object.keys(room.files).length)return result(false,0,null,'没有可交付的变更，请提供符合任务要求的文件。')
+  if(!diff.length||!Object.keys(room.files).length)return result(false,0,null,tr('没有可交付的变更，请提供符合任务要求的文件。'))
   if(mode==='auto'){
     const previous=suites(room.original,mode)
     const names=room.checks.map(c=>c.name)
     for(const [type,label] of [['node','Node.js'],['python','Python']] as const) {
       const needed=previous.some(s=>s.type===type)||names.some(n=>n.includes(label))
-      if(needed&&!steps.some(s=>s.type===type))return {...result(false,0,null,'缺少原有的 '+label+' 测试套件。请恢复测试后再验收。'),name:label}
+      if(needed&&!steps.some(s=>s.type===type))return {...result(false,0,null,tr('缺少原有的 {0} 测试套件。请恢复测试后再验收。',label)),name:label}
     }
   }
-  let logs=`${diff.length} 个文件有变更，路径、版本和文件体积检查通过。`
-  if(!steps.length)return result(true,0,null,logs+'\n未执行程序测试。本次只验证文件约束与独立复核意见。')
-  if(steps.length>12)throw new RunError('测试目录过多，请缩小任务范围，或将测试集中到少数目录',false)
+  let logs=tr('{0} 个文件有变更，路径、版本和文件体积检查通过。',diff.length)
+  if(!steps.length)return result(true,0,null,logs+tr('\n未运行程序测试。只验证了文件约束和独立复核意见。'))
+  if(steps.length>12)throw new RunError(tr('测试目录过多，请缩小任务范围，或把测试集中在少数目录'),false)
   const tmp=tempDir()
   try {
     for(const [path,sha] of Object.entries(room.files)){
@@ -125,9 +126,9 @@ export async function verify(store:Store,room:Room,exec:Execution):Promise<Check
     let tests=0
     for(const step of steps){
       const time=Math.min(exec.timeout,60_000)-(Date.now()-at)
-      if(time<1)throw new RunError('验收总时间超过上限')
+      if(time<1)throw new RunError(tr('验收总时间超过上限'))
       const p=await execute({...exec,timeout:time,file:'/usr/bin/prlimit',args:box(tmp.dir,step.args),cwd:tmp.dir,env:{PATH:'/usr/bin:/bin'},maxOutput:1024*1024})
-      if(/(?:^|\n)(?:bwrap|prlimit):/i.test(p.err))throw new RunError('当前主机无法开启隔离测试环境，已停止执行。请检查 bubblewrap 与 prlimit。',false)
+      if(/(?:^|\n)(?:bwrap|prlimit):/i.test(p.err))throw new RunError(tr('当前主机无法开启隔离测试环境，已停止执行。请检查 bubblewrap 和 prlimit。'),false)
       const log=p.out+'\n'+p.err.replace(/^HELIU_(?:PASS \d+|CASE \[.*\])$/gm,'')
       logs+='\n['+step.name+']\n'+log.trim().slice(-4500)
       // unittest's testsRun includes skips, errors, failures and expected failures.
@@ -151,7 +152,7 @@ export async function verify(store:Store,room:Room,exec:Execution):Promise<Check
         }catch{/* An incomplete result is not evidence. */}
       }
       if(p.code!==0||!count){
-        if(p.code===0)logs+='\n没有实际通过的用例，不能以空测试集通过验收。'
+        if(p.code===0)logs+=tr('\n没有实际通过的用例，不能以空测试集通过验收。')
         return result(false,tests,p.code,logs)
       }
     }

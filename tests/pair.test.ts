@@ -26,7 +26,7 @@ test('不同服务器的配对码和二维码可由客户端完整读取，目�
     const result=decodePair(' '+read.data+'\n')
     assert.equal((await checkedPair(code)).host,host)
     await assert.rejects(checkedPair(code,expiry+20000),/过期/)
-    await assert.rejects(checkedPair(code.slice(0,-1)+(code.endsWith('A')?'B':'A')),/校验不符/)
+    await assert.rejects(checkedPair(code.slice(0,-1)+(code.endsWith('A')?'B':'A')),/校验失败/)
     assert.equal(result.host,host)
     assert.equal(result.port,port)
     assert.equal(result.pin.replaceAll(':','').toLowerCase(),pin.toString('hex'))

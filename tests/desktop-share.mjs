@@ -58,7 +58,7 @@ printf '%s' '{"BackendState":"Running","TailscaleIPs":["${host}"]}'
   execFileSync(process.execPath,['tests/update-vectors.ts',home.dir])
   execFileSync(process.execPath,['scripts/client-profile.mjs',home.dir])
   execFileSync(join(t,'jdk/bin/javac'),['-J-Xmx250m','-J-XX:ActiveProcessorCount=2','-encoding','UTF-8','-cp',cp,'-d',home.dir,join(home.dir,'Profile.java'),
-    ...['Peer','HostBook','Network','UpdateChannel'].map(n=>'clients/android/src/'+n+'.java'),'tests/AndroidCheck.java'])
+    ...['UiText','Peer','HostBook','Network','UpdateChannel'].map(n=>'clients/android/src/'+n+'.java'),'tests/AndroidCheck.java'])
   const socket=createServer().listen({host,port:0,exclusive:true})
   await once(socket,'listening')
   const {port}=socket.address()
@@ -68,7 +68,7 @@ printf '%s' '{"BackendState":"Running","TailscaleIPs":["${host}"]}'
   app=await electron.launch({executablePath:resolve(process.env.HELIU_LAB_ELECTRON||'.tmp/tools/electron-linux/electron'),
     env:{HOME:home.dir,PATH:bin,TMPDIR:home.dir,XDG_CACHE_HOME:join(home.dir,'cache'),XDG_CONFIG_HOME:join(home.dir,'config'),
       XDG_RUNTIME_DIR:home.dir,LANG:'C.UTF-8',NO_AT_BRIDGE:'1'},
-    args:['--no-sandbox','--disable-gpu','--ozone-platform=headless','--disable-dev-shm-usage',
+    args:['--lang=zh-CN','--no-sandbox','--disable-gpu','--ozone-platform=headless','--disable-dev-shm-usage',
     '--disable-breakpad','--disable-background-networking','--password-store=basic',asar],timeout:20000})
   // Only the isolated app uses this quit-dialog response.
   await app.evaluate(({dialog})=>{dialog.showMessageBox=async()=>({response:1,checkboxChecked:false})})
@@ -80,7 +80,7 @@ printf '%s' '{"BackendState":"Running","TailscaleIPs":["${host}"]}'
   const btn=name=>p.getByRole('button',{name,exact:true})
   await p.locator('.host-row.local button').click()
   await p.locator('.host-label').click()
-  await btn('手机共享').click()
+  await btn('共享给手机').click()
   phase='starting TLS'
   await p.getByLabel('私网端口').fill(String(port))
   await btn('开启共享').click()
@@ -113,7 +113,7 @@ printf '%s' '{"BackendState":"Running","TailscaleIPs":["${host}"]}'
   assert.equal((await request()).status,401)
   phase='loss of Tailscale'
   unlinkSync(tool)
-  await p.getByText('仅限本机使用',{exact:true}).waitFor({timeout:40000})
+  await p.getByRole('heading',{name:'仅限本机',exact:true}).waitFor({timeout:40000})
   await assert.rejects(request())
   await btn('关闭').click()
   await p.locator('.bot-hello').waitFor()

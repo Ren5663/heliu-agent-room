@@ -1,8 +1,10 @@
+import {language,type Language} from './language.ts'
+import {tr} from './i18n.ts'
 import type {Journal} from './journal.ts'
 import {decisions,incomplete,priority} from './journal.ts'
 import {forecast} from './progress.ts'
 
-export const roomVersion='2.1.0'
+export const roomVersion='2.2.0'
 export type Provider = 'codex' | 'antigravity' | 'claude'
 export const providerIds=['codex','antigravity','claude'] as const
 export const binaries={codex:'codex',antigravity:'agy',claude:'claude'} as const
@@ -13,10 +15,10 @@ export type Status = 'running' | 'paused' | 'waiting' | 'cancelled' | 'finished'
 export type CheckMode = 'auto' | 'node' | 'python' | 'static'
 export type GateType = 'plan' | 'decision' | 'budget' | 'error' | 'repair' | 'recovery'
 export type MessageKind = 'goal' | 'discussion' | 'plan' | 'submit' | 'approve' | 'revise' | 'question' | 'answer' | 'handoff' | 'note' | 'system' | 'start' | 'error' | 'check' | 'finish' | 'decision' | 'conflict'
-export const skillNames={core:'复杂开发',architecture:'架构规划',ui:'界面交互',test:'测试验证',docs:'文档内容',analysis:'调研分析',other:'通用工作'}
+export const skillNames={get core(){return tr('复杂开发')},get architecture(){return tr('架构规划')},get ui(){return tr('界面交互')},get test(){return tr('测试验证')},get docs(){return tr('文档内容')},get analysis(){return tr('调研分析')},get other(){return tr('通用工作')}}
 export type Skill=keyof typeof skillNames
 export const effortNames={
-  none:'关闭',minimal:'极低',low:'低',medium:'中',high:'高',xhigh:'很高',max:'最高',ultra:'超高',persistent:'持续'
+  get none(){return tr('关闭')},get minimal(){return tr('极低')},get low(){return tr('低')},get medium(){return tr('中')},get high(){return tr('高')},get xhigh(){return tr('很高')},get max(){return tr('最高')},get ultra(){return tr('超高')},get persistent(){return tr('持续')}
 } as const
 export type Effort=keyof typeof effortNames
 export type Thinking=Effort|'auto'|''
@@ -184,12 +186,14 @@ export interface CheckResult {
 /** A missing suite and a failed run require different next steps. Older hosts
  * can include unsuccessful Python cases in the total of a failed check. */
 export function testEvidence(check:Pick<CheckResult,'passed'|'tests'|'exit'>) {
-  if(check.passed&&check.tests>0)return check.tests+' 项测试通过'
-  if(check.exit==null)return '未执行程序测试'
-  if(check.exit===0)return check.tests?'部分测试组没有用例通过':'没有用例通过'
-  return '用例失败或运行出错'
+  if(check.passed&&check.tests>0)return tr('{0} 项测试通过',check.tests)
+  if(check.exit==null)return tr('未运行程序测试')
+  if(check.exit===0)return check.tests?tr('部分测试组没有用例通过'):tr('没有用例通过')
+  return tr('用例失败或运行出错')
 }
 export interface Room extends Setup, Journal {
+  /** Language for scheduled turns. Rooms from earlier versions used Chinese. */
+  language?:Language
   assistant?:import('./assistant.ts').Assignment
   id: string
   createdAt: number
@@ -256,7 +260,7 @@ export interface Summary extends Pick<Room,'id'|'title'|'rev'|'cycle'|'status'|'
   count: number
   done: number
   busy: number
-  progress?:{percent:number;left:string;turns:number;limit:number;active:string[];queued:number}
+  progress?:{language?:Language;percent:number;left:string;turns:number;limit:number;active:string[];queued:number;estimate?:boolean;rateLimited?:boolean}
   attention?:{type:GateType;at:number;reason:string;task?:string;actor?:string}
 }
 export interface View {
@@ -296,13 +300,13 @@ export interface Info {
   concurrency: number
   now: number
 }
-export const gateTitles:Record<GateType,string>={plan:'请确认分工',error:'需要处理运行错误',decision:'成员需要答复',recovery:'需要确认恢复',budget:'回合预算已用完',repair:'已达返工上限'}
+export const gateTitles:Record<GateType,string>={get plan(){return tr('请确认分工')},get error(){return tr('需要处理运行错误')},get decision(){return tr('智能体需要你答复')},get recovery(){return tr('需要确认恢复')},get budget(){return tr('回合已用完')},get repair(){return tr('已达到修改次数上限')}}
 export const teamDefault: Member[] = [
-  { id: 'a1', name: 'Codex', provider: 'codex', role: '统筹计划、核心实现与严谨复核', model: '', strengths:['core','architecture','analysis'] },
-  { id: 'a2', name: 'Antigravity', provider: 'antigravity', role: '界面实现、边界测试与独立复核', model: '', strengths:['ui','test','docs'] }
+  { id: 'a1', name: 'Codex', provider: 'codex', get role(){return tr('统筹计划、核心实现与严谨复核')}, model: '', strengths:['core','architecture','analysis'] },
+  { id: 'a2', name: 'Antigravity', provider: 'antigravity', get role(){return tr('界面实现、边界测试与独立复核')}, model: '', strengths:['ui','test','docs'] }
 ]
 export const agentChoices:Member[]=[...teamDefault,
-  {id:'a3', name:'Claude',provider:'claude',role:'审查边界、梳理方案与补齐文档',model:'',strengths:['test','analysis','docs']}]
+  {id:'a3', name:'Claude',provider:'claude',get role(){return tr('审查边界、梳理方案与补齐文档')},model:'',strengths:['test','analysis','docs']}]
 export function leaderOf(r:Pick<Setup,'team'|'leader'>) {return r.team.find(a=>a.id===r.leader)??r.team[0]}
 export function availableTeam(cli:Info['cli']):Member[]{
   const signed=agentChoices.filter(a=>cli[a.provider]?.signedIn)
@@ -310,38 +314,38 @@ export function availableTeam(cli:Info['cli']):Member[]{
   // A newly detected third provider should not consume quota without explicit selection.
   if(signed.length>=2)return signed.slice(0,2).map((a,i)=>({...a,id:'a'+(i+1)}))
   const m=signed[0]
-  return teamDefault.map((a,i)=>({...a,name:m.name+(i?'-复核':''),provider:m.provider}))
+  return teamDefault.map((a,i)=>({...a,name:m.name+(i?tr('-复核'):''),provider:m.provider}))
 }
 export function membersByRole(r:Pick<Setup,'team'|'leader'>) {
   const lead=leaderOf(r)
   return [lead,...r.team.filter(m=>m.id!==lead.id)]
 }
 export const defaults: Options = {dispatch:'auto',discussionRounds:1,sessions:'thread',check: 'auto', askPlan: false, maxTurns: 48, maxRepairs: 4, parallel: 2, timeoutSec: 300}
-export const roles: Record<Role,string> = {draft:'判断任务范围', discuss:'讨论分工', plan:'整理计划', work:'执行任务', review:'独立复核', check:'运行验收', audit:'最终复核', answer:'回复问题',triage:'处理新要求',mediate:'Leader 协调分歧',report:'Leader 汇报交付'}
-export const phases: Record<Phase,string> = {draft:'提出方案', discuss:'讨论分工', plan:'形成计划', work:'协作实施', check:'自动验收', audit:'最终复核', done:'已交付'}
-export const states: Record<Status,string> = {running:'进行中', waiting:'等你处理', paused:'已暂停', finished:'已完成', cancelled:'已取消'}
-export const checkNames: Record<CheckMode,string> = {auto:'自动识别', static:'静态检查与互审', node:'Node.js 测试', python:'Python 单元测试'}
+export const roles: Record<Role,string> = {get draft(){return tr('评估任务范围')}, get discuss(){return tr('讨论分工')}, get plan(){return tr('整理计划')}, get work(){return tr('执行任务')}, get review(){return tr('独立复核')}, get check(){return tr('运行验收')}, get audit(){return tr('最终复核')}, get answer(){return tr('回答问题')},get triage(){return tr('处理新需求')},get mediate(){return tr('负责人协调分歧')},get report(){return tr('负责人汇报交付')}}
+export const phases: Record<Phase,string> = {get draft(){return tr('提出方案')}, get discuss(){return tr('讨论分工')}, get plan(){return tr('确定计划')}, get work(){return tr('协作执行')}, get check(){return tr('自动验收')}, get audit(){return tr('最终复核')}, get done(){return tr('已交付')}}
+export const states: Record<Status,string> = {get running(){return tr('进行中')}, get waiting(){return tr('待你处理')}, get paused(){return tr('已暂停')}, get finished(){return tr('已完成')}, get cancelled(){return tr('已取消')}}
+export const checkNames: Record<CheckMode,string> = {get auto(){return tr('自动识别')}, get static(){return tr('静态检查与互审')}, get node(){return tr('Node.js 测试')}, get python(){return tr('Python 单元测试')}}
 export const providers: Record<Provider,string> = {codex:'Codex CLI', antigravity:'Antigravity CLI',claude:'Claude Code CLI'}
-export const demoGoal = '开发一个温度换算模块，支持摄氏、华氏双向转换。拒绝无效输入，交付边界测试和使用文档。'
+export const demoGoal = ()=>tr('开发一个温度换算模块，支持摄氏、华氏双向转换。拒绝无效输入，交付边界测试和使用文档。')
 export function nameOf(r: Pick<Room,'team'>, id: string) {
-  return id === 'user' ? '我' : id === 'system' ? '合流' : id === 'assistant' ? '主 Bot' : r.team.find(a=>a.id===id)?.name ?? id
+  return id === 'user' ? tr('我') : id === 'system' ? tr('合流') : id === 'assistant' ? tr('你的助理') : r.team.find(a=>a.id===id)?.name ?? id
 }
 export function isTerminal(r: Pick<Room,'status'>) { return ['finished','cancelled'].includes(r.status) }
 export function needsDecision(r:Summary){
   return !r.archived&&!isTerminal(r)&&(r.status==='waiting'||!!r.decisions?.count)
 }
 export function summaryState(r:Summary){
-  if(r.status!=='waiting'&&needsDecision(r))return states[r.status]+' · 待决定'
-  if(r.status==='finished'&&r.proof?.pending)return '已交付 · 待验证 '+r.proof.pending+' 项'
+  if(r.status!=='waiting'&&needsDecision(r))return tr('{0} · 等你决定',states[r.status])
+  if(r.status==='finished'&&r.proof?.pending)return tr('已交付 · {0} 项待验证',r.proof.pending)
   if(r.status!=='running')return states[r.status]
-  if(r.phase==='done')return '回复追问'
-  if(r.progress?.left==='额度冷却')return '等待额度'
-  return r.reporting?'Leader 汇报':phases[r.phase]
+  if(r.phase==='done')return tr('回复追问')
+  if(r.progress?.rateLimited||r.progress?.left==='额度冷却')return tr('等待额度')
+  return r.reporting?tr('负责人汇报'):phases[r.phase]
 }
 export function summarize(r: Room): Summary {
   const {id,title,rev,cycle,status,phase,engine,updatedAt,archived} = r
-  const {percent,left,done}=forecast(r,updatedAt)
-  const progress={percent,left,turns:r.turns,limit:r.options.maxTurns,queued:r.queue?.length??0,
+  const {percent,left,done,seconds,rateLimited}=forecast(r,updatedAt)
+  const progress={language:language(),percent,left,...(seconds?{estimate:true}:{}),...(rateLimited?{rateLimited}:{}),turns:r.turns,limit:r.options.maxTurns,queued:r.queue?.length??0,
     active:r.active.map(j=>nameOf(r,j.actor)+' · '+roles[j.kind]+(j.task?' '+j.task:''))}
   const requests=decisions(r).sort((a,b)=>priority(b)-priority(a)||(a.at??0)-(b.at??0))
   const g=status==='waiting'&&r.gate?r.gate:requests[0]

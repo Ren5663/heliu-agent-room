@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import {unsafeToRemember} from '../shared/secrets.ts'
 import type {InputFile} from '../shared/types.ts'
 
@@ -99,10 +100,10 @@ export class Drafts {
       this.#mark()
       this.#update({loaded:true,enabled:true,restored})
       if(edited||saved.length!==restored)await this.flush()
-    }catch{this.#update({loaded:true,issue:'设备未能读取加密草稿。解锁设备后重试，当前仅保留在内存。'})}
+    }catch{this.#update({loaded:true,issue:tr('无法读取加密草稿，请解锁设备后重试。当前草稿只保存在内存中。')})}
   }
   async enable(on:boolean){
-    if(!this.#vault||this.#closed)throw new Error('此环境不支持持久草稿')
+    if(!this.#vault||this.#closed)throw new Error(tr('当前环境无法长期保存草稿。'))
     if(on){
       this.#update({enabled:true,issue:undefined})
       await this.flush()
@@ -111,7 +112,7 @@ export class Drafts {
       clearTimeout(this.#timer)
       this.#update({enabled:false,issue:undefined,saved:0})
       const vault=this.#vault
-      this.#queue=this.#queue.then(()=>vault.remove()).catch(()=>this.#update({issue:'未能删除加密副本，请重试清除。'}))
+      this.#queue=this.#queue.then(()=>vault.remove()).catch(()=>this.#update({issue:tr('无法删除加密副本，请重试。')}))
       await this.#queue
     }
   }
@@ -135,7 +136,7 @@ export class Drafts {
       const value={...v,files:omit?[]:v.files,missing:omit?v.files.length:v.missing}
       documents.push({id,value})
     }
-    return {documents,issue:skipped?'含疑似凭据或超过 60 条，部分草稿仅留在内存。':missing?'附件超出 512 KiB 或疑似包含凭据。恢复后需重新添加。':undefined}
+    return {documents,issue:skipped?tr('部分草稿可能包含凭据，或数量超过 60 条，只保存在内存中。'):missing?tr('附件超过 512 KiB 或可能包含凭据，恢复草稿后需重新添加。'):undefined}
   }
   flush=()=>{
     clearTimeout(this.#timer)
@@ -146,17 +147,17 @@ export class Drafts {
       const {documents,issue}=this.#documents()
       await vault.write(documents)
       if(!this.#closed&&this.#status.enabled)this.#update({saved:Date.now(),issue})
-    }).catch(()=>this.#update({issue:'写入加密草稿失败，最新内容仅在本窗口。请检查存储空间或关闭其他窗口后重试。'}))
+    }).catch(()=>this.#update({issue:tr('加密草稿保存失败，最新内容只在当前窗口。请检查可用空间或关闭其他窗口后重试。')}))
     return this.#queue
   }
   async markSending(id:string,expected:ChatDraft,key:string){
-    if(this.#closed||expected.pending||this.current(id)!==expected)throw new Error('输入已变化，请核对后再发送')
+    if(this.#closed||expected.pending||this.current(id)!==expected)throw new Error(tr('内容有变化，请核对后再发送。'))
     const sent={...expected,pending:key}
     this.#drafts.set(id,sent)
     this.#notify()
     await this.flush()
-    if(this.#closed)throw new Error('已退出，取消发送')
-    if(this.current(id)!==sent)throw new Error('草稿已更改，取消发送')
+    if(this.#closed)throw new Error(tr('已退出，取消发送。'))
+    if(this.current(id)!==sent)throw new Error(tr('草稿已更改，取消发送。'))
     return sent
   }
   unsent(id:string,expected:ChatDraft){

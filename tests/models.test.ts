@@ -48,9 +48,9 @@ test('调用只加每轮参数，手填、完整变体、固定型号和不支�
   const cli=catalogInfo().cli
   const m=configured[1],cap=cli.antigravity
   assert.equal(selectionError(m,cap),'')
-  assert.match(selectionError({...m,model:''},cap),/具体模型/)
-  assert.match(selectionError({...m,model:'fixed'},cap),/未提供/)
-  assert.match(selectionError({...m,model:'other'},cap),/目录/)
+  assert.match(selectionError({...m,model:''},cap),/选择模型/)
+  assert.match(selectionError({...m,model:'fixed'},cap),/不支持 high 档/)
+  assert.match(selectionError({...m,model:'other'},cap),/列表里没有这个模型/)
   assert.equal(selectionError({...m,model:'other',effort:''},cap),'')
   assert.match(selectionError({...m,model:'fixed',effort:'auto'},cap),/可调/)
   const legacy={...m,model:'gemini-4-neon-high'}
@@ -76,7 +76,7 @@ test('按阶段只选真实支持的常规档位，固定值优先，额外高�
   task.category='docs'
   assert.equal(req('work').effort,'medium')
   task.rounds++
-  assert.match(req('work').reason!,/返工/)
+  assert.match(req('work').reason!,/修改与修复/)
   assert.equal(req('work',{...configured[0],model:'codex-lite'}).effort,'low')
   assert.equal(req('answer',configured[1]).effort,'high')
   assert.equal(req('answer',{...configured[0],effort:'persistent'}).effort,'persistent')
@@ -130,7 +130,7 @@ test('刷新后原档位消失就等待处理，不扣回合、不静默降级�
   const {id}=e.create({goal:'说明',team:configured,options:{check:'static'}})
   const r=await until(s,id,r=>r.status==='waiting')
   assert.equal(r.gate?.type,'error')
-  assert.match(r.gate!.reason,/目录/)
+  assert.match(r.gate!.reason,/列表里没有这个模型/)
   assert.equal(r.turns,0)
   assert.equal(calls,0)
   e.control(id,{op:'engine',actor:'a1',provider:'codex',model:'custom',effort:''})

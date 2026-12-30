@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import type { Room } from './types.ts'
 
 export interface Forecast {
@@ -7,20 +8,21 @@ export interface Forecast {
   left:string
   basis:string
   seconds?:number
+  rateLimited?:boolean
 }
 function format(lo:number,hi:number) {
-  const label=(n:number)=>n<60?n+' 秒':n<3600?Math.ceil(n/60)+' 分钟':(n/3600).toFixed(1)+' 小时'
-  if(hi<60)return '约 '+Math.floor(lo/5)*5+'–'+Math.ceil(hi/5)*5+' 秒'
+  const label=(n:number)=>n<60?tr('{0} 秒',n):n<3600?tr('{0} 分钟',Math.ceil(n/60)):tr('{0} 小时',(n/3600).toFixed(1))
+  if(hi<60)return tr('约 {0}–{1} 秒',Math.floor(lo/5)*5,Math.ceil(hi/5)*5)
   if(hi<3600){
     const a=Math.max(1,Math.floor(lo/60)),b=Math.ceil(hi/60)
-    return '约 '+(a===b?String(a):a+'–'+b)+' 分钟'
+    return tr('约 {0} 分钟',(a===b?String(a):a+'–'+b))
   }
-  return '约 '+label(lo)+'–'+label(hi)
+  return tr('约 {0}–{1}',label(lo),label(hi))
 }
 export function cooldown(r:Room,now:number){
   if(r.status!=='running'||r.active.length||!r.quotaUntil||r.quotaUntil<=now)return ''
   const minutes=Math.ceil((r.quotaUntil-now)/60000)
-  return '共享额度冷却，约 '+minutes+' 分钟后重试。服务商实际恢复时间未知。'
+  return tr('共享额度暂时受限，约 {0} 分钟后重试。服务商实际恢复时间未知。',minutes)
 }
 /** Progress is milestone-based. Time alone never moves an acceptance gate forward. */
 export function forecast(r:Room,now:number):Forecast {
@@ -33,12 +35,12 @@ export function forecast(r:Room,now:number):Forecast {
   const progress={draft:round(2),discuss:round(6+6*discussing),plan:13,work:15+70*units/Math.max(1,total),check:85,audit:r.assistant?.audit?98:95,done:100}[r.phase]
   const percent=r.phase==='done'||r.status==='finished'?100:Math.min(99,Math.round(progress))
   const result={percent,done,total}
-  if(r.phase==='done'||r.status==='finished')return {...result,left:'已完成',seconds:0,basis:'本期文件已交付。单项验证结果请查看验收清单。追问不会改变交付进度。'}
-  if(r.status!=='running')return {...result,left:r.status==='waiting'?'等待处理':r.status==='paused'?'已暂停':'已取消',basis:'恢复协作后重新估计。'}
-  if(r.holds?.length)return {...result,left:'部分待处理',basis:'仍有 '+r.holds.length+' 个问题影响进度。无关任务可以继续，答复后再估计总用时。'}
+  if(r.phase==='done'||r.status==='finished')return {...result,left:tr('已完成'),seconds:0,basis:tr('本轮文件已交付。各项验证结果请查看验收清单。追问不会改变交付进度。')}
+  if(r.status!=='running')return {...result,left:r.status==='waiting'?tr('等待处理'):r.status==='paused'?tr('已暂停'):tr('已取消'),basis:tr('恢复协作后会重新估算。')}
+  if(r.holds?.length)return {...result,left:tr('部分任务等待处理'),basis:tr('还有 {0} 个问题影响进度。其他任务可以继续，答复后会重新估算总用时。',r.holds.length)}
   const blocked=cooldown(r,now)
-  if(blocked)return {...result,left:'额度冷却',basis:blocked}
-  if(!total)return {...result,left:'规划中',basis:'生成任务依赖和分工后开始估算。'}
+  if(blocked)return {...result,rateLimited:true,left:tr('额度暂时受限'),basis:blocked}
+  if(!total)return {...result,left:tr('规划中'),basis:tr('确定分工和任务顺序后开始估算。')}
   const count=Object.values(r.usage).reduce((n,u)=>n+(u.samples??u.received),0)
   function seconds(actor:string){
     const u=r.usage[actor]
@@ -86,6 +88,6 @@ export function forecast(r:Room,now:number):Forecast {
   const raw=exclusive+busy+tail+report+(r.phase==='audit'?0:Math.max(1,(r.checks.at(-1)?.duration??3000)/1000))
   const low=Math.max(5,raw*(count<5?.55:.72))
   const high=Math.max(low+5,raw*(count<5?1.85:1.45))
-  const basis=r.engine==='demo'?'演示按固定脚本估计。':`参考 ${count} 次已上报的回合、依赖与并行度。计划占 15%，任务和互审占 70%，验收与终审占 15%。返工会改变估计。`
+  const basis=r.engine==='demo'?tr('演示按固定脚本估算。'):tr('参考已上报的 {0} 个回合、任务依赖和并行情况。计划占 15%，任务和互审占 70%，验收和终审占 15%。修改会影响估算。',count)
   return {...result,left:format(low,high),seconds:Math.round(raw),basis}
 }

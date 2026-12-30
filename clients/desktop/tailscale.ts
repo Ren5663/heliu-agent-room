@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import {networkInterfaces} from 'node:os'
 import {win32} from 'node:path'
 import {statSync} from 'node:fs'
@@ -16,9 +17,9 @@ export function tailscalePaths(os=process.platform,env=process.env) {
 export function verifiedAddress(status:unknown,addresses:string[]) {
   const record=status as {BackendState?:unknown;TailscaleIPs?:unknown;Self?:{TailscaleIPs?:unknown}}
   const ips=record?.TailscaleIPs??record?.Self?.TailscaleIPs
-  insist(record?.BackendState==='Running'&&Array.isArray(ips),'Tailscale 未连接，请先在这台电脑上登录并连接。')
+  insist(record?.BackendState==='Running'&&Array.isArray(ips),tr('Tailscale 未连接，请先在这台电脑上登录并连接。'))
   const matches=ips.filter((v):v is string=>typeof v==='string'&&tailRange(v)&&addresses.includes(v))
-  insist(matches.length===1&&addresses.filter(a=>a===matches[0]).length===1,'无法确认唯一可用的 Tailscale IPv4，未开启共享。')
+  insist(matches.length===1&&addresses.filter(a=>a===matches[0]).length===1,tr('无法确认唯一可用的 Tailscale IPv4，未开启共享。'))
   return matches[0]
 }
 export function localIPv4(){
@@ -26,7 +27,7 @@ export function localIPv4(){
 }
 export async function detectTail(){
   const file=tailscalePaths().find(p=>{try{return statSync(p).isFile()}catch{return false}})
-  insist(file,'未找到 Tailscale 客户端，请确认已安装在常用位置并连接。')
+  insist(file,tr('未找到 Tailscale 客户端，请确认已安装在常用位置并连接。'))
   const dir=tempDir()
   try{
     const result=await execute({file,args:['status','--json','--peers=false'],cwd:dir.dir,timeout:6000,
@@ -35,6 +36,6 @@ export async function detectTail(){
     return verifiedAddress(JSON.parse(result.out),localIPv4())
   }catch(e){
     if(e instanceof ClientError)throw e
-    throw new ClientError('无法确认 Tailscale 已连接，请检查本机的 Tailscale 客户端。')
+    throw new ClientError(tr('无法确认 Tailscale 已连接，请检查本机的 Tailscale 客户端。'))
   }finally{dir.clean()}
 }

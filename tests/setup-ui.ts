@@ -37,7 +37,7 @@ try{
   await p.goto(server.base+'/#ticket='+ticket)
   const goal='我的目标在安装期间必须保留'
   await p.locator('.bot-compose textarea').first().fill(goal)
-  await button('接入第一个 Agent').click()
+  await button('连接第一个智能体').click()
   await p.getByText('未安装 CLI',{exact:true}).first().waitFor()
   assert.equal(await button('一键安装').count(),3)
   const card=p.locator('.member-card').filter({hasText:'Claude Code CLI'})
@@ -61,7 +61,7 @@ try{
   await card.getByText('已登录',{exact:true}).waitFor()
   await button('关闭').click()
   await p.getByTitle('协作设置').click()
-  await button('逐个配置成员').click()
+  await button('逐个设置智能体').click()
   await p.locator('.teamlist .member-row').filter({hasText:'Claude Code'}).first().waitFor()
   assert.equal(await p.locator('.compose textarea').first().inputValue(),goal)
   assert(await button('开始协作').isEnabled())

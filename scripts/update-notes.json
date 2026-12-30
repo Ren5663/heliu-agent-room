@@ -1,9 +1,15 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "notes": [
-    "全新莫兰迪浅色与深色界面。主 Bot、群聊和进度看板更简洁，工作台支持按功能名称搜索。",
-    "执行中的局部提问也会出现在待决定和协作总览。切换协作室失败时，原来的工作和草稿保持不变。",
-    "改进中文输入、手机配对、消息搜索和断线后的送达核对。建议主机与各端一起升级。",
-    "Claude Code 需要 API 或受支持的云服务授权，费用可能另计。检测到个人订阅时将暂停派工。"
+    "“你的助理”接收需求，负责人在协作空间里分工。已有项目、记录与设备配对继续可用。",
+    "“外观与语言”提供六款主题，默认使用像素艺术。每款都支持浅色和深色，偏好只保存在当前设备。",
+    "可跟随系统或手动切换中英文。新任务沿用创建时的语言，已有对话和文件保留原文。",
+    "建议主机和客户端一起升级。Windows 试用包未签名，macOS 试用包未公证，iOS 需自行签名。"
+  ],
+  "notesEn": [
+    "Send tasks to Your assistant. The lead assigns work to agents in each collaboration space. Existing projects, history and paired devices stay available.",
+    "Choose one of six themes in Display & language. Pixel art is the default. Each theme has light and dark modes. Preferences stay on this device.",
+    "Follow the system language or switch between Chinese and English. New tasks keep their starting language. Existing conversations and files stay in the original language.",
+    "Update the host and clients together. Windows test builds are unsigned. macOS builds are not notarized. Sign the iOS project in Xcode."
   ]
 }

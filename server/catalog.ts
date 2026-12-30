@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import {execute,tempDir} from './process.ts'
 import {binaries} from '../shared/types.ts'
 import {allowedModel,isEffort,levels} from '../shared/models.ts'
@@ -79,7 +80,7 @@ export async function discover(provider:Provider):Promise<Catalog> {
         {id:'opus',label:'Opus',levels},
         {id:'haiku',label:'Haiku',levels:[]}
       ]
-      result.catalogNote='Claude Code 提供模型别名。可用性和强度受版本与账号限制，也可手填完整型号。'
+      result.catalogNote=tr('Claude Code 提供模型别名，可用模型和思考强度受版本及账号限制。你也可以手动输入完整型号。')
       return result
     }
     const response=await run(codex?['debug','models']:['--no-server','--output-format','json','models'])
@@ -97,9 +98,9 @@ export async function discover(provider:Provider):Promise<Catalog> {
     const capable=codex?await supports(['exec','--help'])&&await supports(['exec','resume','--help']):await supports(['--no-server','--help'])
     result.models=codex?codexCatalog(raw,capable):antigravityCatalog(raw,capable)
     if(!result.models.length)throw new Error('empty')
-    if(!capable)result.catalogNote='当前 CLI 未报告单次思考强度参数，仅提供模型选择。'
+    if(!capable)result.catalogNote=tr('当前 CLI 没有提供单回合思考强度参数，只能选择模型。')
   }catch{
-    result.catalogNote='本次未读到模型目录。可刷新，或手填模型标识并跟随默认强度。'
+    result.catalogNote=tr('暂时无法读取模型列表。你可以刷新，或手动输入模型标识并使用默认强度。')
   }finally{dir.clean()}
   return result
 }

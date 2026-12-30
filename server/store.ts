@@ -1,3 +1,5 @@
+import {language} from '../shared/language.ts'
+import {tr} from './i18n.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -26,7 +28,7 @@ export class Store {
     this.lock=new DatabaseSync(resolve(this.dir,'writer.lock'))
     try {this.lock.exec('BEGIN EXCLUSIVE')} catch {
       this.lock.close()
-      throw new Error('此数据目录已有进程正在使用，请连接原进程或指定其他目录')
+      throw new Error(tr('这个数据目录正在使用中。请连接原服务或指定其他目录'))
     }
     this.db=new DatabaseSync(resolve(this.dir,'rooms.sqlite'))
     this.db.exec(`
@@ -58,7 +60,7 @@ export class Store {
   close() { this.db.close(); this.lock.close() }
   get(id:string):Room {
     const row=this.db.prepare('SELECT data FROM rooms WHERE id=?').get(id)
-    insist(row,'协作室不存在',404)
+    insist(row,tr('协作空间不存在'),404)
     const r=JSON.parse(String(row.data)) as Room
     r.sessions??={}
     r.options.sessions??='isolated'
@@ -68,6 +70,8 @@ export class Store {
     return this.db.prepare('SELECT summary FROM rooms ORDER BY updated DESC, rowid DESC').all().map(x=>{
       const v=JSON.parse(String(x.summary)) as Summary
       // Pre-1.1 snapshots remain usable without rewriting old rooms.
+      // Refresh short-lived labels on demand, without rewriting stored history.
+      if(v.status==='running'&&v.progress?.language!==language())return summarize(this.get(v.id))
       return v.progress||v.archived||v.status==='cancelled'||v.status==='finished'?v:summarize(this.get(v.id))
     })
   }
@@ -76,7 +80,7 @@ export class Store {
   }
   past(id:string,cycle:number):Room {
     const row=this.db.prepare('SELECT data FROM past WHERE room=? AND cycle=?').get(id,cycle)
-    insist(row,'没有找到这次计划',404)
+    insist(row,tr('没有找到这次计划'),404)
     return JSON.parse(String(row.data))
   }
   history(id:string,limit=-1):Message[] {
@@ -106,19 +110,19 @@ export class Store {
   }
   size(sha:string) {
     const row=this.db.prepare('SELECT bytes FROM blobs WHERE hash=?').get(sha)
-    if(!row) throw new Error('工件内容缺失')
+    if(!row) throw new Error(tr('缺少交付文件内容'))
     return Number(row.bytes)
   }
   read(id:string, sha:string):string {
     const row=this.db.prepare('SELECT value FROM blobs JOIN versions USING(hash) WHERE room=? AND hash=?').get(id,sha)
-    insist(row,'未在本协作室找到文件版本',404)
+    insist(row,tr('未在本协作空间找到文件版本'),404)
     return String(row.value)
   }
   // User requests and room transitions share one transaction and a post-commit notification.
   #changed?:Set<string>
   #cleanups?:Set<()=>void>
   undoOnFailure(fn:()=>void){
-    if(!this.#cleanups)throw new Error('请在写入事务中登记临时目录')
+    if(!this.#cleanups)throw new Error(tr('请在写入事务中登记临时目录'))
     this.#cleanups.add(fn)
   }
   atomic<T>(fn:()=>T):T {
@@ -129,7 +133,7 @@ export class Store {
     let result:T
     try {
       result=fn()
-      if(result instanceof Promise) throw new Error('异步操作不应在事务中执行')
+      if(result instanceof Promise) throw new Error(tr('异步操作不应在事务中执行'))
       this.db.exec('COMMIT')
     } catch(e) {
       this.db.exec('ROLLBACK')
@@ -140,15 +144,15 @@ export class Store {
     return result
   }
   notifyAssistant(){
-    if(!this.#changed)throw new Error('请在写入事务中通知主 Bot')
+    if(!this.#changed)throw new Error(tr('请在写入事务中通知助理'))
     this.#changed.add('')
   }
   once<T>(key:string,digest:string,fn:()=>T):T {
     return this.atomic(()=>{
-      insist(/^[0-9a-z_-]{12,128}$/i.test(key),'请提供有效的幂等请求标识')
+      insist(/^[0-9a-z_-]{12,128}$/i.test(key),tr('请提供有效的幂等请求标识'))
       const old=this.db.prepare('SELECT fingerprint,response FROM requests WHERE key=?').get(key)
       if(old){
-        if(old.fingerprint!==digest) throw new ClientError('同一请求标识不能用于不同操作',409)
+        if(old.fingerprint!==digest) throw new ClientError(tr('同一请求标识不能用于不同操作'),409)
         return JSON.parse(String(old.response))
       }
       const result=fn()

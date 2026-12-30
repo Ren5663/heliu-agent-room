@@ -1,3 +1,4 @@
+import {tr} from './i18n.ts'
 import {ClientError,hash} from './validate.ts'
 import type {InputFile} from '../shared/types.ts'
 import type {Duplicate} from '../shared/studio.ts'
@@ -25,7 +26,7 @@ function similar(a:string,b:string){
 }
 export class DuplicateRequest extends ClientError {
   matches:Duplicate[]
-  constructor(matches:Duplicate[]){super('发现相似工作，请选择继续原任务或单独执行',409);this.matches=matches}
+  constructor(matches:Duplicate[]){super(tr('发现相似任务。请选择继续原任务或单独执行'),409);this.matches=matches}
 }
 export function duplicates(s:Store,goal:string,files:InputFile[],space?:string){
   const found:Duplicate[]=[]
@@ -36,7 +37,7 @@ export function duplicates(s:Store,goal:string,files:InputFile[],space?:string){
     const same=normalize(other)===normalized
     if(!same&&(item.delivered||!similar(other,goal)))return
     const otherFiles=Object.keys(manifest).map(path=>path+'='+manifest[path]).sort().join('\n')
-    const reason=(same?'目标文字相同':'工作内容相近')+(otherFiles===versions?(versions?'，附件相同':''):'，附件版本不同')
+    const reason=(same?tr('目标文字相同'):tr('任务内容相近'))+(otherFiles===versions?(versions?tr('，附件相同'):''):tr('，附件版本不同'))
     const paths=[...new Set([...Object.keys(manifest),...files.map(f=>f.path)])]
     const changes=otherFiles===versions?[]:paths.filter(p=>{const file=files.find(f=>f.path===p);return !file||manifest[p]!==hash(file.content)}).slice(0,3)
     found.push({...item,reason,...(!same?{previous:other.slice(0,240)}:{}),changes})
@@ -45,14 +46,14 @@ export function duplicates(s:Store,goal:string,files:InputFile[],space?:string){
   for(const x of s.db.prepare('SELECT id,state,data FROM intake').iterate()){
     const p=JSON.parse(String(x.data))
     const list:InputFile[]=p.input.files
-    consider({id:String(x.id),title:p.title,state:'等待派工',updated:p.at},p.input.goal,
+    consider({id:String(x.id),title:p.title,state:tr('等待分配'),updated:p.at},p.input.goal,
       Object.fromEntries(list.map(f=>[f.path,hash(f.content)])),p.space?.id)
   }
   for(const summary of s.list()){
     if(summary.archived||summary.engine==='demo'||summary.status==='cancelled'||found.length>=5)continue
     const r=s.get(summary.id)
-    consider({id:r.id,room:r.id,title:r.title,cycle:r.cycle,state:r.status==='finished'?'已交付':'协作室',delivered:r.status==='finished',updated:r.updatedAt},r.goal,r.original,r.assistant?.space.id)
-    for(const queued of r.queue??[])consider({id:queued.id,room:r.id,title:r.title,cycle:r.cycle,state:'后续队列',updated:queued.at},queued.body,{},r.assistant?.space.id)
+    consider({id:r.id,room:r.id,title:r.title,cycle:r.cycle,state:r.status==='finished'?tr('已交付'):tr('协作空间'),delivered:r.status==='finished',updated:r.updatedAt},r.goal,r.original,r.assistant?.space.id)
+    for(const queued of r.queue??[])consider({id:queued.id,room:r.id,title:r.title,cycle:r.cycle,state:tr('后续任务队列'),updated:queued.at},queued.body,{},r.assistant?.space.id)
   }
   return found.slice(0,5)
 }

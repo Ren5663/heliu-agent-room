@@ -18,7 +18,7 @@ import zlib
 from pathlib import Path, PurePosixPath
 
 LIMIT = 16 * 1024 * 1024
-EXAMPLES = ('meeting', 'duration', 'context', 'travel', 'ranges')
+EXAMPLES = ('meeting', 'duration', 'context', 'travel', 'travel-en', 'ranges')
 FORBIDDEN = set("""
 .git .ssh .aws .config .npmrc .gitconfig .netrc .docker .kube .env .tmp .local
 .codex .claude .gemini .antigravity .gnupg .ds_store node_modules __macosx
@@ -212,7 +212,7 @@ def server(path):
                 'heliu/runtime/LICENSE', 'heliu/runtime/bin/node'}
     expected.update('heliu/dist/web/' + name for name in ('index.html', 'app.js', 'app.css', 'icon.svg'))
     expected.update('heliu/docs/' + x + '.md' for x in
-                    'Agents Assistant Studio Build DesignNotes Install Models Operations Orca PLAN Security Verification'.split())
+                    'Agents Appearance English Assistant Studio Build DesignNotes Install Models Operations Orca PLAN Security Verification'.split())
     with tarfile.open(path, 'r|gz') as tar:
         for member in tar:
             path_check(member.name)
@@ -295,7 +295,7 @@ def check_update(data, source, local, version):
     require(64 <= len(signature) <= 72, 'update signature length')
     inspect_text(raw)
     record = json.loads(raw)
-    require(set(record) == {'schema', 'project', 'version', 'notes', 'files', 'windowsSigned', 'macNotarized'},
+    require(set(record) == {'schema', 'project', 'version', 'notes', 'notesEn', 'files', 'windowsSigned', 'macNotarized'},
             'update payload fields')
     require(record['schema'] == 1 and record['version'] == version and
             isinstance(record['windowsSigned'], bool) and isinstance(record['macNotarized'], bool),
@@ -303,7 +303,7 @@ def check_update(data, source, local, version):
     require(re.fullmatch(r'[A-Za-z0-9-]+/[A-Za-z0-9_.-]+', record['project']) and
             ("releaseProject='" + record['project'] + "'").encode() in source['heliu/shared/updates.ts'],
             'update source repository')
-    require({'version': version, 'notes': record['notes']} ==
+    require({'version': version, 'notes': record['notes'], 'notesEn': record['notesEn']} ==
             json.loads(source['heliu/scripts/update-notes.json']), 'update notes')
     names = {'Heliu-Android.apk', 'Heliu-iOS-Xcode.zip'}
     for cpu in ('x64', 'arm64'):
@@ -344,11 +344,13 @@ def check(root, kit=None, site=None):
     require(small(local['example-output.zip']) == source['heliu/examples/ranges.zip'] and
             small(local['example-report.md']) == source['heliu/examples/ranges.md'], 'loose demo mismatch')
     photos = set('''bot-mobile-empty bot-settings bot-approval bot-review bot-board-live bot-chat
+        zh-theme-1360-settings en-theme-390-settings en-phone-team tour-en-desktop en-member-settings en-update-Android en-bot-chat en-bot-board-live en-studio-mobile en-studio-desktop en-studio-comparison en-diff en-discussion
+        theme-390-settings theme-390-pixel theme-1360-settings theme-1360-pixel english-board tour-en-phone
         bot-mobile-delivery tour-desktop tour-phone adaptive attention desktop-home desktop-login desktop-settings desktop diff discussion
         handoff ios-board ios-chat ios-files ios-history ios-readme leader member-add member-settings
         mobile-install model-setup night pair-phone phone-attention phone-model phone-team team-trial
         trial-phone w390 phone-sheet update-Android windows-files windows-finished windows-liveboard windows-new windows-settings'''.split())
-    studio = '''studio-mobile studio-drafts studio-recovery studio-decision studio-board studio-proof studio-receipts studio-aside studio-duplicates studio-original studio-memory studio-digest studio-accounts studio-routing studio-peer studio-publish studio-grant studio-goals studio-desktop studio-workflow studio-annotations studio-comparison-draft studio-comparison-full studio-comparison studio-project-edit studio-scoped studio-local studio-handover studio-thread'''.split()
+    studio = '''en-studio-proof en-studio-local en-studio-decision en-studio-duplicates en-studio-receipts en-studio-digest en-studio-memory en-studio-aside en-studio-annotations en-studio-routing en-studio-handover en-studio-thread en-studio-original en-studio-recovery en-studio-workflow en-studio-project-edit en-studio-scoped en-studio-accounts en-studio-comparison-full en-studio-peer en-studio-publish studio-mobile studio-drafts studio-recovery studio-decision studio-board studio-proof studio-receipts studio-aside studio-duplicates studio-original studio-memory studio-digest studio-accounts studio-routing studio-peer studio-publish studio-grant studio-goals studio-desktop studio-workflow studio-annotations studio-comparison-draft studio-comparison-full studio-comparison studio-project-edit studio-scoped studio-local studio-handover studio-thread'''.split()
     expected.update(name + '.png' for name in studio)
     expected.update(name + '.png' for name in photos if name + '.png' in local)
     approved = {small(local[k]) for k in expected if k.endswith('.png')}
@@ -356,7 +358,7 @@ def check(root, kit=None, site=None):
     verify_illustrations(guide, approved)
     tour = small(local['Heliu-Studio.html'])
     require(b"connect-src 'none'" in tour and not re.search(rb'<(?:script|iframe|form|object|embed)\b', tour, re.I)
-            and tour.count(b'<section class="step"') == tour.count(b'<img ') == 21, 'tour active content or unexpected scene count')
+            and tour.count(b'<section class="step"') == tour.count(b'<img ') == 42, 'tour active content or unexpected scene count')
     verify_illustrations(tour, {small(local[key + '.png']) for key in studio})
     inspect_files({k: small(local[k]) for k in expected})
     print('Manual illustrations, demo attachments and PNG metadata checked.')

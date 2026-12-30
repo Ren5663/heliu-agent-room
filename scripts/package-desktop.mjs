@@ -50,7 +50,7 @@ function windowsExe(dir,digest,arch){
   metadata.setFileVersion(...version.split('.').map(Number),0,locale.lang)
   metadata.setProductVersion(...version.split('.').map(Number),0,locale.lang)
   metadata.setStringValues(locale,{
-    CompanyName:'Heliu contributors',FileDescription:'合流 · Agent Room',ProductName:'Heliu',
+    CompanyName:'Heliu contributors',FileDescription:'Heliu Desktop',ProductName:'Heliu',
     InternalName:'Heliu',OriginalFilename:'Heliu.exe',ProductVersion:version,FileVersion:version,
     LegalCopyright:'Heliu contributors'
   })

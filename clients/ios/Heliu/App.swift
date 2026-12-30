@@ -73,7 +73,7 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
         },
         digest:{ Data(SHA256.hash(data:$0)) },
         save:{ [weak self] name,data in
-            guard let self else { throw RoomError.invalid("窗口已关闭。") }
+            guard let self else { throw RoomError.invalid(AppCopy.text("窗口已关闭。", "Window closed.")) }
             try self.export(name,data)
         },
         scan:{ [weak self] done in
@@ -88,6 +88,8 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
         view.backgroundColor = .systemBackground
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
+        AppCopy.select(DisplaySettings.read()["language"] ?? "auto")
+        config.userContentController.addScriptMessageHandler(Port(self),contentWorld:.page,name:"heliuDisplay")
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.allowsInlineMediaPlayback = false
         config.setURLSchemeHandler(Resources(),forURLScheme:appScheme)
@@ -128,8 +130,14 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
                                    replyHandler: @escaping @MainActor @Sendable (Any?,String?) -> Void) {
             guard let room = controller, message.webView === room.web, message.frameInfo.isMainFrame,
                   message.frameInfo.request.url?.absoluteString == pageAddress,
-                  message.webView?.url?.absoluteString == pageAddress, let text = message.body as? String,
-                  let packet = try? Packet.decode(text) else { replyHandler(nil,"无效的应用请求");return }
+                  message.webView?.url?.absoluteString == pageAddress else { replyHandler(nil,"Invalid origin"); return }
+            if message.name == "heliuDisplay" {
+                if message.body as? String == "read" { replyHandler(DisplaySettings.read(),nil) }
+                else { replyHandler(DisplaySettings.save(message.body),nil) }
+                return
+            }
+            guard message.name == "heliu", let text = message.body as? String,
+                  let packet = try? Packet.decode(text) else { replyHandler(nil,AppCopy.text("无效的应用请求", "Invalid app request"));return }
             room.bridge.handle(packet){ status,payload in
                 replyHandler(["id":packet.id,"status":status,"text":payload],nil)
             }
@@ -137,7 +145,7 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     private func export(_ name: String,_ bytes: Data) throws {
-        guard presentedViewController == nil else { throw RoomError.invalid("请先完成上一次保存。") }
+        guard presentedViewController == nil else { throw RoomError.invalid(AppCopy.text("请先完成上一次保存。", "Finish the previous save first.")) }
         cleanup()
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("HeliuDelivery",isDirectory:true)
         try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
@@ -163,7 +171,7 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
             guard granted, DataScannerViewController.isAvailable else { endScan(nil);return }
             let reader = DataScannerViewController(recognizedDataTypes:[.barcode(symbologies:[.qr])],
                 qualityLevel:.balanced,recognizesMultipleItems:false,isGuidanceEnabled:true,isHighlightingEnabled:true)
-            reader.title = "扫描主机配对码"
+            reader.title = AppCopy.text("扫描主机配对码", "Scan the pairing code")
             reader.delegate = self
             reader.navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem:.cancel,target:self,action:#selector(cancelScan))
             let nav = UINavigationController(rootViewController:reader)

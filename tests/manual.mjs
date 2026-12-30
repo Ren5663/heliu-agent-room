@@ -14,7 +14,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto(url.href)
- assert.equal(await page.locator('article').count(),13)
+ assert.equal(await page.locator('article').count(),15)
  // The offline guide, shortcuts and mobile launcher must use the same field
  // color as the current SVG, even when building from pre-rendered artwork.
  const fill=readFileSync('web/icon.svg','utf8').match(/<rect\b[^>]*fill="(#[0-9a-f]{6})"/i)?.[1]?.toLowerCase()
@@ -34,7 +34,11 @@ try{
    },asset)
    assert.equal(actual,fill,'Regenerate application icon '+size+' after changing the master SVG')
  }
- assert.equal(await page.locator('article h1').count(),13)
+ assert.equal(await page.locator('article h1').count(),15)
+ assert.equal(await page.locator('#english').getAttribute('lang'),'en')
+ assert.match(await page.locator('#english').innerText(),/Display & language/)
+ assert.match(await page.locator('#appearance').innerText(),/像素艺术/)
+ assert.equal(await page.locator('#appearance tbody tr').first().locator('td').count(),3)
  assert.equal(await page.locator('script,iframe,object,form,embed').count(),0)
  const report=await page.evaluate(()=>{
    const targets=Array.from(document.querySelectorAll('[id]'),n=>n.id)

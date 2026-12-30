@@ -134,9 +134,9 @@ final class Network {
                     if(!stopped&&book.current(scope))cb.complete(id,200,response.toString());
                     else cb.complete(id,409,"{}");
                 }catch(SecurityException invalid){
-                    cb.complete(id,400,"{\"error\":\"更新签名、应用身份或版本校验失败，已停止更新。\"}");
+                    cb.complete(id,400,UiText.choose("{\"error\":\"更新签名、应用身份或版本校验失败，已停止更新。\"}", "{\"error\":\"Update stopped. Couldn’t verify the signature, app identity or version.\"}"));
                 }catch(Exception unavailable){
-                    cb.complete(id,503,"{\"error\":\"无法从 GitHub 获取更新，请检查网络后重试。\"}");
+                    cb.complete(id,503,UiText.choose("{\"error\":\"无法从 GitHub 获取更新，请检查网络后重试。\"}", "{\"error\":\"Couldn’t reach GitHub. Check your connection and try again.\"}"));
                 }
                 return;
             }
@@ -146,7 +146,7 @@ final class Network {
             if(directory){cb.complete(id,200,new JSONObject(book.publicInfo()).put("updates",updates!=null).toString());return;}
             synchronized(this){
                 if(!book.current(scope)||switching||admin&&writes!=0){
-                    cb.complete(id,409,"{\"error\":\"连接已切换或正在提交其他操作，请重试。\"}");return;
+                    cb.complete(id,409,UiText.choose("{\"error\":\"连接已切换或正在提交其他操作，请重试。\"}", "{\"error\":\"The connection changed or another action is in progress. Try again.\"}"));return;
                 }
                 if(admin){changing=true;switching=true;}
                 if(post||path.contains("/download?")){writing=true;writes++;}
@@ -161,7 +161,7 @@ final class Network {
                     JSONObject value=drafts.run(selected,new JSONObject(body));
                     if(!stopped&&book.current(scope)&&selected==book.selected())cb.complete(id,200,value.toString());
                     else cb.complete(id,409,"{}");
-                }catch(Exception e){cb.complete(id,503,"{\"error\":\"无法保存或读取本机的加密草稿。\"}");}
+                }catch(Exception e){cb.complete(id,503,UiText.choose("{\"error\":\"无法保存或读取本机的加密草稿。\"}", "{\"error\":\"Couldn’t read or save encrypted drafts on this device.\"}"));}
                 return;
             }
             if(path.equals("local/select")){
@@ -192,11 +192,11 @@ final class Network {
             String alias=pairing?input.optString("alias","").trim():"";
             if(pairing){
                 try{peer=Peer.pair(input.getString("ticket"));}
-                catch(Exception e){cb.complete(id,400,"{\"error\":\"配对码无效或过期，请核对设备时间并重新生成。\"}");return;}
+                catch(Exception e){cb.complete(id,400,UiText.choose("{\"error\":\"配对码无效或过期，请核对设备时间并重新生成。\"}", "{\"error\":\"The pairing code is invalid or expired. Check the device clock and generate a new code.\"}"));return;}
                 if(!book.canPair(peer,alias)){
-                    cb.complete(id,409,"{\"error\":\"最多保存 12 台主机，请先移除不用的连接。\"}");return;
+                    cb.complete(id,409,UiText.choose("{\"error\":\"最多保存 12 台主机，请先移除不用的连接。\"}", "{\"error\":\"You can save up to 12 hosts. Remove an unused connection first.\"}"));return;
                 }
-                body=new JSONObject().put("ticket",peer.secret).put("name","Android 客户端").put("persist",true).toString();
+                body=new JSONObject().put("ticket",peer.secret).put("name",UiText.choose("Android 客户端", "Android app")).put("persist",true).toString();
             }else peer=selected.peer;
             URL url=new URL(peer.endpoint()+path);
             if(!peer.host.equals(url.getHost())||peer.port!=url.getPort()||!"https".equals(url.getProtocol())||path.startsWith("local/"))
@@ -210,6 +210,7 @@ final class Network {
             connection.setConnectTimeout(8500);
             connection.setReadTimeout(32000);
             connection.setRequestProperty("X-Heliu-Client","1");
+            connection.setRequestProperty("Accept-Language",UiText.header(req.optString("lang")));
             connection.setRequestProperty("Cache-Control","no-store");
             connection.setRequestProperty("Connection","close");
             if(!pairing)connection.setRequestProperty("Authorization","Bearer "+peer.secret);
@@ -236,7 +237,7 @@ final class Network {
                 HostBook.Entry old=book.previous(peer);
                 try{book.pair(peer,alias,new JSONObject(new String(response,StandardCharsets.UTF_8)));}
                 catch(Exception e){
-                    cb.complete(id,503,"{\"error\":\"Android 密钥库保存失败，请在主机上撤销刚创建的设备，再重新配对。\"}");
+                    cb.complete(id,503,UiText.choose("{\"error\":\"Android 密钥库保存失败，请在主机上撤销刚创建的设备，再重新配对。\"}", "{\"error\":\"Android Keystore couldn’t save this device. Revoke it on the host, then pair again.\"}"));
                     return;
                 }
                 clearDrafts(old);
@@ -244,7 +245,7 @@ final class Network {
                 disconnectOthers(id);
                 cb.complete(id,200,"{}");
             }else if(pairing){
-                cb.complete(id,status,status==429?"{\"error\":\"尝试次数过多，一分钟后再试。\"}":"{\"error\":\"配对码无效、过期或设备不匹配。\"}");
+                cb.complete(id,status,status==429?UiText.choose("{\"error\":\"尝试次数过多，一分钟后再试。\"}", "{\"error\":\"Too many attempts. Try again in a minute.\"}"):UiText.choose("{\"error\":\"配对码无效、过期或设备不匹配。\"}", "{\"error\":\"The code is invalid, has expired or belongs to another device.\"}"));
             }else if(status==401||path.equals("logout")&&status==200){
                 book.forget(selected);
                 clearDrafts(selected);
@@ -258,11 +259,11 @@ final class Network {
                 cb.complete(id,status,value);
             }
         } catch(javax.net.ssl.SSLException error) {
-            cb.complete(id,503,"{\"error\":\"服务器证书校验或 TLS 握手失败，连接已拒绝。请核对设备时间和主机证书。\"}");
+            cb.complete(id,503,UiText.choose("{\"error\":\"服务器证书校验或 TLS 握手失败，连接已拒绝。请核对设备时间和主机证书。\"}", "{\"error\":\"Connection refused. Certificate verification or the TLS handshake failed. Check the device clock and host certificate.\"}"));
         } catch(IllegalArgumentException|SecurityException error){
-            cb.complete(id,400,"{\"error\":\"设备请求不受支持或参数不正确。\"}");
+            cb.complete(id,400,UiText.choose("{\"error\":\"设备请求不受支持或参数不正确。\"}", "{\"error\":\"This device request is unsupported or contains invalid values.\"}"));
         } catch(Exception error){
-            cb.complete(id,503,"{\"error\":\"无法连接合流，请检查 Tailscale、主机和共享状态。\"}");
+            cb.complete(id,503,UiText.choose("{\"error\":\"无法连接合流，请检查 Tailscale、主机和共享状态。\"}", "{\"error\":\"Can’t connect to Heliu. Check Tailscale, the host and sharing.\"}"));
         } finally {
             if(connection!=null){open.remove(id);connection.disconnect();}
             synchronized(this){

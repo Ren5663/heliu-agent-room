@@ -26,29 +26,33 @@ final class UpdateChannel {
     static final class Offer {
         final String version,sha;
         final int size;
-        final JSONArray notes;
+        final JSONArray notes,notesEn;
         Offer(JSONObject release)throws Exception{
             require(Profile.PROJECT.equals(release.get("project"))&&Integer.valueOf(1).equals(release.get("schema")));
             version=release.getString("version");
             require(version.matches(Profile.VERSION_PATTERN));
-            notes=release.getJSONArray("notes");
+            notes=checkedNotes(release.getJSONArray("notes"));
+            notesEn=release.has("notesEn")?checkedNotes(release.getJSONArray("notesEn")):null;
+            JSONObject file=release.getJSONObject("files").getJSONObject(APK);
+            require(file.length()==2&&file.get("size") instanceof Integer);
+            size=file.getInt("size");sha=file.getString("sha256");
+            require(size>0&&size<=512*1024*1024&&sha.matches("[a-f0-9]{64}"));
+        }
+        private static JSONArray checkedNotes(JSONArray notes)throws Exception{
             require(notes.length()>0&&notes.length()<=8);
             for(int i=0;i<notes.length();i++){
                 require(notes.get(i) instanceof String);
                 String note=notes.getString(i);
                 require(note.length()>0&&note.length()<=200&&!note.matches("(?s).*[\\x00-\\x1f\\x7f\\u202a-\\u202e\\u2066-\\u2069].*"));
             }
-            JSONObject file=release.getJSONObject("files").getJSONObject(APK);
-            require(file.length()==2&&file.get("size") instanceof Integer);
-            size=file.getInt("size");sha=file.getString("sha256");
-            require(size>0&&size<=512*1024*1024&&sha.matches("[a-f0-9]{64}"));
+            return notes;
         }
         void verifyBytes(long bytes,byte[] digest){
             // Certificate pins use uppercase hex. The release manifest requires lowercase.
             require(bytes==size&&sha.equals(Peer.hex(digest).toLowerCase(Locale.ROOT)));
         }
         JSONObject info()throws Exception{
-            return new JSONObject().put("version",version).put("file",APK).put("size",size).put("notes",notes).put("sha256",sha);
+            return new JSONObject().put("version",version).put("file",APK).put("size",size).put("notes",notes).put("notesEn",notesEn).put("sha256",sha);
         }
     }
     private static void require(boolean ok){if(!ok)throw new SecurityException();}

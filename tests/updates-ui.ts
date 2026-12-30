@@ -4,7 +4,7 @@ import {build} from 'esbuild'
 import {resolve} from 'node:path'
 import {randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
-import {launchUI,shots} from './ui-engine.ts'
+import {alternateView,launchUI,shots} from './ui-engine.ts'
 import {csp} from '../shared/bridge.ts'
 import {roomVersion} from '../shared/types.ts'
 import {record} from './update-vectors.ts'
@@ -24,7 +24,7 @@ try{
     const site=android?'https://appassets.androidplatform.net':'https://app.invalid'
     const scope=randomUUID(),events:string[]=[],failures:string[]=[]
     const sample=record(),file=ios?'Heliu-iOS-Xcode.zip':'Heliu-Android.apk'
-    const offer:Offer=phone?{version:sample.version,notes:sample.notes,file,...sample.files[file]}:
+    const offer:Offer=phone?{version:sample.version,notes:sample.notes,notesEn:sample.notesEn,file,...sample.files[file]}:
       selectOffer(sample,platform==='Windows'?'win32':'darwin','arm64')
     let progress:DownloadState={state:'idle',received:0},prefs:unknown={},fail=false
     p.setDefaultTimeout(8000)
@@ -78,12 +78,12 @@ try{
     await p.locator('.release-alert button').first().click()
     const dialog=p.getByRole('dialog',{name:'版本与更新'})
     await dialog.waitFor()
-    assert.match(await dialog.innerText(),/清单签名已验证/)
+    assert.match(await dialog.innerText(),/已验证更新清单签名/)
     if(phone){
       const box=(await dialog.boundingBox())!
       assert(box.height<=634&&box.y>=210)
     }
-    if(platform==='Windows')assert.match(await dialog.innerText(),/未知发布者/)
+    if(platform==='Windows')assert.match(await dialog.innerText(),/发布者未知/)
     if(platform==='macOS')assert.match(await dialog.innerText(),/未经 Apple 公证/)
     if(ios){
       assert.match(await dialog.innerText(),/Xcode/)
@@ -100,7 +100,7 @@ try{
       progress={...progress,state:'ready',received:offer.size}
       await button(android?'打开系统安装器':'显示已下载的文件').click()
       if(android){
-        await p.getByText(/仅为合流允许安装/).waitFor()
+        await p.getByText(/只为合流开启“允许安装此来源的应用”/).waitFor()
         await p.reload()
         await button('版本与更新').click()
         await button('检查更新').click()
@@ -143,6 +143,7 @@ try{
       assert(await p.evaluate(()=>Array.from(document.querySelectorAll('dialog,.modalcontent')).every(el=>el.scrollWidth<=el.clientWidth+1)))
     }
     await p.screenshot({path:shots+'/update-'+platform+'.png',animations:'disabled'})
+    if(platform==='Windows'||platform==='Android')await alternateView(p,'update-'+platform)
     await button('关闭').click()
     await p.close()
     assert.deepEqual(failures,[])

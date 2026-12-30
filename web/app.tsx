@@ -1,3 +1,6 @@
+import {DisplayButton} from './appearance.tsx'
+import {initDisplay,setDisplay,useDisplay} from './display.ts'
+import {tr} from './i18n.ts'
 import {localVault} from './locker.ts'
 import {Portal,SameWork} from './panel.tsx'
 import type {Panel,Studio} from './panel.tsx'
@@ -5,7 +8,7 @@ import {Workspace,RoomLinks,NoticeCenter,ScopedTools} from './studio.tsx'
 import {Assistant,AssistantTour} from './assistant.tsx'
 import {spaceOptions} from './brief.tsx'
 import {Drafts} from './drafts.ts'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { PanelsTopLeft, Activity, Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Bot, CalendarClock, Check, ChevronDown, ChevronRight, CircleStop, CircleX, Ellipsis, Files, FolderKanban, History as HistoryIcon, Inbox, Kanban, Menu, MessageCircleMore, MonitorCog, Moon, PanelLeft, Pause, Play, Plus, Search, Server, Settings2, SquareTerminal, Sun, UsersRound, X, Zap } from 'lucide-react'
@@ -13,7 +16,7 @@ import { needsDecision, summaryState, summarize } from '../shared/types.ts'
 import { newer, previous } from '../shared/feed.ts'
 import type { Summary, Info, View, Room, Change, CreateInput } from '../shared/types.ts'
 import * as api from './api.ts'
-import { offline, sample } from './api.ts'
+import { offline } from './api.ts'
 import { native,managed,storageScope } from './native.ts'
 import { NativeShell,HostView,HostLabel } from './hosts.tsx'
 import type {HostDirectory} from '../shared/hosts.ts'
@@ -29,8 +32,10 @@ import {Attention} from './attention.tsx'
 import './style.css'
 import './simple.css'
 import './studio.css'
+import './appearance.css'
 
-const tabs=[{id:'board',label:'任务看板',Icon:Kanban},{id:'files',label:'交付物',Icon:Files},{id:'history',label:'运行记录',Icon:HistoryIcon}] as const
+
+const tabs=[{id:'board',get label(){return tr('任务看板')},Icon:Kanban},{id:'files',get label(){return tr('交付物')},Icon:Files},{id:'history',get label(){return tr('活动记录')},Icon:HistoryIcon}] as const
 type Tab=typeof tabs[number]['id']
 type Popup=''|'new'|'custom'|'fork'|'goal'|'members'|'cancel'|'machine'|'queue'|'attention'|'trial'
 const assistantId='@assistant'
@@ -44,15 +49,20 @@ function App({initial}:{initial?:HostDirectory}){
   const [hosts,updateHosts]=useState(initial)
   const [dirty,markDirty]=useState(false)
   const [info,setInfo]=useState<Info>()
-  const [home,showHome]=useState(!!api.tour&&fragment==='#assistant')
+  const {theme,current:lang}=useDisplay()
+  const samples=useMemo(()=>api.samples(),[lang])
+  const tour=samples.find(a=>a.view.preview?.length)?.view
+  const [home,showHome]=useState(!!tour&&(fragment==='#assistant'||(lang==='en'&&!fragment)))
   const [space,filterSpace]=useState('')
   const [botUnread,botBadge]=useState(0)
   const start=useRef(true)
   const [drafts,replaceDrafts]=useState(()=>new Drafts())
   const unsent=useSyncExternalStore(drafts.subscribe,drafts.marked)
   const composing=useRef(false)
-  const [rooms,list]=useState<Summary[]>(api.samples.map(a=>summarize(a.view.room)))
-  const [view,setView]=useState<View|undefined>(sample?.view)
+  const [liveRooms,list]=useState<Summary[]>([])
+  const rooms=useMemo(()=>offline?samples.map(a=>summarize(a.view.room)):liveRooms,[samples,liveRooms])
+  const [selected,setView]=useState<View|undefined>(samples[0]?.view)
+  const view=offline&&tour&&selected?.room.id===tour.room.id?tour:selected
   const snapshot=useRef<View|undefined>(view)
   snapshot.current=view
   const [seen,read]=useState<Record<string,number>>(()=>{
@@ -90,7 +100,7 @@ function App({initial}:{initial?:HostDirectory}){
   const [find,finding]=useState(false)
   const [archived,archive]=useState(false)
   const [toast,tell]=useState('')
-  const [night,theme]=useState(storage('theme')==='dark')
+  const night=theme==='dark'
   const [skew,setSkew]=useState(0)
   const current=useRef(view?.room.id||storage('last')||'')
   const active=useRef(false)
@@ -133,7 +143,7 @@ function App({initial}:{initial?:HostDirectory}){
   const personal=!!info?.assistant&&!readonly
   const enhanced=personal&&!!info?.studio
   const searchOnly=!offline&&!!info?.studio&&!!info.viewer
-  const replay=api.tour&&rooms.find(s=>s.id===api.tour?.room.id)
+  const replay=tour&&rooms.find(s=>s.id===tour?.room.id)
   const assistantNav=personal||!!replay&&(home||r?.id===replay.id)
   const ended=r?.status==='finished'||r?.status==='cancelled'
   const noPopup=()=>pop('')
@@ -152,7 +162,7 @@ function App({initial}:{initial?:HostDirectory}){
     tell(text);clearTimeout(clear.current)
     clear.current=window.setTimeout(()=>tell(''),5300)
   }
-  function errorText(e:unknown){return e instanceof TypeError?'连接中断，请检查网络。':e instanceof Error?e.message:'请求失败'}
+  function errorText(e:unknown){return e instanceof TypeError?tr('连接中断，请检查网络后重试。'):e instanceof Error?e.message:tr('请求失败，请重试。')}
   function fail(e:unknown) {
     if(e instanceof api.LoginError){
       resetIdentity();loginError(e.message)
@@ -203,7 +213,7 @@ function App({initial}:{initial?:HostDirectory}){
     setInfo(old=>check?{...old,...latest}:latest);setSkew(latest.now-Date.now())
   }
   async function saveTeam(action:Record<string,unknown>){
-    if(readonly)throw new Error('本机仅可查看')
+    if(readonly)throw new Error(tr('这台设备只能查看'))
     try{
       const {id}=await api.save('teams',action)
       await syncInfo()
@@ -214,7 +224,7 @@ function App({initial}:{initial?:HostDirectory}){
     }
   }
   async function refreshModels(){
-    try{await syncInfo(true);notify('已重新检测 CLI 和模型目录')}catch(e){fail(e)}
+    try{await syncInfo(true);notify(tr('已重新检查可用的 CLI 和模型'))}catch(e){fail(e)}
   }
   async function enter(ticket:string) {
     lock(true)
@@ -260,11 +270,11 @@ function App({initial}:{initial?:HostDirectory}){
     document.addEventListener('visibilitychange',visible)
     return()=>{ctrl.abort();document.removeEventListener('visibilitychange',visible)}
   },[version,auth])
-  useLayoutEffect(()=>{
-    document.documentElement.dataset.theme=night?'dark':'light'
-    storage('theme',night?'dark':'light')
-  },[night])
-  useEffect(()=>{document.title=(!auth&&unreadAll?'('+unreadAll+') ':'')+(!auth&&r?r.title+' · ':'')+'合流'},[r?.title,auth,unreadAll])
+  useEffect(()=>{
+    // Keep the composer, scroll position and stream alive across a language change.
+    if(!offline&&!auth&&ready)void Promise.all([syncInfo(),refresh()]).catch(fail)
+  },[lang])
+  useEffect(()=>{document.title=(!auth&&unreadAll?'('+unreadAll+') ':'')+(!auth&&r?r.title+' · ':'')+tr('合流')},[r?.title,auth,unreadAll,lang])
   useEffect(()=>{
     const handler=(e:KeyboardEvent)=>{
       if(e.isComposing||e.keyCode===229||e.defaultPrevented)return
@@ -282,7 +292,7 @@ function App({initial}:{initial?:HostDirectory}){
     const lost=()=>{if(document.visibilityState!=='visible')void drafts.flush()}
     const check=async()=>{
       const total=await drafts.reconcile(api.received)
-      if(live&&total)notify('已核实 '+total+' 条消息送达')
+      if(live&&total)notify(tr('已确认送达 {0} 条消息',total))
     }
     void drafts.attach(localVault(info.draftScope)).then(check).catch(()=>{})
     document.addEventListener('visibilitychange',lost)
@@ -290,7 +300,7 @@ function App({initial}:{initial?:HostDirectory}){
     return()=>{live=false;document.removeEventListener('visibilitychange',lost);window.removeEventListener('pagehide',lost)}
   },[drafts,enhanced,info?.draftScope])
   useEffect(()=>{
-    if(online&&enhanced)void drafts.reconcile(api.received).then(n=>{if(n)notify('已核实 '+n+' 条消息送达')}).catch(()=>{})
+    if(online&&enhanced)void drafts.reconcile(api.received).then(n=>{if(n)notify(tr('已确认送达 {0} 条消息',n))}).catch(()=>{})
   },[online,enhanced,drafts])
   function toAssistant(){
     ++selection.current
@@ -303,9 +313,9 @@ function App({initial}:{initial?:HostDirectory}){
   const select=async(id:string,destination:'board'|'chat'|'files'='board')=>{
     const token=++selection.current
     try{
-      const value=offline?api.samples.find(a=>a.view.room.id===id)?.view:await api.view(id)
+      const value=offline?api.recording(id)?.view:await api.view(id)
       if(token!==selection.current)return false
-      if(!value||value.room.id!==id)throw new Error('未能打开对应协作室，请刷新后重试。')
+      if(!value||value.room.id!==id)throw new Error(tr('无法打开这个协作空间，请刷新后重试。'))
       // Keep the previous room, actions and draft together until the new snapshot is ready.
       current.current=id
       composing.current=false
@@ -368,16 +378,15 @@ function App({initial}:{initial?:HostDirectory}){
   }
   const spaces=spaceOptions(rooms)
   const shown=rooms.filter(a=>(!space||space===a.space?.id)&&a.archived===archived&&(archived||!focusWaiting||needsDecision(a))&&a.title.toLowerCase().includes(query.toLowerCase()))
-  const modalError=toast&&<div className="toast" role="status">{toast}<IconBtn title="隐藏提示" onClick={()=>tell('')}><X size={15}/></IconBtn></div>
+  const modalError=toast&&<div className="toast" role="status">{toast}<IconBtn title={tr('关闭提示')} onClick={()=>tell('')}><X size={15}/></IconBtn></div>
   if(auth)return <Access error={loginMsg} enter={enter} busy={locked}/>
-  if(!ready||(!info&&!offline))return <main className="connecting"><Brand/><Loader text={error||(hosts?'正在连接 '+activeLabel(hosts)+'…':'正在连接协作室…')}/>
-    {hosts&&<button className="outline" onClick={()=>pop('machine')}>选择其他主机</button>}
+  if(!ready||(!info&&!offline))return <main className="connecting"><Brand/><Loader text={error||(hosts?tr('正在连接 {0}…',activeLabel(hosts)):tr('正在连接协作空间…'))}/>
+    {hosts&&<button className="outline" onClick={()=>pop('machine')}>{tr('选择其他主机')}</button>}
     {hosts&&popup==='machine'&&<HostView directory={hosts} close={noPopup} update={updateHosts} offline/>}
     {error&&<>
-    <button className="outline" onClick={()=>reload(n=>n+1)}>重试</button>
-    {native&&!hosts&&<><button className="textbtn" onClick={()=>confirmDisconnect(true)}>更换服务器</button>
-    {disconnect&&<div className="peer">这会清除当前设备的本地凭据。请在旧 VPS 使用 ./room revoke 撤销服务器上的授权。
-      <button className="outline danger" onClick={async()=>{await api.forgetPeer();resetIdentity();loginError('')}}>清除本机凭据并重新配对</button></div>}</>}
+    <button className="outline" onClick={()=>reload(n=>n+1)}>{tr('重试')}</button>
+    {native&&!hosts&&<><button className="textbtn" onClick={()=>confirmDisconnect(true)}>{tr('更换服务器')}</button>
+    {disconnect&&<div className="peer">{tr('这会清除此设备的登录凭据。请在原 VPS 上运行 ./room revoke，撤销这台设备的访问权限。')}<button className="outline danger" onClick={async()=>{await api.forgetPeer();resetIdentity();loginError('')}}>{tr('清除凭据并重新配对')}</button></div>}</>}
   </>}</main>
   const action=(value:Record<string,unknown>)=>mutate({...value,cycle:r?.cycle})
   const focus=r?.cards.find(t=>t.id===card)
@@ -385,7 +394,7 @@ function App({initial}:{initial?:HostDirectory}){
   const closeDesk=()=>setStack([])
   const openPanel=(p:Panel,replace=false)=>{
     showDrawer(false);menu(false);noPopup();inspect(undefined);detail('');tell('')
-    if(!replace&&stack.length>=12){notify('请先返回上一级');return}
+    if(!replace&&stack.length>=12){notify(tr('请先返回上一页。'));return}
     setStack(old=>[...(replace?old.slice(0,-1):old),p])
   }
   const context:Studio|undefined=enhanced||searchOnly?{info:info!,rooms,drafts,room:r,online,open:openPanel,close:closeDesk,back:()=>setStack(old=>old.slice(0,-1)),
@@ -393,114 +402,124 @@ function App({initial}:{initial?:HostDirectory}){
     refresh,notify,setup:()=>{closeDesk();openSetup(true)},machine:()=>{closeDesk();pop('machine')}}:undefined
   const pendingCount=rooms.reduce((sum,row)=>sum+(row.archived?0:row.decisions?.count??0),0)
   return <Portal.Provider value={context}><div className={'workspace'+(assistantNav?' with-bot':'')+(home?' bot-home':'')+(compact?' slim':'')+(mobileChat?' chat-active':'')+(offline?' offline':'')}>
-    {drawer&&<button className="scrim" aria-label="收起侧栏" onClick={()=>showDrawer(false)}/>}
+    {drawer&&<button className="scrim" aria-label={tr('收起侧栏')} onClick={()=>showDrawer(false)}/>}
     <aside className={'sidebar'+drawerOpen}>
-      <div className="brand-wrap"><Brand/><IconBtn title="关闭侧栏" extra="closeSide" onClick={()=>showDrawer(false)}><X size={18}/></IconBtn></div>
+      <div className="brand-wrap"><Brand/><IconBtn title={tr('关闭侧栏')} extra="closeSide" onClick={()=>showDrawer(false)}><X size={18}/></IconBtn></div>
       {personal&&<button className="assistant-link" aria-current={home?'page':undefined} onClick={toAssistant}>
-        <Bot size={18}/>主 Bot<span className="grow"/>{unsent.has('assistant')&&<small>草稿</small>}{!!botUnread&&<span className="unread">{botUnread}</span>}
+        <Bot size={18}/>{tr('你的助理')}<span className="grow"/>{unsent.has('assistant')&&<small>{tr('草稿')}</small>}{!!botUnread&&<span className="unread">{botUnread}</span>}
       </button>}
-      {searchOnly&&<button className="st-side" onClick={()=>openPanel({page:'search'})}><Search size={17}/>跨群搜索</button>}
-      {enhanced&&<button className="st-side" aria-label="打开工作台" onClick={()=>openPanel({page:'home'})}><PanelsTopLeft size={17}/>工作台</button>}
-      {!readonly&&!personal&&<button className="primary new" onClick={()=>{showDrawer(false);pop('new')}}><Plus size={17}/>新建协作室<kbd>N</kbd></button>}
-      {replay&&<button className="assistant-link" aria-current={home?'page':undefined} onClick={toAssistant}><Bot size={18}/>主 Bot 演示</button>}
-      {offline&&window.HELIU_EXAMPLE_SETUP&&<button className="outline new" onClick={()=>{showDrawer(false);pop('trial')}}><UsersRound size={16}/>试配团队</button>}
-      {offline&&<div className="offlineNotice"><CircleMessage/>离线协作记录</div>}
+      {searchOnly&&<button className="st-side" onClick={()=>openPanel({page:'search'})}><Search size={17}/>{tr('搜索所有协作空间')}</button>}
+      {enhanced&&<button className="st-side" aria-label={tr('打开工作台')} onClick={()=>openPanel({page:'home'})}><PanelsTopLeft size={17}/>{tr('工作台')}</button>}
+      {!readonly&&!personal&&<button className="primary new" onClick={()=>{showDrawer(false);pop('new')}}><Plus size={17}/>{tr('新建协作空间')}<kbd>N</kbd></button>}
+      {replay&&<button className="assistant-link" aria-current={home?'page':undefined} onClick={toAssistant}><Bot size={18}/>{tr('你的助理 · 演示')}</button>}
+      {offline&&window.HELIU_EXAMPLE_SETUP&&<button className="outline new" onClick={()=>{showDrawer(false);pop('trial')}}><UsersRound size={16}/>{tr('试试组队')}</button>}
+      {offline&&<div className="offlineNotice"><CircleMessage/>{tr('离线协作记录')}</div>}
       {rooms.length>0&&!archived&&<button className={'need-help'+(waiting?'':' normal')} aria-pressed={focusWaiting} onClick={()=>{if(focusWaiting)filterWaiting(false);else{showDrawer(false);pop('attention')}}}>
-        {waiting?<ClockBadge/>:<Activity size={15}/>}{focusWaiting?'返回全部协作室':waiting?'等我处理':'协作总览'}<span>{waiting||<ChevronRight size={15}/>}</span></button>}
-      <div className="section-label"><button onClick={()=>archive(!archived)}>{archived?'已归档':'协作室'} <span>{shown.length}</span><ChevronDown size={13}/></button>
+        {waiting?<ClockBadge/>:<Activity size={15}/>}{focusWaiting?tr('查看全部协作空间'):waiting?tr('待你处理'):tr('协作概览')}<span>{waiting||<ChevronRight size={15}/>}</span></button>}
+      <div className="section-label"><button onClick={()=>archive(!archived)} title={archived?tr('已归档'):tr('协作空间')}>
+          {archived?tr('已归档'):lang==='en'?tr('空间'):tr('协作空间')} <span>{shown.length}</span><ChevronDown size={13}/>
+        </button>
         <span className="grow"/>
-        {personal&&<IconBtn title="新建协作室" onClick={()=>{showDrawer(false);pop('new')}}><Plus size={16}/></IconBtn>}
-        <IconBtn title="查找协作室" onClick={()=>{finding(!find);search('')}}><Search size={15}/></IconBtn></div>
-      {personal&&(find||space)&&spaces.length>0&&<select className="filter-space" aria-label="按工作空间筛选" value={space} onChange={e=>filterSpace(e.target.value)}>
-        <option value="">全部工作空间</option>{spaces.map(s=><option key={s.id} value={s.id}>{s.name} · {s.id.slice(0,6)}</option>)}
+        {personal&&<IconBtn title={tr('新建协作空间')} onClick={()=>{showDrawer(false);pop('new')}}><Plus size={16}/></IconBtn>}
+        <IconBtn title={tr('查找协作空间')} onClick={()=>{finding(!find);search('')}}><Search size={15}/></IconBtn></div>
+      {personal&&(find||space)&&spaces.length>0&&<select className="filter-space" aria-label={tr('按项目筛选')} value={space} onChange={e=>filterSpace(e.target.value)}>
+        <option value="">{tr('全部项目')}</option>{spaces.map(s=><option key={s.id} value={s.id}>{s.name} · {s.id.slice(0,6)}</option>)}
       </select>}
-      {find&&<div className="search roomsearch"><Search size={14}/><input autoFocus aria-label="查找协作室" placeholder="输入名称" value={query} onChange={e=>search(e.target.value)}/></div>}
+      {find&&<div className="search roomsearch"><Search size={14}/><input autoFocus aria-label={tr('查找协作空间')} placeholder={tr('输入名称')} value={query} onChange={e=>search(e.target.value)}/></div>}
       <div className="room-list">
         {shown.map(s=><button key={s.id} aria-current={!home&&s.id===r?.id?'page':undefined} onClick={()=>void select(s.id)} className="room-item" data-decision={needsDecision(s)||undefined}>
-          {s.status==='finished'?<Check size={16} className="room-done"/>:<i className={'dot '+s.status}/> }<div className="grow"><b>{unsent.has(s.id)&&<span className="draft-label" title={drafts.state().enabled?'草稿保存在本机':'退出或刷新时清除'}>草稿</span>}{s.title}</b><div><span>{summaryState(s)}</span>{s.count>0&&<span>{s.done}/{s.count} 项</span>}<span className="grow"/>{unread(s)>0?<span className="unread">{unread(s)>99?'99+':unread(s)}</span>:<span>{date(s.updatedAt)}</span>}</div></div>
+          {s.status==='finished'?<Check size={16} className="room-done"/>:<i className={'dot '+s.status}/> }<div className="grow"><b>{unsent.has(s.id)&&<span className="draft-label" title={drafts.state().enabled?tr('草稿已保存在此设备'):tr('退出或刷新后清除')}>{tr('草稿')}</span>}{s.title}</b><div><span>{summaryState(s)}</span>{s.count>0&&<span>{tr('{0}/{1} 项',s.done,s.count)}</span>}<span className="grow"/>{unread(s)>0?<span className="unread">{unread(s)>99?'99+':unread(s)}</span>:<span className="last-date">{date(s.updatedAt)}</span>}</div></div>
         </button>)}
-        {!shown.length&&<div className="sideempty">{archived?'暂无归档':!rooms.length&&personal?'派工后在这里查看进度':'没有匹配的协作室'}</div>}
+        {!shown.length&&<div className="sideempty">{archived?tr('还没有归档的协作空间'):!rooms.length&&personal?tr('发出任务后，在这里看进度。'):tr('没有找到匹配的协作空间')}</div>}
       </div>
       <div className="footnav">
-        {!offline&&<button onClick={()=>archive(!archived)}>{archived?<Inbox size={16}/>:<Archive size={16}/>}{archived?'返回协作室':'已归档'}<span className="grow"/><span>{rooms.filter(a=>a.archived).length}</span></button>}
-        {!readonly&&<button disabled={locked} onClick={()=>void demo()}><Play size={16}/>体验离线演示</button>}
-        <button onClick={()=>theme(!night)}>{night?<Sun size={16}/>:<Moon size={16}/>}{night?'浅色主题':'深色主题'}</button>
+        {!offline&&<button onClick={()=>archive(!archived)}>{archived?<Inbox size={16}/>:<Archive size={16}/>}{archived?tr('返回协作空间'):tr('已归档')}<span className="grow"/><span>{rooms.filter(a=>a.archived).length}</span></button>}
+        {!readonly&&<button disabled={locked} onClick={()=>void demo()}><Play size={16}/>{tr('体验离线演示')}</button>}
+        <div className="display-row">
+          <DisplayButton onOpen={()=>{
+            if(drawer){
+              document.querySelector<HTMLButtonElement>('.barhead .hamburger')?.focus()
+              showDrawer(false)
+            }
+          }}/>
+          <IconBtn title={night?tr('浅色模式'):tr('深色模式')} onClick={()=>setDisplay('theme',night?'light':'dark')}>{night?<Sun size={16}/>:<Moon size={16}/>}</IconBtn>
+        </div>
       </div>
-      {offline?<footer>合流 · 只读回放</footer>:<button className="machine" onClick={()=>{showDrawer(false);pop('machine')}}>
-        <span className="machine-icon"><Server size={18}/></span><div className="grow"><b>{hosts?'主机与设备':'运行环境'}</b><span><i className={'dot '+(online?'online':'paused')}/>{!online?'等待重连':hosts?hosts.active==='local'?(info?.tailscale?'本机 · 共享中':'本机 · 仅本机'):'远程已连接':'已连接服务'}</span></div><Settings2 size={16}/></button>}
+      {offline?<footer>{tr('合流 · 只读回放')}</footer>:<button className="machine" onClick={()=>{showDrawer(false);pop('machine')}}>
+        <span className="machine-icon"><Server size={18}/></span><div className="grow"><b>{hosts?tr('主机与设备'):tr('运行环境')}</b><span><i className={'dot '+(online?'online':'paused')}/>{!online?tr('等待重新连接'):hosts?hosts.active==='local'?(info?.tailscale?tr('本机 · 正在共享'):tr('仅限本机')):tr('已连接远程主机'):tr('已连接服务')}</span></div><Settings2 size={16}/></button>}
     </aside>
     <div className="desk">
       {enhanced&&<NoticeCenter visibleGate={!home&&!mobileChat&&r?.gate?r.id:undefined}/>}
       <header className="barhead">
-        <IconBtn title="管理侧栏" extra="sidebtn" onClick={()=>{minimize(!compact);storage('compact',compact?'no':'yes')}}><PanelLeft size={17}/></IconBtn>
-        <IconBtn title="打开协作室列表" extra="hamburger" onClick={()=>showDrawer(true)}><Menu size={20}/></IconBtn>
-        {assistantNav&&!home&&<button className="back-bot" onClick={toAssistant} aria-label="返回主 Bot"><ArrowLeft size={18}/><span>返回主 Bot</span>{!!botUnread&&<b className="unread" aria-hidden data-badge={botUnread}/> }</button>}
-        {assistantNav&&home&&<strong className="bot-title">{offline?'主 Bot 演示':'主 Bot'}</strong>}
-        {hosts?<HostLabel d={hosts} open={()=>pop('machine')}/>:!assistantNav&&<span className="crumb">协作室</span>}{r&&<><ChevronRight size={14} className="crumb-icon"/><span className="crumb-room">{r.title}</span></>}
+        <IconBtn title={tr('管理侧栏')} extra="sidebtn" onClick={()=>{minimize(!compact);storage('compact',compact?'no':'yes')}}><PanelLeft size={17}/></IconBtn>
+        <IconBtn title={tr('打开协作空间列表')} extra="hamburger" onClick={()=>showDrawer(true)}><Menu size={20}/></IconBtn>
+        {assistantNav&&!home&&<button className="back-bot" onClick={toAssistant} aria-label={tr('返回你的助理')}><ArrowLeft size={18}/><span>{tr('返回你的助理')}</span>{!!botUnread&&<b className="unread" aria-hidden data-badge={botUnread}/> }</button>}
+        {assistantNav&&home&&<strong className="bot-title">{offline?tr('你的助理 · 演示'):tr('你的助理')}</strong>}
+        {hosts?<HostLabel d={hosts} open={()=>pop('machine')}/>:!assistantNav&&<span className="crumb">{tr('协作空间')}</span>}{r&&<><ChevronRight size={14} className="crumb-icon"/><span className="crumb-room">{r.title}</span></>}
         <div className="grow"/>
-        {enhanced&&home&&<IconBtn title={pendingCount?`打开工作台，${pendingCount} 项待决定`:'打开工作台'} extra="st-entry" onClick={()=>openPanel({page:'home'})}><PanelsTopLeft size={18}/><span>工作台</span>{pendingCount>0&&<b>{pendingCount}</b>}</IconBtn>}
-        {rooms.length>0&&!(enhanced&&home)&&<button className={'overview-trigger'+(waiting?' pending':'')} title="查看协作总览" aria-label={'查看协作总览'+(waiting?' · '+waiting+' 项待处理':'')} onClick={()=>pop('attention')}>
+        {enhanced&&home&&<IconBtn title={pendingCount?tr('打开工作台，{0} 项等你决定',pendingCount):tr('打开工作台')} extra="st-entry" onClick={()=>openPanel({page:'home'})}><PanelsTopLeft size={18}/><span>{tr('工作台')}</span>{pendingCount>0&&<b>{pendingCount}</b>}</IconBtn>}
+        {rooms.length>0&&!(enhanced&&home)&&<button className={'overview-trigger'+(waiting?' pending':'')} data-caption={tr('待办')} title={tr('查看协作概览')} aria-label={tr('查看协作概览{0}',(waiting?tr(' · {0} 项待处理',waiting):''))} onClick={()=>pop('attention')}>
           {waiting?<><ClockBadge/>{waiting}</>:<Activity size={16}/>}</button>}
         {(!personal||!online)&&<Connection online={online}/>}
-        {personal&&home&&!hosts&&<IconBtn title="运行环境" onClick={()=>pop('machine')}><Settings2 size={18}/></IconBtn>}
-        {r&&<button className="roster" aria-label="查看群成员" title="查看群成员" onClick={()=>pop('members')}>{r.team.slice(0,4).map(a=><Avatar key={a.id} a={a} size={26}/>)}{r.team.length>4&&<span className="roster-more">+{r.team.length-4}</span>}<span className="roster-total" aria-hidden data-total={r.team.length}><UsersRound size={16}/></span></button>}
+        {personal&&home&&!hosts&&<IconBtn title={tr('运行环境')} onClick={()=>pop('machine')}><Settings2 size={18}/></IconBtn>}
+        {r&&<button className="roster" aria-label={tr('查看智能体')} title={tr('查看智能体')} onClick={()=>pop('members')}>{r.team.slice(0,4).map(a=><Avatar key={a.id} a={a} size={26}/>)}{r.team.length>4&&<span className="roster-more">+{r.team.length-4}</span>}<span className="roster-total" aria-hidden data-total={r.team.length}><UsersRound size={16}/></span></button>}
         {!readonly&&r&&<>
-          {r.status==='running'&&<button className="outline act" disabled={locked} onClick={()=>void action({op:'pause'})}><Pause size={14}/>暂停</button>}
-          {r.status==='paused'&&<button className="primary act" disabled={locked} onClick={()=>void action({op:'resume'})}><Play size={14}/>继续</button>}
-          {ended&&<button className="outline act" onClick={()=>pop(r.engine==='live'&&r.status==='finished'&&!r.archived?'queue':'new')}><Plus size={14}/>新任务</button>}
-          <div className="moremenu"><IconBtn title="更多操作" active={more} onClick={()=>menu(!more)}><Ellipsis size={20}/></IconBtn>
-            {more&&<><button className="dimmer" aria-label="关闭菜单" onClick={()=>menu(false)}/><div className="popover" onClick={()=>menu(false)}>
-              {enhanced&&<button onClick={()=>openPanel({page:'home',room:r.id})}><PanelsTopLeft size={16}/>工作台</button>}
-              <button onClick={()=>pop('goal')}><FolderKanban size={16}/>目标与计划</button>
-              <button onClick={()=>pop('members')}><UsersRound size={16}/>管理成员</button>
-              {r.engine==='live'&&r.status!=='cancelled'&&!r.archived&&<button onClick={()=>pop('queue')}><CalendarClock size={16}/>后续任务</button>}
-              {r.engine==='live'&&Object.keys(r.files).length>0&&<button onClick={()=>pop('fork')}><ArrowUpRight size={16}/>沿用文件另开一群</button>}
-              {ended?<button onClick={()=>void action({op:'archive',value:!r.archived})}>{r.archived?<ArchiveRestore size={16}/>:<Archive size={16}/>}{r.archived?'恢复到侧栏':'归档协作室'}</button>:<button className="danger" onClick={()=>pop('cancel')}><CircleStop size={16}/>取消任务</button>}
+          {r.status==='running'&&<button className="outline act" disabled={locked} onClick={()=>void action({op:'pause'})}><Pause size={14}/>{tr('暂停')}</button>}
+          {r.status==='paused'&&<button className="primary act" disabled={locked} onClick={()=>void action({op:'resume'})}><Play size={14}/>{tr('继续')}</button>}
+          {ended&&<button className="outline act" onClick={()=>pop(r.engine==='live'&&r.status==='finished'&&!r.archived?'queue':'new')}><Plus size={14}/>{tr('新任务')}</button>}
+          <div className="moremenu"><IconBtn title={tr('更多操作')} active={more} onClick={()=>menu(!more)}><Ellipsis size={20}/></IconBtn>
+            {more&&<><button className="dimmer" aria-label={tr('关闭菜单')} onClick={()=>menu(false)}/><div className="popover" onClick={()=>menu(false)}>
+              {enhanced&&<button onClick={()=>openPanel({page:'home',room:r.id})}><PanelsTopLeft size={16}/>{tr('工作台')}</button>}
+              <button onClick={()=>pop('goal')}><FolderKanban size={16}/>{tr('目标与计划')}</button>
+              <button onClick={()=>pop('members')}><UsersRound size={16}/>{tr('管理智能体')}</button>
+              {r.engine==='live'&&r.status!=='cancelled'&&!r.archived&&<button onClick={()=>pop('queue')}><CalendarClock size={16}/>{tr('后续任务')}</button>}
+              {r.engine==='live'&&Object.keys(r.files).length>0&&<button onClick={()=>pop('fork')}><ArrowUpRight size={16}/>{tr('沿用文件新建协作空间')}</button>}
+              {ended?<button onClick={()=>void action({op:'archive',value:!r.archived})}>{r.archived?<ArchiveRestore size={16}/>:<Archive size={16}/>}{r.archived?tr('恢复到侧栏'):tr('归档协作空间')}</button>:<button className="danger" onClick={()=>pop('cancel')}><CircleStop size={16}/>{tr('取消任务')}</button>}
             </div></>}
           </div>
         </>}
-        {offline&&<IconBtn title="切换主题" onClick={()=>theme(!night)}>{night?<Sun size={17}/>:<Moon size={17}/>}</IconBtn>}
+        {offline&&<DisplayButton icon/>}
       </header>
-      {replay&&<AssistantTour visible={home} messages={api.tour!.preview!} room={replay}
+      {replay&&<AssistantTour visible={home} messages={tour!.preview!} room={replay}
         open={(id,dest)=>void select(id,dest)} trial={()=>pop('trial')}/>}
       {personal&&<Assistant visible={home} rooms={rooms} info={info!} drafts={drafts} open={(id,dest)=>{filterSpace('');void select(id,dest)}}
         refresh={refresh} refreshModels={refreshModels} error={fail} demo={()=>void demo()} setup={()=>openSetup(true)}
         saveProfile={async(rev,model)=>{await api.save('assistant',{op:'profile',rev,model:model??null});await syncInfo()}}
         manual={config=>{planTeam(config);pop('custom')}} unread={botBadge} busy={locked}/>}
-      {home?null:r&&view?<div className="split" key={r.id}>
+      {home?null:r&&view?<div className="split" key={offline?r.id+lang:r.id}>
         <main className="work" ref={body}>
           <div className="work-inner">
             <Overview r={r} goal={()=>pop('goal')} clockSkew={skew}/>
             {enhanced&&r.engine==='live'&&<RoomLinks r={r}/>}
             {info?.scope&&<ScopedTools r={r} scope={info.scope} refresh={refresh} notify={notify}/>}
             <GateBox key={r.gate?.id} r={r} members={()=>pop('members')} action={action} readonly={readonly} locked={locked}/>
-            <nav className="tabs" aria-label="任务视图">{tabs.map(t=>
+            <nav className="tabs" aria-label={tr('任务视图')}>{tabs.map(t=>
               <button key={t.id} onClick={()=>switchPage(t.id)} aria-current={tab===t.id?'page':undefined}><t.Icon size={16}/>{t.label}{t.id==='files'&&!!Object.keys(r.files).length&&<span className="count">{Object.keys(r.files).length}</span>}</button>)}
             </nav>
-            {tab==='history'&&view.earlier&&<button className="textbtn more-events" disabled={loadingEarlier} onClick={()=>void earlier()}>加载更早的记录</button>}
+            {tab==='history'&&view.earlier&&<button className="textbtn more-events" disabled={loadingEarlier} onClick={()=>void earlier()}>{tr('加载更早的记录')}</button>}
             {tab==='board'?<Board r={r} open={detail} files={()=>switchPage('files')} goal={()=>pop('goal')}/>:tab==='files'?<Results r={r} preview={inspect} notify={notify}/>:<History view={view} preview={inspect} notify={notify}/>}
             {tab==='board'&&<QueueLink r={r} open={()=>pop('queue')} readonly={readonly}/>}
           </div>
         </main>
         <Chat drafts={drafts} view={view} preview={inspect} readOnly={readonly} action={action} members={()=>pop('members')} openCard={detail} openFull={()=>switchPage('history')} locked={locked} earlier={earlier} loadingEarlier={loadingEarlier}/>
-        <nav className="mobile-nav" aria-label="移动端导航">
-          <button aria-pressed={!mobileChat&&tab==='board'} onClick={()=>switchPage('board')}><Kanban size={19}/>看板</button>
-          <button aria-label="群聊" aria-description={unread(r)?'未读 '+unread(r)+' 条':undefined} aria-pressed={mobileChat} onClick={()=>showChat(true)}><MessageCircleMore size={19}/>群聊{unread(r)>0&&<span className="unread" aria-hidden data-badge={unread(r)>99?'99+':unread(r)}/>}</button>
-          <button aria-pressed={!mobileChat&&tab==='files'} onClick={()=>switchPage('files')}><Files size={19}/>交付物</button>
-          <button aria-pressed={!mobileChat&&tab==='history'} onClick={()=>switchPage('history')}><HistoryIcon size={19}/>记录</button>
+        <nav className="mobile-nav" aria-label={tr('移动端导航')}>
+          <button aria-pressed={!mobileChat&&tab==='board'} onClick={()=>switchPage('board')}><Kanban size={19}/>{tr('看板')}</button>
+          <button aria-label={tr('群聊')} aria-description={unread(r)?tr('未读消息 {0} 条',unread(r)):undefined} aria-pressed={mobileChat} onClick={()=>showChat(true)}><MessageCircleMore size={19}/>{tr('群聊')}{unread(r)>0&&<span className="unread" aria-hidden data-badge={unread(r)>99?'99+':unread(r)}/>}</button>
+          <button aria-pressed={!mobileChat&&tab==='files'} onClick={()=>switchPage('files')}><Files size={19}/>{tr('交付物')}</button>
+          <button aria-pressed={!mobileChat&&tab==='history'} onClick={()=>switchPage('history')}><HistoryIcon size={19}/>{tr('记录')}</button>
         </nav>
       </div>:<main className="welcome" onChangeCapture={()=>{composing.current=true;markDirty(true)}} onClickCapture={()=>{composing.current=true}}>
-        {readonly?<Empty><Inbox size={26}/>尚无协作记录</Empty>:<div>
-          <span className="welcome-kicker"><Zap size={15}/>新建协作室</span>
-          <h1>把任务交给团队</h1>
-          <p>成员会一起制定计划、分头执行，再交叉复核成果。</p>
+        {readonly?<Empty><Inbox size={26}/>{tr('还没有协作记录')}</Empty>:<div>
+          <span className="welcome-kicker"><Zap size={15}/>{tr('新建协作空间')}</span>
+          <h1>{tr('把任务交给团队')}</h1>
+          <p>{tr('智能体会一起制定计划、分工执行，再互相检查成果。')}</p>
           <Compose setup={()=>openSetup(true)} info={info!} refreshModels={refreshModels} saveTeam={saveTeam} submit={submit} locked={locked}/>
-          <button className="demo-entry" disabled={locked} onClick={()=>void demo()}><Play size={15}/>先看一次协作演示<span>不调用 CLI</span><ArrowUpRight size={16}/></button>
+          <button className="demo-entry" disabled={locked} onClick={()=>void demo()}><Play size={15}/>{tr('先看看协作演示')}<span>{tr('演示不会调用 CLI')}</span><ArrowUpRight size={16}/></button>
         </div>}
       </main>}
     </div>
-    {(popup==='new'||popup==='fork'||popup==='custom')&&info&&!readonly&&<Modal title={popup==='fork'?'沿用文件另开一群':'新建协作室'} close={noPopup} wide><Compose custom={popup==='custom'?custom:undefined} initialDraft={original} setup={()=>openSetup(true)} info={info} refreshModels={refreshModels} saveTeam={saveTeam} submit={submit} locked={locked} onCancel={noPopup} from={popup==='fork'?r:undefined} template={r}/></Modal>}
-    {popup==='trial'&&offline&&window.HELIU_EXAMPLE_SETUP&&<Modal title="试配团队" close={noPopup} wide>
+    {(popup==='new'||popup==='fork'||popup==='custom')&&info&&!readonly&&<Modal title={popup==='fork'?tr('沿用文件新建协作空间'):tr('新建协作空间')} close={noPopup} wide><Compose custom={popup==='custom'?custom:undefined} initialDraft={original} setup={()=>openSetup(true)} info={info} refreshModels={refreshModels} saveTeam={saveTeam} submit={submit} locked={locked} onCancel={noPopup} from={popup==='fork'?r:undefined} template={r}/></Modal>}
+    {popup==='trial'&&offline&&window.HELIU_EXAMPLE_SETUP&&<Modal title={tr('试试组队')} close={noPopup} wide>
       <Compose info={window.HELIU_EXAMPLE_SETUP} refreshModels={async()=>{}} saveTeam={async()=>''} submit={async()=>false} locked={false} onCancel={noPopup}/>
     </Modal>}
     {popup==='attention'&&<Attention rooms={rooms} close={noPopup} open={openOverviewRoom} readonly={readonly} skew={skew}
@@ -511,9 +530,9 @@ function App({initial}:{initial?:HostDirectory}){
     {popup==='goal'&&r&&<GoalDetail r={r} close={noPopup}/>}
     {popup==='queue'&&r&&<Queue r={r} close={noPopup} readonly={readonly} locked={locked} action={action}/>}
     {popup==='members'&&r&&<Members key={r.id} r={r} info={info} refreshModels={refreshModels} saveTeam={saveTeam} close={noPopup} mutate={action} readonly={readonly}/>}
-    {popup==='cancel'&&r&&<Modal title="取消这次任务？" close={noPopup}>
-      <div className="padded"><p>将停止本群当前回合并保留已通过的文件和历史。取消后不能直接恢复，需要暂时离开时可以选择暂停。</p>
-      <div className="flex end"><button className="outline" onClick={noPopup}>返回</button><button className="primary destructive" onClick={async()=>{if(await action({op:'cancel'}))noPopup()}}>确认取消</button></div></div>
+    {popup==='cancel'&&r&&<Modal title={tr('取消这个任务？')} close={noPopup}>
+      <div className="padded"><p>{tr('取消后会停止当前回合，保留已通过的文件和历史记录。已取消的任务无法直接恢复。想稍后继续，可以选择暂停。')}</p>
+      <div className="flex end"><button className="outline" onClick={noPopup}>{tr('返回')}</button><button className="primary destructive" onClick={async()=>{if(await action({op:'cancel'}))noPopup()}}>{tr('确认取消')}</button></div></div>
     </Modal>}
     {r&&focus&&<CardDetail r={r} c={focus} preview={inspect} action={action} readonly={readonly} close={()=>detail('')}/>}
     {r&&preview&&<FilePreview r={r} c={preview} close={()=>inspect(undefined)}/>}
@@ -526,4 +545,11 @@ function App({initial}:{initial?:HostDirectory}){
 }
 function CircleMessage(){return <SquareTerminal size={15}/>}
 function ClockBadge(){return <CalendarClock size={15}/>}
-createRoot(document.getElementById('root')!).render(managed?<NativeShell>{d=><App initial={d}/>}</NativeShell>:<App/>)
+// React reconciles the same component tree on a language change. In-progress
+// forms, stream connections, pending approvals and draft IDs stay mounted.
+function Client(){
+  const display=useDisplay()
+  useEffect(()=>{if(managed&&!document.querySelector('.workspace'))document.title=tr('合流')},[display.current])
+  return managed?<NativeShell>{d=><App initial={d}/>}</NativeShell>:<App/>
+}
+void initDisplay().then(()=>createRoot(document.getElementById('root')!).render(<Client/>))

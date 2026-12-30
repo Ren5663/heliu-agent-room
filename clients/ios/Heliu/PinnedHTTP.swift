@@ -25,11 +25,12 @@ final class PinnedHTTP: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         let payload = Data(body.utf8)
         guard !path.isEmpty, let url = URL(string: peer.endpoint + path), url.scheme == "https",
               url.host == peer.host, url.port == peer.port, payload.count <= (pairing ? 2048 : 20*1024*1024) else {
-            throw RoomError.invalid("主机地址或请求长度无效。")
+            throw RoomError.invalid(AppCopy.text("主机地址或请求长度无效。", "Invalid host address or request size."))
         }
         var req = URLRequest(url:url, cachePolicy:.reloadIgnoringLocalCacheData, timeoutInterval:38)
         req.httpShouldHandleCookies = false
         req.setValue("1", forHTTPHeaderField:"X-Heliu-Client")
+        req.setValue(AppCopy.header, forHTTPHeaderField:"Accept-Language")
         req.setValue("no-store", forHTTPHeaderField:"Cache-Control")
         req.setValue("identity", forHTTPHeaderField:"Accept-Encoding")
         if !pairing { req.setValue("Bearer " + peer.secret, forHTTPHeaderField:"Authorization") }
@@ -73,7 +74,7 @@ final class PinnedHTTP: NSObject, URLSessionDataDelegate, @unchecked Sendable {
               SecTrustSetPolicies(trust,SecPolicyCreateSSL(true,peer.host as CFString)) == errSecSuccess,
               SecTrustEvaluateWithError(trust,nil)
         else {
-            failure = .invalid("证书校验失败，连接已拒绝。请核对主机指纹、地址及设备时间。")
+            failure = .invalid(AppCopy.text("证书校验失败，连接已拒绝。请核对主机指纹、地址及设备时间。", "Connection refused. Certificate check failed. Check the host fingerprint, address and device clock."))
             completionHandler(.cancelAuthenticationChallenge,nil)
             return
         }
@@ -82,7 +83,7 @@ final class PinnedHTTP: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     }
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        failure = .invalid("不接受主机重定向。")
+        failure = .invalid(AppCopy.text("不接受主机重定向。", "Host redirects aren’t allowed."))
         completionHandler(nil)
     }
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
@@ -90,7 +91,7 @@ final class PinnedHTTP: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         guard trusted, let http = response as? HTTPURLResponse, http.url?.host == peer.host,
               http.url?.port == peer.port, http.url?.scheme == "https", http.expectedContentLength <= Int64(limit),
               (200...599).contains(http.statusCode), !(300...399).contains(http.statusCode) else {
-            failure = .invalid("主机响应不符合安全约束或体积过大。")
+            failure = .invalid(AppCopy.text("主机响应不符合安全约束或体积过大。", "The host response is unsafe or too large."))
             completionHandler(.cancel)
             return
         }
@@ -99,7 +100,7 @@ final class PinnedHTTP: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     }
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
         if data.count > limit - result.count {
-            failure = .invalid("主机响应过大。")
+            failure = .invalid(AppCopy.text("主机响应过大。", "The host response is too large."))
             dataTask.cancel()
         } else { result.append(data) }
     }
@@ -107,7 +108,7 @@ final class PinnedHTTP: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         defer { complete = nil; session.finishTasksAndInvalidate() }
         if let failure { complete?(.failure(failure)); return }
         guard error == nil, trusted, status > 0 else {
-            complete?(.failure(RoomError.invalid("未能连接主机，请检查 Tailscale、主机和共享状态。")))
+            complete?(.failure(RoomError.invalid(AppCopy.text("未能连接主机，请检查 Tailscale、主机和共享状态。", "Couldn’t connect. Check Tailscale, the host and sharing."))))
             return
         }
         complete?(.success((status,result)))

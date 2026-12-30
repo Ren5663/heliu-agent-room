@@ -18,7 +18,7 @@ try{
     const custom=name==='Android'?null:await build({entryPoints:['web/app.tsx'],bundle:true,minify:true,platform:'browser',target:'es2022',jsx:'automatic',write:false,outfile:'fixture.js',define:{
       'process.env.NODE_ENV':'"production"','location.protocol':JSON.stringify(windows?'heliu:':'heliu-ios:'),'location.hostname':'"app"'
     }})
-    const page=await browser.newPage({...(windows?{}:touch),viewport:windows?{width:1280,height:800}:{width:360,height:774}})
+    const page=await browser.newPage({locale:'zh-CN',...(windows?{}:touch),viewport:windows?{width:1280,height:800}:{width:360,height:774}})
     const site=name==='Android'?'https://appassets.androidplatform.net':'https://native.invalid'
     const events:string[]=[],errors:string[]=[]
     page.on('pageerror',e=>errors.push(e.message))
@@ -94,7 +94,7 @@ try{
     await page.getByText(/过期/).waitFor()
     await input.fill(code.slice(0,89)+(code.endsWith('AAA')?'BBB':'AAA'))
     await connect.click()
-    await page.getByText(/校验不符/).waitFor()
+    await page.getByText(/校验失败/).waitFor()
     assert.equal(events.filter(p=>p==='session').length,0)
     const matrix=qr(code),n=matrix.getModuleCount()
     const dots=Array.from({length:n},(_,row)=>Array.from({length:n},(_,col)=>matrix.isDark(row,col)))
