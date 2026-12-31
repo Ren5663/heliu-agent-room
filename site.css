@@ -6,6 +6,23 @@
   --accent:var(--brand);--avatar:var(--selected);--tint:var(--edge);
   --bar:var(--edge);--art-ink:var(--solid);--art-track:6px;
 }
+:root[data-art=glass] {
+  --bg:#eef4fc;--surface:#f9fbff;--rail:#eff4fb;--hover:#e3ebf7;--line:#dfe7f1;--edge:#becde2;
+  --text:#132541;--sub:#344867;--muted:#4e617c;--brand:#075abd;--deep:#064693;
+  --solid:#0b63ce;--on-solid:#fff;--solid-hover:#0751ae;--selected:#d9eaff;--soft:#ebf3ff;
+  --art-ink:#1276df;--art-radius:22px;--art-track:6px;
+  --ice:#bcefff;--mist:#d8dcff;--horizon:#fcfdff;--film:rgba(249,252,255,.76);
+  --lens:rgba(255,255,255,.68);--film-edge:rgba(255,255,255,.92);--film-base:rgba(103,136,184,.16);
+  --depth:rgba(29,66,125,.10);--pool:#e1efff;--paper:#fff;
+}
+:root[data-art=glass][data-theme=dark] {
+  --bg:#0e1523;--surface:#101b2c;--rail:#18283e;--hover:#293c55;--line:#25364f;--edge:#3e5674;
+  --text:#f4f9ff;--sub:#d0ddef;--muted:#adbed6;--brand:#8bc7ff;--deep:#d5ecff;
+  --solid:#a3d3ff;--on-solid:#092a4e;--solid-hover:#c8e4ff;--selected:#224568;--soft:#192f4b;
+  --art-ink:#79c4ff;--ice:#113e54;--mist:#292957;--horizon:#0b1424;--film:rgba(20,34,55,.81);
+  --lens:rgba(37,56,81,.68);--film-edge:rgba(204,228,255,.21);--film-base:rgba(131,165,206,.11);
+  --depth:rgba(0,7,21,.32);--pool:#1d3450;--paper:#1c2b43;
+}
 :root[data-art=pixel] {
   --bg:#f2eff9;--surface:#fcfaff;--rail:#f1edf8;--hover:#e7e0f1;--line:#e3ddee;--edge:#cdc3df;
   --text:#302643;--sub:#514260;--muted:#665977;--brand:#64428e;--deep:#46286f;
@@ -135,10 +152,12 @@ nav{gap:clamp(18px,3.5vw,50px)}
 #art{width:100%;aspect-ratio:8/3;object-fit:cover;border-radius:var(--art-radius)}
 [data-art=flora] #art{border-radius:48% 48% var(--art-radius) var(--art-radius)}
 .line{justify-content:space-between;gap:10px;flex-wrap:wrap;margin-block:24px 15px}
-.styles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.styles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .styles button{position:relative;overflow-wrap:anywhere;display:flex;flex-direction:column;text-align:center;align-items:center;
   gap:9px;line-height:1.36;font-size:14px;font-weight:550;color:var(--sub)}
 .styles button img{width:100%;aspect-ratio:8/3;object-fit:cover;border-radius:calc(var(--art-radius) * .55)}
+.styles button[data-style=glass]{grid-column:span 2}
+.styles button[data-style=glass] img{max-height:54px;object-fit:contain;background:var(--soft)}
 .styles button:hover img{outline:2px solid var(--edge);outline-offset:2px}
 .styles button[aria-pressed=true] img{outline:2px solid var(--brand);outline-offset:2px}
 .styles button[aria-pressed=true]{color:var(--brand);font-weight:700}
@@ -187,7 +206,7 @@ dialog::backdrop{background:rgb(12 12 30 / .58)}
 footer{gap:22px;color:var(--sub);font-size:14px;padding-block:32px;border-top:1px solid var(--line);flex-wrap:wrap}
 footer span{margin-inline-end:auto}
 @media(max-width:1260px){
-  .styles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .styles{grid-template-columns:repeat(4,minmax(0,1fr))}
   .styles button img{max-height:54px}
   .platform{grid-template-columns:23% minmax(0,1fr)}
   .platform>div+div{column-gap:14px}
@@ -216,7 +235,8 @@ footer span{margin-inline-end:auto}
   .platform h3,.platform p{display:inline;margin-right:10px}
   footer span{width:100%}
 }
-@media(max-width:360px){html[lang=en] .styles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:490px){.styles{grid-template-columns:repeat(3,minmax(0,1fr))}.styles button[data-style=glass]{grid-column:1/-1;justify-content:center;align-items:center;flex-direction:row;gap:16px}.styles button[data-style=glass] img{max-width:34%}}
+@media(max-width:350px){html[lang=en] .styles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){
   .wrap{width:90%}
   .tools{gap:2px}
@@ -235,3 +255,12 @@ footer span{margin-inline-end:auto}
   dialog{padding:18px}
 }
 @media(prefers-contrast:more){a:not(.primary){text-decoration:underline} :root{--muted:var(--text)}}
+@media(prefers-reduced-motion:no-preference){
+  /* Switching between light and dark must swap ink and surface together. */
+  .styles button,#views button,.primary{transition:scale .16s}
+  .styles button:active,#views button:active,.primary:active{scale:.98}
+  dialog[open]{animation:show-panel .2s cubic-bezier(.2,.8,.22,1)}
+  dialog[open]::backdrop{animation:dim .18s ease-out}
+  @keyframes show-panel{from{opacity:0;transform:translateY(10px) scale(.98)}}
+  @keyframes dim{from{opacity:0}}
+}
