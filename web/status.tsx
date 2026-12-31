@@ -1,7 +1,7 @@
 import {DisplayButton,Landscape} from './appearance.tsx'
 import {tr} from './i18n.ts'
 import {stamp} from './format.ts'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ScanLine, Check, ChevronRight, CircleAlert, Cpu, FileCheck2, QrCode, KeyRound, LockKeyhole, LogOut, RefreshCw, Server, ShieldCheck } from 'lucide-react'
 import { decodePair, checkedPair } from '../shared/pair.ts'
 import decoder from 'jsqr'
@@ -41,7 +41,23 @@ export function Access({error,enter,busy,back}:{error:string;enter:(s:string,ali
   }
   const [problem,set]=useState('')
   const file=useRef<HTMLInputElement>(null)
+  const field=useRef<HTMLInputElement>(null)
+  const confirm=useRef<HTMLButtonElement>(null)
   const profile=(()=>{if(native&&ticket)try{return decodePair(ticket)}catch{} })()
+  // A complete code replaces the instructions with a fingerprint. Keep both
+  // the fingerprint and the action in view, without granting a connection.
+  // Leave focus alone while typing or correcting an invalid or expired code.
+  useEffect(()=>{
+    const input=field.current
+    if(!handheld||!profile?.code||!input||document.activeElement!==input)return
+    let cancelled=false
+    void checkedPair(ticket).then(()=>{
+      if(cancelled||input.value!==ticket||document.activeElement!==input)return
+      input.blur()
+      confirm.current?.scrollIntoView({block:'nearest'})
+    },()=>{})
+    return ()=>{cancelled=true}
+  },[ticket,profile?.code])
   const submit=async()=>{
     // Keep the certificate and any connection error visible above the soft keyboard.
     if(document.activeElement instanceof HTMLInputElement)document.activeElement.blur()
@@ -58,7 +74,7 @@ export function Access({error,enter,busy,back}:{error:string;enter:(s:string,ali
       {!profile&&<><p>{native?tr('先让两台设备加入同一个 Tailscale 私网，再从执行任务的主机获取配对码。'):tr('在运行服务的主机上获取一次性登录链接。')}</p>
       {native?<div className="pair-where"><div><b>{tr('电脑')}</b>{tr('这台电脑 → 主机与设备 → 共享给手机')}</div><div><b>VPS</b>{tr('在安装目录执行 ')}<code>./room pair --qr</code></div></div> :<pre>./room link</pre>}</>}
       <form onSubmit={e=>{e.preventDefault();void submit()}}>
-        <label>{native?tr('一次性配对码'):tr('登录链接或一次性登录码')}<input value={ticket} type="password" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck="false" placeholder={native?tr('粘贴以 HL1- 开头的配对码'):tr('粘贴链接或登录码')} onChange={e=>{type(e.target.value);set('')}} maxLength={300}/></label>
+        <label>{native?tr('一次性配对码'):tr('登录链接或一次性登录码')}<input ref={field} value={ticket} type="password" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck="false" placeholder={native?tr('粘贴以 HL1- 开头的配对码'):tr('粘贴链接或登录码')} onChange={e=>{type(e.target.value);set('')}} maxLength={300}/></label>
         {native&&<>
           <input type="file" accept="image/png,image/jpeg,image/webp" hidden ref={file} onChange={async e=>{
             const image=e.target.files?.[0]
@@ -79,7 +95,7 @@ export function Access({error,enter,busy,back}:{error:string;enter:(s:string,ali
           <small>{tr('本次配对码有效至 {0}',stamp(profile.expires))}</small>
         </div>}
         {(problem||error)&&<div className="warning" role="alert"><CircleAlert size={17}/>{problem||error}</div>}
-        <button className="primary pair-submit" disabled={busy||!ticket.trim()}>{busy?tr('正在连接…'):native?tr('配对并连接'):tr('进入工作台')}<ChevronRight size={16}/></button>
+        <button ref={confirm} className="primary pair-submit" disabled={busy||!ticket.trim()}>{busy?tr('正在连接…'):native?tr('配对并连接'):tr('进入工作台')}<ChevronRight size={16}/></button>
       </form>
       <div className="connection"><ShieldCheck size={14}/>{native?tr('首次连接核验证书 · 授权有效期 30 天'):tr('仅限本机或 SSH 隧道 · 链接只能使用一次')}</div>
       <UpdateButton/>

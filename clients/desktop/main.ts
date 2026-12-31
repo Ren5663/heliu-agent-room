@@ -6,7 +6,7 @@ import {desktopLoginFile} from '../../server/login.ts'
 import {ClientError} from '../../server/validate.ts'
 import type {MenuItemConstructorOptions} from 'electron'
 import {join} from 'node:path'
-import {readFileSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {writeFile} from 'node:fs/promises'
 import {csp} from '../../shared/bridge.ts'
 import {privateDir} from '../../server/maintenance.ts'
@@ -20,6 +20,9 @@ const windows=process.platform==='win32'
 const origin='heliu://app'
 const start=origin+'/index.html'
 const dir=join(windows?process.env.LOCALAPPDATA!:app.getPath('appData'),'HeliuAgentRoom')
+// Check before Electron creates an empty profile on first launch. Only a
+// boolean is passed to the sandbox, never the path to the profile.
+const priorProfile=existsSync(join(dir,'app'))
 const icon=join(__dirname,'icon.png')
 let win:BrowserWindow|undefined
 let tray:Tray|undefined
@@ -72,8 +75,9 @@ function reveal(){
   }
   const window=new BrowserWindow({
     show:false,width:1370,height:900,minWidth:820,minHeight:620,title:tr('合流 · 智能体协作'),icon,
-    autoHideMenuBar:!mac,backgroundColor:'#f5f3ef',
+    autoHideMenuBar:!mac,backgroundColor:'#f5f8fc',
     webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,nodeIntegration:false,
+      additionalArguments:priorProfile?['--heliu-prior-profile']:[],
       nodeIntegrationInWorker:false,contextIsolation:true,webSecurity:true,allowRunningInsecureContent:false,
       webviewTag:false,devTools:!app.isPackaged,spellcheck:false,navigateOnDragDrop:false}
   })

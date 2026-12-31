@@ -73,7 +73,7 @@ async function exercise(arch:'x64'|'arm64'){
         assert.equal(peer.pin,configData().fingerprint)
       }
       const state=JSON.parse(command(['status']))
-      assert.equal(state.version,'2.2.0')
+      assert.equal(state.version,'2.3.0')
       assert.equal(state.cliSetup,true)
       assert.equal(state.cli.claude.installed,false)
       assert.equal(state.cli.codex.installed,false)

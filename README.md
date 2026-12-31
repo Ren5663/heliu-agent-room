@@ -1,4 +1,4 @@
-# 合流 2.2 · 你的助理与协作空间
+# 合流 2.3 · 你的助理与协作空间
 
 [English guide](docs/English.md) · [官网](https://ren5663.github.io/heliu-agent-room/) · [下载安装包](https://github.com/Ren5663/heliu-agent-room/releases/latest) · [图文手册](https://ren5663.github.io/heliu-agent-room/guide.html) · [报告问题](https://github.com/Ren5663/heliu-agent-room/issues)
 
@@ -8,15 +8,16 @@
 
 **这次的新功能**
 
-- 打开「工作台 → 外观与语言」，可以[预览六款艺术主题](https://ren5663.github.io/heliu-agent-room/#themes)。默认使用像素艺术，也可选择青绿山水、包豪斯、复古未来主义、新艺术运动或装饰艺术。每款都有浅色和深色模式。
+- 打开「工作台 → 外观与语言」，可以[预览七款艺术主题](https://ren5663.github.io/heliu-agent-room/#themes)。新安装默认使用液态玻璃。升级会保留现有选择，包括旧版默认的像素艺术。也可选择青绿山水、包豪斯、复古未来主义、新艺术运动或装饰艺术。每款都有浅色和深色模式。
+- 手机上，左上角的协作空间列表会从侧边滑入。向左轻扫即可收回，弹窗向下拖动时背景跟着变亮。系统设置了减少动态效果时，菜单和面板直接开合。
 - 界面可跟随系统或切换为简体中文、English。中文显示「智能体」，英文显示 “agent”。手机和电脑各自保存偏好，切换不会发送草稿，也不会改写群聊和交付文件。详见[外观与语言](docs/Appearance.md)。
 - 「你的助理」负责接收需求和汇总结果，「项目」用于归类，「协作空间」包含一次协作的看板、群聊、交付物和记录。旧的对话、项目和有效设备授权可以继续使用。
 
 **自己部署**　你掌管主机、模型账号、设备授权和数据。合流独立运行，无需 Orca 或公共中转服务。安装包不含预设主机地址、登录凭据或默认密码。手机弹窗最高占可用屏幕的四分之三。下滑标题栏即可收起，长列表可以滚回顶部后再下拉。
 
-**安装与升级**　建议主机和客户端一起更新到 [v2.2.0](https://github.com/Ren5663/heliu-agent-room/releases/tag/v2.2.0)。在 1.3 及以后的客户端打开「主机与设备 → 版本与更新」检查新版。更早的版本请手动下载。Linux 主机可运行 `./room updates`，先备份，再按[升级与迁移](docs/Operations.md)操作。请核对[文件校验清单](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.2.0/SHA256SUMS.txt)和下方各平台的签名说明。
+**安装与升级**　建议主机和客户端一起更新到 [v2.3.0](https://github.com/Ren5663/heliu-agent-room/releases/tag/v2.3.0)。在 1.3 及以后的客户端打开「主机与设备 → 版本与更新」检查新版。更早的版本请手动下载。Linux 主机可运行 `./room updates`，先备份，再按[升级与迁移](docs/Operations.md)操作。请核对[文件校验清单](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.3.0/SHA256SUMS.txt)和下方各平台的签名说明。
 
-[助理使用指南](docs/Assistant.md) · [工作台的 21 项协作功能](docs/Studio.md) · [图解 PDF](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.2.0/Heliu-Studio.pdf) · [离线手册和演示](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.2.0/Heliu-Guide-and-Demo.zip) · [测试范围](docs/Verification.md)
+[助理使用指南](docs/Assistant.md) · [工作台的 21 项协作功能](docs/Studio.md) · [图解 PDF](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.3.0/Heliu-Studio.pdf) · [离线手册和演示](https://github.com/Ren5663/heliu-agent-room/releases/download/v2.3.0/Heliu-Guide-and-Demo.zip) · [测试范围](docs/Verification.md)
 
 ## 选一种用法
 
@@ -87,7 +88,7 @@ npm run build
 
 | 文档 | 适用场景 |
 | --- | --- |
-| [外观与语言](docs/Appearance.md) | 切换六款主题、深色模式和界面语言 |
+| [外观与语言](docs/Appearance.md) | 切换七款主题、深色模式和界面语言 |
 | [English guide](docs/English.md) | Hosting, pairing, choosing agents, updates and recovery |
 | [助理使用指南](docs/Assistant.md) | 接待、多个同类会话、项目、跟进、交付和命令行 |
 | [安装与配对](docs/Install.md) | 准备 VPS、安装手机和桌面应用、第一次派工 |

@@ -27,7 +27,7 @@
 .host-config input{margin-top:0!important}
 .host-config label .flex{margin-top:6px}
 .host-row,.share-state{border:1px solid var(--edge);background:var(--surface);border-radius:14px;display:flex;align-items:center;min-width:0}
-.host-row{transition:border-color .18s,background-color .18s}
+.host-row{transition:border-color var(--ink-time,.18s),background-color var(--ink-time,.18s)}
 .host-row>button:first-child{flex:1;justify-content:flex-start;text-align:left;gap:15px;padding:17px 16px;min-width:0;border-radius:13px}
 .host-row.local{background:var(--soft);border-color:var(--tint)}
 .host-row.active,.host-row:hover{border-color:var(--accent);background:var(--soft)}

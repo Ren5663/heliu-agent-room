@@ -62,9 +62,9 @@ try {
   await p.goto(base)
   await ready()
   assert.equal(await p.locator('html').getAttribute('lang'),'zh-CN')
-  assert.equal(await p.locator('html').getAttribute('data-art'),'pixel')
+  assert.equal(await p.locator('html').getAttribute('data-art'),'glass')
   assert.equal(await p.locator('#mode').getAttribute('aria-pressed'),'false')
-  assert.equal(await p.locator('#themes button[data-style]').count(),6)
+  assert.equal(await p.locator('#themes button[data-style]').count(),7)
   assert.equal(await p.locator('button[role=tab]').count(),views.length)
   assert.equal(await p.locator('.package').count(),expected.length)
   assert.equal(await p.locator('button.digest').count(),preview?0:expected.length)
@@ -119,7 +119,7 @@ try {
         assert(ratio>=4.5,id+' primary contrast '+ratio)
       }
     }
-    await p.locator('[data-style=pixel]').click()
+    await p.locator('[data-style=glass]').click()
     const alpha=lang==='en'?'en-':''
     for(const [id,,,desktop,mobile] of views){
       await p.locator('#tab-'+id).click()
@@ -166,6 +166,6 @@ try {
   await p.locator('html[lang=en-US][data-art=hills][data-theme=dark]').waitFor({state:'attached'})
   await p.locator('.tour').waitFor()
   assert.deepEqual(errors,[])
-  console.log('Site verified',version,expected.length,'downloads',files.size,'local resources, 2 languages, 6 themes, keyboard navigation, demo preferences, 9 sizes')
+  console.log('Site verified',version,expected.length,'downloads',files.size,'local resources, 2 languages, 7 themes, keyboard navigation, demo preferences, 9 sizes')
   await ctx.close()
 }finally{await browser.close()}

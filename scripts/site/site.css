@@ -54,10 +54,12 @@ nav{gap:clamp(18px,3.5vw,50px)}
 #art{width:100%;aspect-ratio:8/3;object-fit:cover;border-radius:var(--art-radius)}
 [data-art=flora] #art{border-radius:48% 48% var(--art-radius) var(--art-radius)}
 .line{justify-content:space-between;gap:10px;flex-wrap:wrap;margin-block:24px 15px}
-.styles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.styles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .styles button{position:relative;overflow-wrap:anywhere;display:flex;flex-direction:column;text-align:center;align-items:center;
   gap:9px;line-height:1.36;font-size:14px;font-weight:550;color:var(--sub)}
 .styles button img{width:100%;aspect-ratio:8/3;object-fit:cover;border-radius:calc(var(--art-radius) * .55)}
+.styles button[data-style=glass]{grid-column:span 2}
+.styles button[data-style=glass] img{max-height:54px;object-fit:contain;background:var(--soft)}
 .styles button:hover img{outline:2px solid var(--edge);outline-offset:2px}
 .styles button[aria-pressed=true] img{outline:2px solid var(--brand);outline-offset:2px}
 .styles button[aria-pressed=true]{color:var(--brand);font-weight:700}
@@ -106,7 +108,7 @@ dialog::backdrop{background:rgb(12 12 30 / .58)}
 footer{gap:22px;color:var(--sub);font-size:14px;padding-block:32px;border-top:1px solid var(--line);flex-wrap:wrap}
 footer span{margin-inline-end:auto}
 @media(max-width:1260px){
-  .styles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .styles{grid-template-columns:repeat(4,minmax(0,1fr))}
   .styles button img{max-height:54px}
   .platform{grid-template-columns:23% minmax(0,1fr)}
   .platform>div+div{column-gap:14px}
@@ -135,7 +137,8 @@ footer span{margin-inline-end:auto}
   .platform h3,.platform p{display:inline;margin-right:10px}
   footer span{width:100%}
 }
-@media(max-width:360px){html[lang=en] .styles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:490px){.styles{grid-template-columns:repeat(3,minmax(0,1fr))}.styles button[data-style=glass]{grid-column:1/-1;justify-content:center;align-items:center;flex-direction:row;gap:16px}.styles button[data-style=glass] img{max-width:34%}}
+@media(max-width:350px){html[lang=en] .styles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){
   .wrap{width:90%}
   .tools{gap:2px}
@@ -154,3 +157,12 @@ footer span{margin-inline-end:auto}
   dialog{padding:18px}
 }
 @media(prefers-contrast:more){a:not(.primary){text-decoration:underline} :root{--muted:var(--text)}}
+@media(prefers-reduced-motion:no-preference){
+  /* Switching between light and dark must swap ink and surface together. */
+  .styles button,#views button,.primary{transition:scale .16s}
+  .styles button:active,#views button:active,.primary:active{scale:.98}
+  dialog[open]{animation:show-panel .2s cubic-bezier(.2,.8,.22,1)}
+  dialog[open]::backdrop{animation:dim .18s ease-out}
+  @keyframes show-panel{from{opacity:0;transform:translateY(10px) scale(.98)}}
+  @keyframes dim{from{opacity:0}}
+}

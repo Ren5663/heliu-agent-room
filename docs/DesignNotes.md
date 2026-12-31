@@ -73,6 +73,14 @@
 
 真实调用测试必须显式开启，使用自建者的模型额度。其余测试可使用固定响应和独立临时数据库。
 
+## 2.3 的材质与动效
+
+新设备使用液态玻璃。参考 [Apple 的 Liquid Glass 介绍](https://developer.apple.com/videos/play/wwdc2025/219/)，把半透明材质集中在导航、输入栏和前景面板。正文使用稳定的底色。插画是随客户端分发的原创矢量图。各端共用同一套网页材质，模糊不可用或需要增强对比时改用实色。
+
+Android 按[边到边布局](https://developer.android.com/develop/ui/views/layout/edge-to-edge)处理系统栏、刘海和键盘。原生层把安全边距交给界面，状态栏下方也由同一个窗口绘制。这样拖动弹窗时只有一个遮罩。桌面端和手机端共用开合逻辑，关闭时先确认未保存的编辑，再让面板离开。用户可在过渡中接手拖动。
+
+设计复查参考 [Impeccable](https://github.com/pbakaus/impeccable)、[UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) 和 [Vercel 的界面审查清单](https://github.com/vercel-labs/agent-skills)。检查按钮层级、触摸目标、焦点归还、可读性和减少动态效果。项目没有随包引入这些工具。
+
 ## 2.2 的界面与语言
 
 个人选择和团队共享决定分开存放。艺术主题、浅色或深色、界面语言只属于当前设备。任务的原始语言随请求保存，两个设备同时查看同一主机时可以使用不同语言。保留用户原话、代码、文件名、智能体的真实回复和历史记录，避免因翻译产生新的任务指令。

@@ -21,13 +21,24 @@ func digest(_ data: Data) -> Data {
 }
 @main struct Check {
     @MainActor static func main() async throws {
-        for art in ["pixel","hills","bau","space","flora","deco"] {
+        for art in ["glass","pixel","hills","bau","space","flora","deco"] {
             let pref = ["language":"en","art":art,"theme":"dark"]
             precondition(DisplaySettings.checked(pref) == pref)
             precondition(DisplaySettings.checked(pref.merging(["input":"user message"]) {_,b in b}) == nil)
         }
         precondition(DisplaySettings.checked(["language":"zh","art":"unknown","theme":"light"]) == nil)
         precondition(DisplaySettings.checked(["language":"en\nHost: test","art":"pixel","theme":"dark"]) == nil)
+        // The standalone test executable uses its own UserDefaults domain.
+        let previous = UserDefaults.standard.object(forKey:DisplaySettings.key)
+        UserDefaults.standard.removeObject(forKey:DisplaySettings.key)
+        precondition(DisplaySettings.initial(false)["art"] == "glass")
+        precondition(DisplaySettings.initial(true)["art"] == "glass")
+        UserDefaults.standard.removeObject(forKey:DisplaySettings.key)
+        precondition(DisplaySettings.initial(true)["art"] == "pixel")
+        let earlier = ["language":"zh","art":"deco","theme":"dark"]
+        precondition(DisplaySettings.save(earlier))
+        precondition(DisplaySettings.initial(false) == earlier)
+        UserDefaults.standard.set(previous,forKey:DisplaySettings.key)
         AppCopy.select("en")
         precondition(AppCopy.header == "en-US" && AppCopy.text("中文", "English") == "English")
         AppCopy.select("zh")

@@ -4,13 +4,9 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.ClipData;
-import android.graphics.Color;
-import android.graphics.Insets;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
-import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
@@ -43,6 +39,7 @@ public final class MainActivity extends Activity implements Network.Callback {
     private Network network;
     private AndroidUpdates updates;
     private WebView view;
+    private WindowFrame frame;
     private WebMessagePort port;
     private ValueCallback<Uri[]> chooser;
     private byte[] export;
@@ -63,15 +60,7 @@ public final class MainActivity extends Activity implements Network.Callback {
 
         WebView.setWebContentsDebuggingEnabled(false);
         FrameLayout root=new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(253,252,249));
-        if(Build.VERSION.SDK_INT>=30){
-            getWindow().setDecorFitsSystemWindows(false);
-            root.setOnApplyWindowInsetsListener((v,insets)->{
-                Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
-                return WindowInsets.CONSUMED;
-            });
-        }
+        frame=new WindowFrame(this,root);
         view=new WebView(this);
         view.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         WebSettings s=view.getSettings();
@@ -91,6 +80,7 @@ public final class MainActivity extends Activity implements Network.Callback {
                 return !req.isForMainFrame()||!PAGE.equals(req.getUrl().toString());
             }
             @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon){
+                frame.attach(null);
                 if(port!=null){port.close();port=null;}
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest req){
@@ -118,6 +108,7 @@ public final class MainActivity extends Activity implements Network.Callback {
                     @Override public void onMessage(WebMessagePort p,WebMessage msg){
                         if(closed || p!=port || !PAGE.equals(view.getUrl()))return;
                         final String data=msg.getData();
+                        if(frame.handle(data))return;
                         if(data!=null&&data.length()<2048)try{
                             JSONObject pkt=new JSONObject(data);
                             UiText.select(pkt.optString("lang"));
@@ -134,7 +125,8 @@ public final class MainActivity extends Activity implements Network.Callback {
                         catch(RejectedExecutionException e){toast(UiText.choose("请求较多，请稍后再试", "Too many requests. Try again shortly."));}
                     }
                 });
-                w.postWebMessage(new WebMessage("heliu-port-v1",new WebMessagePort[]{channel[1]}),Uri.parse(ORIGIN));
+                w.postWebMessage(new WebMessage("heliu-port-v2",new WebMessagePort[]{channel[1]}),Uri.parse(ORIGIN));
+                frame.attach(port);
             }
         });
         view.setWebChromeClient(new WebChromeClient(){
@@ -244,6 +236,10 @@ public final class MainActivity extends Activity implements Network.Callback {
         if(code==null)complete(id,400,UiText.choose("{\"error\":\"没有读取到配对码，可使用图片识别或粘贴。\"}", "{\"error\":\"No code detected. Use an image or paste the pairing code.\"}"));
         else complete(id,200,"{\"code\":"+JSONObject.quote(code)+"}");
     }
+    @Override protected void onResume(){
+        super.onResume();
+        if(frame!=null)frame.refresh();
+    }
     @Override protected void onPause(){
         if(scanner!=null)scanner.cancel();
         super.onPause();
@@ -251,13 +247,14 @@ public final class MainActivity extends Activity implements Network.Callback {
 
     @Override public void onBackPressed(){
         if(view==null||closed||!PAGE.equals(view.getUrl())){finish();return;}
-        view.evaluateJavascript("(()=>{const d=Array.from(document.querySelectorAll('dialog[open]')).pop();if(d){d.querySelector('header button').click();return true}const b=document.querySelector('.scrim,.dimmer');if(b){b.click();return true}if(document.querySelector('.chat-active,.results,.history')){document.querySelector('.mobile-nav button').click();return true}return false})()",
+        view.evaluateJavascript("(()=>{const d=Array.from(document.querySelectorAll('dialog[open]')).pop();if(d){d.querySelector('header button').click();return true}const b=document.querySelector('.scrim:enabled,.dimmer');if(b){b.click();return true}const tab=document.querySelector('.mobile-nav button');if(tab&&document.querySelector('.chat-active,.results,.history')){tab.click();return true}return false})()",
             used->{if("false".equals(used))moveTaskToBack(true);});
     }
 
     @Override protected void onDestroy(){
         closed=true;
         if(chooser!=null)chooser.onReceiveValue(null);
+        if(frame!=null)frame.attach(null);
         if(port!=null)port.close();
         if(updates!=null)updates.stop();
         if(network!=null)network.stop();

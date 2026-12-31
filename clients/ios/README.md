@@ -21,7 +21,7 @@
 
 ## 外观与语言
 
-在主机列表点调色板，或在工作台打开「外观与语言」。默认主题是像素艺术。六款主题都可单独切换深色模式。中文和英文界面可以跟随系统，也能手动选择。应用只保存当前设备的偏好，已有群聊和文件保留原文。
+在主机列表点调色板，或在工作台打开「外观与语言」。全新安装默认使用液态玻璃。升级时保留原有主题。七款主题都可单独切换深色模式。中文和英文界面可以跟随系统，也能手动选择。应用只保存当前设备的偏好，已有群聊和文件保留原文。
 
 ## Build on a Mac
 
@@ -29,4 +29,4 @@ Open `Heliu.xcodeproj` in Xcode. Choose the Heliu target, use a unique bundle id
 
 Connect your phone and host through Tailscale. Create a one-time pairing code on the computer or run `./room pair --qr` on the Linux host. Scan or paste it on your device, compare the host address and certificate fingerprint, then pair. The phone manages work on that host. Keep the host running.
 
-Use the palette button to switch between English and Chinese, choose a theme and set dark mode. Pixel art is selected on a new installation. These choices stay on the device.
+Use the palette button to switch between English and Chinese, choose a theme and set dark mode. New installations start with Liquid Glass. Existing installations keep the previous theme. These choices stay on the device.

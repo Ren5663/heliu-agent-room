@@ -27,9 +27,9 @@ function sectionId(name,fragment){
 const computerSetup=sectionId('Agents','电脑本机')
 const serverSetup=sectionId('Agents','linux-主机')
 const screenshots={
-  'appearance-0':[['theme-390-settings','六款主题可直接预览。当前选择带有勾选标记。'],['theme-390-pixel','像素艺术是默认主题。下方输入框保留任务草稿。']],
+  'appearance-0':[['theme-390-settings','七款主题可直接预览。当前选择带有勾选标记。'],['theme-390-glass','全新安装默认使用液态玻璃。下方输入框保留任务草稿。']],
   'appearance-1':[['zh-theme-1360-settings','桌面端使用相同的主题和语言设置。']],
-  'english-0':[['theme-1360-pixel','Your assistant on a new host. The sample buttons fill the input without sending a request.']],
+  'english-0':[['theme-1360-glass','Your assistant on a new host. The sample buttons fill the input without sending a request.']],
   'english-4':[['english-board','A scripted demo on the Board. Open Chat or Deliverables to review the work.']],
   'studio-0':[['studio-mobile','助理首页打开工作台，先看等你决定、进展和搜索。'],['studio-decision','从手机查看阻塞范围，核对问题后答复。']],
   'studio-1':[['studio-proof','查看每条要求对应的证据。手工验证需要单独登记。'],['studio-receipts','按任务查看派工、交件、复核和汇报。']],

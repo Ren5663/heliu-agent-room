@@ -9,6 +9,13 @@ enum KeychainStore {
          kSecAttrService as String:(Bundle.main.bundleIdentifier ?? "dev.heliu.room") + ".devices",
          kSecAttrSynchronizable as String:false]
     }
+    static var hasDirectory: Bool {
+        // An existence check suffices for an upgrade. Do not read host data.
+        var lookup = query
+        lookup[kSecMatchLimit as String] = kSecMatchLimitOne
+        lookup[kSecUseAuthenticationUI as String] = kSecUseAuthenticationUIFail
+        return SecItemCopyMatching(lookup as CFDictionary, nil) != errSecItemNotFound
+    }
     static func load() throws -> Directory {
         var lookup = query
         lookup[kSecReturnData as String] = true

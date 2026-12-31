@@ -93,6 +93,8 @@ try{
   stage='pair'
   await p.goto(site+'/index.html')
   await p.locator('.identity-row .display-trigger').click()
+  assert.equal(await p.locator('html').getAttribute('data-art'),'glass')
+  assert.equal(await p.locator('.display-settings input[name="art"]').count(),7)
   await p.locator('.display-settings select').selectOption('en')
   await p.locator('input[name="art"][value="flora"]').check()
   await p.locator('.display-settings [role=switch]').check()

@@ -14,7 +14,7 @@ const examples=['meeting','duration','context','travel','travel-en','ranges'].ma
 })
 // Illustrative subset only. The connected app always reads the current server catalog.
 const sample={installed:true,signedIn:true,help:'',version:''}
-const playground:Info={version:'2.2.0',now:0,sandbox:true,concurrency:2,cli:{
+const playground:Info={version:'2.3.0',now:0,sandbox:true,concurrency:2,cli:{
   claude:{...sample,models:[{id:'sonnet',label:'Sonnet',levels:['low','medium','high']}]},
   codex:{...sample,models:[
     {id:'gpt-6.3-astra',label:'GPT-6.3-Astra',levels:['low','medium','high','xhigh','max','ultra','persistent'],defaultEffort:'low'},

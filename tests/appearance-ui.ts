@@ -91,7 +91,7 @@ try{
       assert.equal(await field.getAttribute('aria-label'),english?'Message for your assistant':'给助理的消息')
     }
     await home.waitFor()
-    assert.equal(await root.getAttribute('data-art'),'pixel')
+    assert.equal(await root.getAttribute('data-art'),'glass')
     assert.equal(await root.getAttribute('data-theme'),'light')
     await expectLanguage(small?'zh-CN':'en-US')
     if(!small)await audit(p,'desktop English home')
@@ -100,15 +100,19 @@ try{
     for(const style of styles){
       const dialog=await open(p)
       const options=dialog.locator('input[name="art"]')
-      assert.equal(await options.count(),6)
+      assert.equal(await options.count(),styles.length)
       assert.equal(await dialog.locator('input[name="art"]:checked').count(),1)
       if(small)assert((await dialog.boundingBox())!.height<=height*.75+1)
       await dialog.locator('.style-option img').evaluateAll(imgs=>Promise.all(imgs.map(v=>(v as HTMLImageElement).decode())))
       const sw=dialog.getByRole('switch')
       await dialog.locator('input[name="art"][value="'+style+'"]').check()
+      const selected=dialog.getByRole('radio',{name:small?/当前主题$/:/current theme$/})
+      assert.equal(await selected.count(),1)
+      assert.equal(await selected.getAttribute('value'),style)
+      assert.ok(await selected.isChecked())
       const expectedSrc=await dialog.locator('.style-option:has(:checked) img').getAttribute('src')
       assert.equal(await home.locator('img').getAttribute('src'),expectedSrc)
-      if(style==='pixel'){
+      if(style==='glass'){
         await audit(p,'appearance '+width)
         await capture(p,width+'-settings')
         await alternateView(p,'theme-'+width+'-settings')
@@ -126,7 +130,7 @@ try{
       await check(p,style+' home '+width)
       await capture(p,width+'-'+style)
     }
-    assert.equal(palette.size,12)
+    assert.equal(palette.size,styles.length*2)
     await field.fill(sample)
     const d=await open(p)
     await d.getByRole('switch').check()
@@ -161,7 +165,7 @@ try{
     await choices.locator('select').selectOption('auto')
     await expectLanguage(small?'zh-CN':'en-US')
     await context.close()
-    console.log('Verified',width,locale,'six themes, two modes, live translation and persistence')
+    console.log('Verified',width,locale,'seven themes, two modes, live translation and persistence')
   }
   assert.deepEqual(issues,[])
 }finally{await browser.close();await service.close();dir.clean()}

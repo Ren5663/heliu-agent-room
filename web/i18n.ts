@@ -12,6 +12,8 @@ export const copy = {
   '艺术主题': 'Art theme',
   '选择会立即应用，只保存在这台设备上。': 'Changes apply immediately and stay on this device.',
   '无法保存偏好。本次选择只在当前窗口生效。': 'Couldn’t save settings. Changes apply to this window only.',
+  '液态玻璃': 'Liquid Glass',
+  '{0}，当前主题': '{0}, current theme',
   '像素艺术': 'Pixel art',
   '青绿山水': 'Ink landscape',
   '包豪斯': 'Bauhaus',

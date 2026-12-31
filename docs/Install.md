@@ -72,7 +72,7 @@ export HELIU_CONCURRENCY=2
 
 ## 3. 安装客户端并配对
 
-**Android**　Android 8.0 或更高版本，使用较新的系统 WebView。校验 `Heliu-Android.apk` 后按系统提示安装。2.2 测试包沿用项目的 Android 发布密钥，可覆盖安装同一签名的 1.4 或 2.0。网络权限用于主机通信和检查或下载更新。只有使用「扫一扫」时才申请相机。拒绝相机权限仍可使用图片或粘贴。打开系统安装器时可能需要授权[安装此来源的应用](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls())，安装后可以撤回。
+**Android**　Android 8.0 或更高版本，使用较新的系统 WebView。校验 `Heliu-Android.apk` 后按系统提示安装。2.3 测试包沿用项目的 Android 发布密钥，可覆盖安装同一签名的 1.4 或 2.0。网络权限用于主机通信和检查或下载更新。只有使用「扫一扫」时才申请相机。拒绝相机权限仍可使用图片或粘贴。打开系统安装器时可能需要授权[安装此来源的应用](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls())，安装后可以撤回。
 
 **iPhone 和 iPad**　iOS / iPadOS 16 或更高版本。解压 `Heliu-iOS-Xcode.zip`，在 Mac 上打开 `Heliu.xcodeproj`，选择自己的签名团队和唯一的 Bundle Identifier，连接设备后运行。工程内含离线界面，无需安装 Node.js。个人签名与分发限制见工程内 README 及 [Apple 账号说明](https://developer.apple.com/help/account/basics/about-your-developer-account)。
 
@@ -81,7 +81,7 @@ export HELIU_CONCURRENCY=2
 1. 确认双方的 Tailscale 在线。手机初次打开直接显示连接页，已有主机从顶部主机名进入「主机列表 → 添加远程主机」。
 2. 在主机上生成一份十分钟内有效的配对码。Linux 用 `./room pair --qr`，另可用 `./room pair --viewer --qr` 或 `./room pair --viewer --ip 100.101.102.103` 为指定私网设备生成只读码。请将示例地址改为真实接收设备的 Tailscale IPv4。电脑使用「共享给手机」页面。
 3. 手机可扫码，所有客户端均可本地识别二维码图片或粘贴完整的 `HL1-` 码。配对码和图片都等同临时密码，勿分享、上传、发给智能体或存入同步相册。主机别名可填「家里 Mac」「开发 VPS」等。
-4. 核对主机端显示的地址、端口、证书 SHA-256 指纹，确认一致再点「配对并连接」。桌面主机可展开「核对本机证书指纹」。如果证书或地址变化，先向主机本人核实，再撤销旧授权并重新配对。不可忽略证书错误。
+4. 在手机上输入完整配对码后，应用会先在本机检查格式、校验码和有效期。通过后会收起键盘，等你确认。核对主机端显示的地址、端口和证书 SHA-256 指纹，确认一致再点「配对并连接」。桌面主机可展开「核对本机证书指纹」。如果证书或地址变化，先向主机本人核实，再撤销旧授权并重新配对。不可忽略证书错误。
 5. 每台设备可记住最多 12 台远程主机。原生授权最长 30 天，绑定设备的私网来源地址。用顶部主机名切换。切换前先发送或另存草稿。点主机行右边的「…」可改别名、核实指纹、注销并移除。若仅移除本地凭据，仍需在主机上撤销授权。
 
 ### 手机弹窗与更新

@@ -89,10 +89,27 @@ try{
     }
     const input=page.locator('input[type=password]')
     const connect=page.getByRole('button',{name:'配对并连接'})
+    const editing=()=>input.evaluate(e=>new Promise<boolean>(r=>requestAnimationFrame(()=>r(e===document.activeElement))))
+    if(!windows){
+      await page.setViewportSize({width:390,height:480})
+      await input.fill(code.slice(0,40))
+      assert.ok(await editing())
+      await input.fill(code)
+      await page.waitForFunction(()=>!document.querySelector('input[type=password]:focus'))
+      assert.ok(await connect.evaluate(b=>{
+        const rect=b.getBoundingClientRect()
+        const pin=document.querySelector('.peer code')!.getBoundingClientRect()
+        return pin.top>=0&&pin.bottom<=rect.top&&rect.bottom<=innerHeight+1
+      }))
+      assert.equal(events.filter(p=>p==='session').length,0)
+      await page.setViewportSize({width:360,height:774})
+    }
     await input.fill(make(-120000))
+    assert.ok(await editing())
     await connect.click()
     await page.getByText(/过期/).waitFor()
     await input.fill(code.slice(0,89)+(code.endsWith('AAA')?'BBB':'AAA'))
+    assert.ok(await editing())
     await connect.click()
     await page.getByText(/校验失败/).waitFor()
     assert.equal(events.filter(p=>p==='session').length,0)

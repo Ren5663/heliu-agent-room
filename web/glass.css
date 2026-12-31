@@ -1,0 +1,181 @@
+/* Liquid Glass. Navigation and transient controls float above a quiet reading
+   layer. Opaque surfaces are the baseline even with all effects unsupported. */
+:root[data-art=glass]{
+  --window:var(--surface);--frost:var(--surface);--clear:var(--paper);
+  --rim:inset 0 0 0 1px var(--line);
+  --float:0 7px 25px -7px var(--depth),0 1px 3px var(--depth);
+  --small-rim:inset 0 1px 1px var(--film-edge),inset 0 -1px 1px var(--film-base);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Roboto,system-ui,"PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root[data-art=glass]{
+    --window:radial-gradient(ellipse 73% 72% at 15% 7%,var(--ice),transparent 80%),
+             radial-gradient(ellipse 80% 60% at 97% 70%,var(--mist),transparent 82%),var(--horizon);
+    --frost:var(--film);--clear:var(--lens);
+    --rim:inset 0 0 0 1px var(--film-base),inset 0 1px 1.5px 1px var(--film-edge),inset 0 -1px 3px var(--film-base);
+    --blur:blur(22px) saturate(150%)
+  }
+  @media(pointer:coarse){
+    :root[data-art=glass]{--blur:blur(14px) saturate(140%)}
+  }
+}
+/* Skip live sampling on low-memory WebViews. The background, artwork and
+   refractive edge stay in place. Elements above text have a solid backing. */
+:root[data-art=glass]:where([data-lightweight]){
+  --frost:var(--surface);--blur:none;--float:0 2px 8px var(--depth)
+}
+:root[data-art=glass] #root{background:var(--window)}
+:root[data-art=glass] :is(.workspace .desk,.personal,.host-home,.login){background:transparent}
+:root[data-art=glass] :is(.sidebar,.mobile-nav,.popover,dialog,.release-alert,.bot-compose,.host-window,.login:not(.in-modal .login)>section){
+  background:var(--frost);
+  -webkit-backdrop-filter:var(--blur,none);backdrop-filter:var(--blur,none);
+  box-shadow:var(--rim),var(--float);border:none
+}
+/* Paint behind the clock as well. Keep the menu's fixed backdrop outside
+   filtered ancestors so it can still be tapped anywhere on the page. */
+:root[data-art=glass] .barhead{background:transparent;border-bottom:0}
+:root[data-art=glass] .barhead::before{
+  content:"";position:absolute;pointer-events:none;z-index:-1;
+  inset:calc(-1 * var(--safe-top)) calc(-1 * var(--safe-right)) 0 calc(-1 * var(--safe-left));
+  background:var(--frost);-webkit-backdrop-filter:var(--blur,none);backdrop-filter:var(--blur,none);
+  box-shadow:0 1px 0 var(--film-base)
+}
+:root[data-art=glass] .bot-home .barhead::before{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-art=glass] .bot-title{letter-spacing:-.015em;font-size:17px}
+:root[data-art=glass] .icon{border-radius:50%;color:var(--sub)}
+:root[data-art=glass] .barhead :is(.icon,.act,.back-bot,.overview-trigger,.host-label,.roster){
+  border-radius:999px;color:var(--text);background:var(--clear);border:0;box-shadow:var(--rim);min-height:36px
+}
+:root[data-art=glass] .barhead :is(.st-entry,.host-label){border-radius:24px;color:var(--deep)}
+:root[data-art=glass] .barhead .primary{background:var(--solid);color:var(--on-solid)}
+:root[data-art=glass] .barhead .pending{background:var(--gold);color:var(--alert)}
+:root[data-art=glass] .barhead .roster{padding-inline:9px}
+:root[data-art=glass] .sidebar{background-color:var(--clear);box-shadow:inset -1px 0 0 var(--film-base)}
+:root[data-art=glass] .sidebar :is(.room-item,.assistant-link,.st-side,.need-help,.footnav button,.machine){border-radius:15px}
+:root[data-art=glass] .sidebar :is(.assistant-link,.st-side,.need-help,.footnav button){font-size:14px}
+:root[data-art=glass] .sidebar :is(.room-item,.assistant-link)[aria-current]{
+  background:var(--selected);color:var(--deep);box-shadow:var(--small-rim)
+}
+:root[data-art=glass] .sidebar .room-item b{font-size:14px}
+:root[data-art=glass] .sidebar :is(.section-label,.machine-icon){color:var(--sub)}
+:root[data-art=glass] :is(.display-trigger.icon,.closeSide){background:var(--clear);box-shadow:var(--rim);color:var(--brand)}
+:root[data-art=glass] .footnav .display-trigger{color:var(--deep)}
+:root[data-art=glass] .display-row .icon{border-radius:50%}
+:root[data-art=glass] .sidebar .footnav{border:0}
+:root[data-art=glass] :is(.primary,.outline,.segment,.segment>button,.pill,.lead,.chatfilter button,.st-segments button,.bot-settings,.send){
+  border-radius:999px
+}
+:root[data-art=glass] .outline{border:0;box-shadow:var(--rim);background:var(--clear);color:var(--deep)}
+:root[data-art=glass] :is(.popover,.release-alert){border-radius:20px}
+:root[data-art=glass] .popover{padding:7px}
+:root[data-art=glass] .popover button{min-height:40px;border-radius:13px}
+:root[data-art=glass] :is(input:not([type=checkbox],[type=radio]),select,textarea,.search){border-radius:13px}
+:root[data-art=glass] :is(.search input,.textbox textarea,.bot-compose textarea){border-radius:0;background:transparent}
+:root[data-art=glass] .display-field select{border-radius:999px;margin:0;padding-inline:15px 10px;background:var(--paper);border-color:var(--line)}
+:root[data-art=glass] .display-settings input[role=switch]{background-color:var(--muted);box-shadow:var(--small-rim)}
+:root[data-art=glass] .display-settings input[role=switch]:checked{background-color:var(--solid)}
+:root[data-art=glass] .display-settings input[role=switch]::before{box-shadow:0 1px 4px var(--depth)}
+:root[data-art=glass] .style-option img{border-radius:14px}
+:root[data-art=glass] .sheet>header{background:none;border-bottom-color:var(--film-base)}
+:root[data-art=glass] .sheet>header .icon{background:var(--clear);box-shadow:var(--rim);color:var(--text)}
+:root[data-art=glass] .sheet>header h2{font-size:17px}
+:root[data-art=glass] dialog:not(.drawer){border-radius:26px}
+:root[data-art=glass] dialog.drawer{border-radius:26px 0 0 26px}
+:root[data-art=glass] dialog[open]::backdrop,:root[data-art=glass] .scrim{background:rgba(13,25,48,.32)}
+:root[data-art=glass][data-theme=dark] dialog[open]::backdrop,:root[data-art=glass][data-theme=dark] .scrim{background:rgba(2,5,15,.53)}
+:root[data-art=glass] :is(.host-window,.login:not(.in-modal .login)>section){border-radius:30px}
+:root[data-art=glass] .host-story{background:transparent}
+:root[data-art=glass] .host-select{background:var(--clear)}
+:root[data-art=glass] :is(.host-row,.share-state,.bot-outcome,.member-row,.member-card,.queue-entry,.overview-row){border-radius:18px}
+:root[data-art=glass] .host-row{background:var(--paper)}
+:root[data-art=glass] .host-story .landscape{height:auto;max-width:none;width:calc(100% + 80px);margin-inline:-40px}
+:root[data-art=glass] .bot-hello h1{font-size:clamp(27px,3.2vw,38px);font-weight:680;letter-spacing:-.035em;line-height:1.27;text-wrap:balance}
+:root[data-art=glass] .bot-hello p{line-height:1.66;color:var(--sub);text-wrap:balance}
+:root[data-art=glass] .landscape--greeting{width:min(100%,400px);margin-bottom:6px;object-fit:contain}
+:root[data-art=glass] .landscape--overview{object-fit:contain;max-height:96px}
+:root[data-art=glass] .bot-compose{background:var(--clear);padding:19px 15px 13px;border-radius:27px}
+:root[data-art=glass] .bot-compose:focus-within{outline:2px solid var(--brand);outline-offset:1px}
+:root[data-art=glass] .bot-compose textarea{padding-inline:5px;line-height:1.55}
+:root[data-art=glass] .bot-settings{background:var(--soft);padding-inline:13px;color:var(--deep)}
+:root[data-art=glass] .bot-send{color:var(--on-solid)}
+:root[data-art=glass] .bot-send:disabled{color:var(--muted)}
+:root[data-art=glass] .bot-intro-links button{border-radius:999px;color:var(--sub)}
+:root[data-art=glass] .bot-intro-links svg{color:var(--brand)}
+:root[data-art=glass] .bot-line.author .bot-copy .content,:root[data-art=glass] .msg.from-me .speech{background:var(--selected);border-radius:19px 19px 6px 19px}
+:root[data-art=glass] .bot-copy .bot-controls{gap:4px}
+:root[data-art=glass] .chat{border-left-color:var(--film-base)}
+:root[data-art=glass] :is(.work,.work-inner,.overview){background:transparent}
+:root[data-art=glass] .work{background:var(--frost)}
+:root[data-art=glass] .progressbox{background:var(--paper);box-shadow:0 1px 3px var(--film-base)}
+:root[data-art=glass] .progressval{letter-spacing:-.05em}
+:root[data-art=glass] .progressbox .bar{background:var(--line)}
+:root[data-art=glass] .tasks .task{background:transparent}
+:root[data-art=glass] .tasks .task:is(:hover,:focus-visible){background:var(--hover)}
+:root[data-art=glass] .chat .composer{border-top:0}
+:root[data-art=glass] .textbox{border-radius:21px;background:var(--paper);border:1px solid var(--line);box-shadow:0 3px 14px var(--depth)}
+:root[data-art=glass] .textbox:focus-within{border-color:var(--brand)}
+@media(min-width:1101px){
+  :root[data-art=glass] .workspace:not(.slim) .sidebar{padding-top:20px}
+  :root[data-art=glass] .barhead .icon{min-width:36px}
+}
+@media(max-width:1100px){
+  :root[data-art=glass] .sidebar{background:var(--frost);border-radius:0 27px 27px 0;box-shadow:var(--rim),var(--float)}
+}
+@media(max-width:830px){
+  :root[data-art=glass] .barhead{height:62px;padding:0 12px;gap:8px}
+  :root[data-art=glass] .barhead .icon{min-width:40px;min-height:40px}
+  :root[data-art=glass] .barhead .st-entry{padding-inline:12px}
+  :root[data-art=glass] .barhead .act{padding-inline:11px}
+  :root[data-art=glass] .barhead .roster{padding-inline:8px}
+  :root[data-art=glass] .landscape--greeting{max-width:320px}
+  :root[data-art=glass] .bot-hello{padding:23px 0 20px;gap:10px}
+  :root[data-art=glass] .bot-hello h1{font-size:27px}
+  :root[data-art=glass] .bot-hello p{font-size:14px}
+  :root[data-art=glass] .bot-compose{padding:15px 10px 9px;border-radius:24px}
+  :root[data-art=glass] .bot-intro-links{gap:5px;justify-content:center}
+  :root[data-art=glass] .bot-intro-links button{padding-inline:7px}
+  :root[data-art=glass] .mobile-nav{
+    --dock-pad:9px;position:relative;margin:7px var(--dock-pad) 8px;
+    border-radius:30px;box-shadow:var(--rim),var(--float);padding:5px 6px
+  }
+  :root[data-art=glass] .mobile-nav::before{border-radius:26px;box-shadow:var(--small-rim);background:var(--pool)}
+  :root[data-art=glass] .mobile-nav button[aria-pressed=true]{color:var(--deep)}
+  :root[data-art=glass] .split .work{margin-bottom:-75px;padding-bottom:78px;scroll-padding-bottom:85px}
+  :root[data-art=glass] .mobile-nav button{min-height:50px}
+  :root[data-art=glass] .mobile-nav .unread{top:0}
+  :root[data-art=glass] .chat-active .chat{margin-bottom:-75px;padding-bottom:75px}
+}
+@media(max-width:380px){
+  :root[data-art=glass] .barhead{gap:4px;padding:0 8px}
+  :root[data-art=glass] .barhead .icon{min-width:37px}
+  :root[data-art=glass] .barhead .st-entry{padding-inline:9px}
+  :root[data-art=glass] .bot-intro-links{gap:2px}
+  :root[data-art=glass] .bot-intro-links button{padding-inline:5px;gap:4px}
+  :root[data-art=glass] .bot-hello p{font-size:13px}
+  :root[data-art=glass] .bot-hello h1{font-size:24px}
+}
+@media(max-width:600px),(pointer:coarse) and (max-height:540px){
+  :root[data-art=glass] dialog[open]{border-radius:28px 28px 0 0}
+  :root[data-art=glass] .sheet>header{padding:17px 14px 7px 19px}
+  :root[data-art=glass] .sheet>header:before{width:38px;left:calc(50% - 19px);height:5px}
+  :root[data-art=glass] .sheet>header .icon{width:44px;height:44px;min-height:44px;min-width:44px}
+}
+@media(max-width:830px) and (max-height:560px){
+  :root[data-art=glass] .barhead{height:46px}
+  :root[data-art=glass] .bot-hello{padding:10px 0}
+  :root[data-art=glass] .bot-hello h1{font-size:21px}
+  :root[data-art=glass] .mobile-nav{margin-block:2px 3px;padding-block:3px}
+  :root[data-art=glass] .mobile-nav button{min-height:36px}
+  :root[data-art=glass] .mobile-nav::before{top:3px;bottom:3px}
+  :root[data-art=glass] .chat-active .chat{margin-bottom:-47px;padding-bottom:47px}
+  :root[data-art=glass] .split .work{margin-bottom:-47px;padding-bottom:50px}
+}
+@media(hover:hover){
+  :root[data-art=glass] :is(.barhead .icon,.outline,.bot-settings,.sidebar button:not([aria-current]),.sheet>header .icon,.bot-intro-links button,.host-row):hover{background:var(--hover);color:var(--deep)}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+  :root[data-art=glass]{
+    --window:var(--surface);--frost:var(--surface);--clear:var(--paper);--blur:none;
+    --rim:inset 0 0 0 1px var(--edge);--small-rim:none;--float:none
+  }
+}

@@ -37,7 +37,7 @@ try{
  assert.equal(await page.locator('article h1').count(),15)
  assert.equal(await page.locator('#english').getAttribute('lang'),'en')
  assert.match(await page.locator('#english').innerText(),/Display & language/)
- assert.match(await page.locator('#appearance').innerText(),/像素艺术/)
+ assert.match(await page.locator('#appearance').innerText(),/液态玻璃[\s\S]*像素艺术/)
  assert.equal(await page.locator('#appearance tbody tr').first().locator('td').count(),3)
  assert.equal(await page.locator('script,iframe,object,form,embed').count(),0)
  const report=await page.evaluate(()=>{

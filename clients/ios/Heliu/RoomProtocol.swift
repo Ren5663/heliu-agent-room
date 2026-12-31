@@ -5,7 +5,7 @@ import Foundation
 enum DisplaySettings {
     static let key = "heliu.display.v1"
     private static let allowed = [
-        "art": ["pixel", "hills", "bau", "space", "flora", "deco"],
+        "art": ["glass", "pixel", "hills", "bau", "space", "flora", "deco"],
         "theme": ["light", "dark"], "language": ["auto", "zh", "en"]
     ]
     static func checked(_ raw: Any?) -> [String:String]? {
@@ -15,6 +15,14 @@ enum DisplaySettings {
     }
     static func read() -> [String:String] {
         checked(UserDefaults.standard.dictionary(forKey:key)) ?? [:]
+    }
+    static func initial(_ prior: @autoclosure () -> Bool) -> [String:String] {
+        let stored = read()
+        if !stored.isEmpty { return stored }
+        // The old implicit theme was never written to the ephemeral WebView.
+        let values = ["art":prior() ? "pixel" : "glass","theme":"light","language":"auto"]
+        _ = save(values)
+        return values
     }
     static func save(_ raw: Any?) -> Bool {
         guard let values = checked(raw) else { return false }

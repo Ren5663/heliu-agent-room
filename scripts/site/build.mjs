@@ -54,7 +54,9 @@ assert(!vars.includes('url(')&&styles.every(([id])=>vars.includes('[data-art='+i
 write('site.css',vars+readFileSync('scripts/site/site.css','utf8'))
 for(const [id] of styles){
   const svg=decodeURIComponent(artwork[id].split(',')[1])
-  assert(svg.startsWith('<svg')&&!/<script|href=|<foreignObject|url\(|\son\w+=/i.test(svg))
+  // Glass uses gradients defined inside this SVG. No external references.
+  const local=svg.replace(/url\(#([a-z]+)\)/g,(token,key)=>svg.includes('<linearGradient id="'+key+'"')?'':token)
+  assert(svg.startsWith('<svg')&&!/<script|href=|<foreignObject|url\(|\son\w+=/i.test(local))
   write('assets/'+id+'.svg',svg)
 }
 function screenshot(image,lang) {
@@ -75,7 +77,7 @@ for(const [,,,desk,mobile] of views){
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const text=(a,b)=>'<span lang="zh-CN">'+escape(a)+'</span><span lang="en">'+escape(b)+'</span>'
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
-const buttons=styles.map(([id,zh,en])=>`<button type="button" data-style="${id}" aria-pressed="${id==='pixel'}">
+const buttons=styles.map(([id,zh,en])=>`<button type="button" data-style="${id}" aria-pressed="${id==='glass'}">
   <img width="160" height="60" src="assets/${id}.svg" alt="">${text(zh,en)}${icon('check')}</button>`).join('')
 const tabs=views.map(([id,zh,en,desk,mobile,caption,alt],index)=>`<button id="tab-${id}" type="button" role="tab" aria-selected="${!index}"
  aria-controls="gallery" tabindex="${index?-1:0}" data-desk="${desk.toLowerCase()}" data-phone="${mobile.toLowerCase()}"

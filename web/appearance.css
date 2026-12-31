@@ -6,6 +6,23 @@
   --accent:var(--brand);--avatar:var(--selected);--tint:var(--edge);
   --bar:var(--edge);--art-ink:var(--solid);--art-track:6px;
 }
+:root[data-art=glass] {
+  --bg:#eef4fc;--surface:#f9fbff;--rail:#eff4fb;--hover:#e3ebf7;--line:#dfe7f1;--edge:#becde2;
+  --text:#132541;--sub:#344867;--muted:#4e617c;--brand:#075abd;--deep:#064693;
+  --solid:#0b63ce;--on-solid:#fff;--solid-hover:#0751ae;--selected:#d9eaff;--soft:#ebf3ff;
+  --art-ink:#1276df;--art-radius:22px;--art-track:6px;
+  --ice:#bcefff;--mist:#d8dcff;--horizon:#fcfdff;--film:rgba(249,252,255,.76);
+  --lens:rgba(255,255,255,.68);--film-edge:rgba(255,255,255,.92);--film-base:rgba(103,136,184,.16);
+  --depth:rgba(29,66,125,.10);--pool:#e1efff;--paper:#fff;
+}
+:root[data-art=glass][data-theme=dark] {
+  --bg:#0e1523;--surface:#101b2c;--rail:#18283e;--hover:#293c55;--line:#25364f;--edge:#3e5674;
+  --text:#f4f9ff;--sub:#d0ddef;--muted:#adbed6;--brand:#8bc7ff;--deep:#d5ecff;
+  --solid:#a3d3ff;--on-solid:#092a4e;--solid-hover:#c8e4ff;--selected:#224568;--soft:#192f4b;
+  --art-ink:#79c4ff;--ice:#113e54;--mist:#292957;--horizon:#0b1424;--film:rgba(20,34,55,.81);
+  --lens:rgba(37,56,81,.68);--film-edge:rgba(204,228,255,.21);--film-base:rgba(131,165,206,.11);
+  --depth:rgba(0,7,21,.32);--pool:#1d3450;--paper:#1c2b43;
+}
 :root[data-art=pixel] {
   --bg:#f2eff9;--surface:#fcfaff;--rail:#f1edf8;--hover:#e7e0f1;--line:#e3ddee;--edge:#cdc3df;
   --text:#302643;--sub:#514260;--muted:#665977;--brand:#64428e;--deep:#46286f;
@@ -109,7 +126,11 @@
 .display-settings legend{padding:0 0 10px;font-weight:600}
 .display-settings small{color:var(--muted);font-size:13px}
 .display-field{display:flex;flex-flow:row wrap;min-height:40px;color:var(--text);font-size:14px;font-weight:550;margin:0}
-.display-field select{width:auto;max-width:100%;font-size:14px}
+.display-settings .display-field select{width:auto;max-width:100%;font-size:14px;margin:0}
+@media(pointer:coarse){
+  .display-settings .display-field,.display-settings .display-field select{min-height:44px}
+  .display-settings .display-field select{font-size:16px}
+}
 .display-row{gap:2px;min-width:0}
 .display-trigger{color:var(--brand);border-radius:9px;gap:8px;justify-content:flex-start;text-align:start;min-height:40px}
 .display-trigger.icon{justify-content:center;min-width:40px}
@@ -118,11 +139,28 @@
 .style-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .style-option{cursor:pointer;position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;align-items:stretch;font-size:13px;color:var(--sub);margin:0}
 .style-option img{display:block;width:100%;height:auto;border-radius:9px}
-.style-option input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.style-option input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.style-option :is(img,span){pointer-events:none;user-select:none}
 .style-option span{display:flex;align-items:center;gap:3px;justify-content:space-between}
 .style-option:has(:checked) span{color:var(--deep);font-weight:650}
 .style-option:has(:checked) img{outline:2px solid var(--brand);outline-offset:2px}
 .style-option:has(:focus-visible){outline:2px dashed var(--brand);outline-offset:5px;border-radius:8px}
+.style-option.style-glass{grid-column:1/-1;flex-direction:row;align-items:center;gap:15px}
+.style-option.style-glass img{background:#e3f2ff;max-width:40%;width:128px;object-fit:contain}
+[data-theme=dark] .style-option.style-glass img{background:#1c3451}
+.style-glass span{flex:1;flex-wrap:wrap;justify-content:flex-start;column-gap:8px}
+.style-glass small{font-size:12px;color:var(--muted);font-weight:400}
+.style-glass span svg{margin-left:auto}
+@media(min-width:485px){
+  .style-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .style-option.style-glass img{width:calc((100% - 28px) / 3)}
+}
+@media(max-width:484px){
+  .style-list{gap:12px 14px}
+  .style-option{gap:4px}
+  .style-option img{height:clamp(40px,13vw,63px);object-fit:cover}
+  .style-option.style-glass img{width:35%;object-fit:contain}
+}
 @media(hover:hover){
   .style-option:hover span,.display-trigger:hover{color:var(--deep)}
   .style-option:not(:has(:checked)):hover img{outline:1px solid var(--muted);outline-offset:2px}

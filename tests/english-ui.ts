@@ -67,7 +67,7 @@ try{
   await p.getByLabel('Find a tool').fill('theme')
   await dialog.getByText('Display & language',{exact:true}).click()
   await dialog.locator('.display-settings').waitFor()
-  assert.equal(await dialog.locator('.style-option').count(),6)
+  assert.equal(await dialog.locator('.style-option').count(),7)
   await dialog.locator('.style-option input[value="hills"]').check()
   await p.locator('html[data-art="hills"]').waitFor({state:'attached'})
   await dismiss()

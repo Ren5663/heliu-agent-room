@@ -1,4 +1,5 @@
 import {DisplayButton} from './appearance.tsx'
+import {Sidebar,useFloatingSidebar} from './sidebar.tsx'
 import {initDisplay,setDisplay,useDisplay} from './display.ts'
 import {tr} from './i18n.ts'
 import {localVault} from './locker.ts'
@@ -33,6 +34,8 @@ import './style.css'
 import './simple.css'
 import './studio.css'
 import './appearance.css'
+import './glass.css'
+import './motion.css'
 
 
 const tabs=[{id:'board',get label(){return tr('任务看板')},Icon:Kanban},{id:'files',get label(){return tr('交付物')},Icon:Files},{id:'history',get label(){return tr('活动记录')},Icon:HistoryIcon}] as const
@@ -95,6 +98,7 @@ function App({initial}:{initial?:HostDirectory}){
   const [tab,page]=useState<Tab>('board')
   const [mobileChat,showChat]=useState(false)
   const [drawer,showDrawer]=useState(false)
+  const floating=useFloatingSidebar()
   const [compact,minimize]=useState(storage('compact')==='yes')
   const [query,search]=useState('')
   const [find,finding]=useState(false)
@@ -278,9 +282,9 @@ function App({initial}:{initial?:HostDirectory}){
   useEffect(()=>{
     const handler=(e:KeyboardEvent)=>{
       if(e.isComposing||e.keyCode===229||e.defaultPrevented)return
-      if(e.key==='Escape'){menu(false);showDrawer(false)}
+      if(e.key==='Escape'&&!document.querySelector('dialog[open]')){menu(false);showDrawer(false)}
       if(e.key==='n'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!readonly&&!(e.target as HTMLElement)?.matches('input,textarea,select')&&!document.querySelector('dialog[open]')){
-        e.preventDefault();pop('new')
+        e.preventDefault();showDrawer(false);pop('new')
       }
     }
     window.addEventListener('keydown',handler)
@@ -390,7 +394,6 @@ function App({initial}:{initial?:HostDirectory}){
   </>}</main>
   const action=(value:Record<string,unknown>)=>mutate({...value,cycle:r?.cycle})
   const focus=r?.cards.find(t=>t.id===card)
-  const drawerOpen=drawer?' expanded':''
   const closeDesk=()=>setStack([])
   const openPanel=(p:Panel,replace=false)=>{
     showDrawer(false);menu(false);noPopup();inspect(undefined);detail('');tell('')
@@ -402,8 +405,7 @@ function App({initial}:{initial?:HostDirectory}){
     refresh,notify,setup:()=>{closeDesk();openSetup(true)},machine:()=>{closeDesk();pop('machine')}}:undefined
   const pendingCount=rooms.reduce((sum,row)=>sum+(row.archived?0:row.decisions?.count??0),0)
   return <Portal.Provider value={context}><div className={'workspace'+(assistantNav?' with-bot':'')+(home?' bot-home':'')+(compact?' slim':'')+(mobileChat?' chat-active':'')+(offline?' offline':'')}>
-    {drawer&&<button className="scrim" aria-label={tr('收起侧栏')} onClick={()=>showDrawer(false)}/>}
-    <aside className={'sidebar'+drawerOpen}>
+    <Sidebar floating={floating} open={drawer} compact={compact} setOpen={showDrawer}>
       <div className="brand-wrap"><Brand/><IconBtn title={tr('关闭侧栏')} extra="closeSide" onClick={()=>showDrawer(false)}><X size={18}/></IconBtn></div>
       {personal&&<button className="assistant-link" aria-current={home?'page':undefined} onClick={toAssistant}>
         <Bot size={18}/>{tr('你的助理')}<span className="grow"/>{unsent.has('assistant')&&<small>{tr('草稿')}</small>}{!!botUnread&&<span className="unread">{botUnread}</span>}
@@ -447,12 +449,12 @@ function App({initial}:{initial?:HostDirectory}){
       </div>
       {offline?<footer>{tr('合流 · 只读回放')}</footer>:<button className="machine" onClick={()=>{showDrawer(false);pop('machine')}}>
         <span className="machine-icon"><Server size={18}/></span><div className="grow"><b>{hosts?tr('主机与设备'):tr('运行环境')}</b><span><i className={'dot '+(online?'online':'paused')}/>{!online?tr('等待重新连接'):hosts?hosts.active==='local'?(info?.tailscale?tr('本机 · 正在共享'):tr('仅限本机')):tr('已连接远程主机'):tr('已连接服务')}</span></div><Settings2 size={16}/></button>}
-    </aside>
-    <div className="desk">
+    </Sidebar>
+    <div className="desk" inert={floating&&drawer}>
       {enhanced&&<NoticeCenter visibleGate={!home&&!mobileChat&&r?.gate?r.id:undefined}/>}
       <header className="barhead">
-        <IconBtn title={tr('管理侧栏')} extra="sidebtn" onClick={()=>{minimize(!compact);storage('compact',compact?'no':'yes')}}><PanelLeft size={17}/></IconBtn>
-        <IconBtn title={tr('打开协作空间列表')} extra="hamburger" onClick={()=>showDrawer(true)}><Menu size={20}/></IconBtn>
+        <button type="button" aria-expanded={!compact} aria-controls="room-sidebar" className="icon sidebtn" title={tr('管理侧栏')} aria-label={tr('管理侧栏')} onClick={()=>{minimize(!compact);storage('compact',compact?'no':'yes')}}><PanelLeft size={17}/></button>
+        <button type="button" aria-expanded={drawer} aria-controls="room-sidebar" className="icon hamburger" aria-label={tr('打开协作空间列表')} title={tr('打开协作空间列表')} onClick={()=>showDrawer(true)}><Menu size={20}/></button>
         {assistantNav&&!home&&<button className="back-bot" onClick={toAssistant} aria-label={tr('返回你的助理')}><ArrowLeft size={18}/><span>{tr('返回你的助理')}</span>{!!botUnread&&<b className="unread" aria-hidden data-badge={botUnread}/> }</button>}
         {assistantNav&&home&&<strong className="bot-title">{offline?tr('你的助理 · 演示'):tr('你的助理')}</strong>}
         {hosts?<HostLabel d={hosts} open={()=>pop('machine')}/>:!assistantNav&&<span className="crumb">{tr('协作空间')}</span>}{r&&<><ChevronRight size={14} className="crumb-icon"/><span className="crumb-room">{r.title}</span></>}
@@ -502,7 +504,7 @@ function App({initial}:{initial?:HostDirectory}){
           </div>
         </main>
         <Chat drafts={drafts} view={view} preview={inspect} readOnly={readonly} action={action} members={()=>pop('members')} openCard={detail} openFull={()=>switchPage('history')} locked={locked} earlier={earlier} loadingEarlier={loadingEarlier}/>
-        <nav className="mobile-nav" aria-label={tr('移动端导航')}>
+        <nav className="mobile-nav" aria-label={tr('移动端导航')} data-page={mobileChat?'chat':tab}>
           <button aria-pressed={!mobileChat&&tab==='board'} onClick={()=>switchPage('board')}><Kanban size={19}/>{tr('看板')}</button>
           <button aria-label={tr('群聊')} aria-description={unread(r)?tr('未读消息 {0} 条',unread(r)):undefined} aria-pressed={mobileChat} onClick={()=>showChat(true)}><MessageCircleMore size={19}/>{tr('群聊')}{unread(r)>0&&<span className="unread" aria-hidden data-badge={unread(r)>99?'99+':unread(r)}/>}</button>
           <button aria-pressed={!mobileChat&&tab==='files'} onClick={()=>switchPage('files')}><Files size={19}/>{tr('交付物')}</button>

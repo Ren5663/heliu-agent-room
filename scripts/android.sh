@@ -53,5 +53,5 @@ java "${JAVA_FLAGS[@]}" -jar "$BUILD/lib/apksigner.jar" sign --ks "$KEYDIR/heliu
   --ks-pass "file:$KEYDIR/password" --v4-signing-enabled false --out "$APK" "$OUT/aligned.apk"
 java "${JAVA_FLAGS[@]}" -jar "$BUILD/lib/apksigner.jar" verify --verbose --print-certs "$APK"
 "$BUILD/zipalign" -c -p 4 "$APK"
-"$BUILD/aapt2" dump badging "$APK" | head -n 8
+"$BUILD/aapt2" dump badging "$APK" | sed -n '1,8p'
 sha256sum "$APK"

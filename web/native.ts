@@ -1,4 +1,5 @@
 import {language} from '../shared/language.ts'
+import {acceptFrame,framePort} from './window-frame.ts'
 import {tr} from './i18n.ts'
 // A narrow local bridge. No native endpoint accepts URLs, shell commands or arbitrary headers.
 import type {LocalPath,HostDirectory} from '../shared/hosts.ts'
@@ -47,9 +48,17 @@ function receive(msg:Reply){
 const outbox:string[]=[]
 let port:MessagePort|undefined
 if(android)window.addEventListener('message',e=>{
-  if(e.data!=='heliu-port-v1'||port||e.ports.length!==1||window.top!==window)return
+  const modern=e.data==='heliu-port-v2'
+  if((!modern&&e.data!=='heliu-port-v1')||port||e.ports.length!==1||window.top!==window)return
   port=e.ports[0]
-  port.onmessage=event=>receive(JSON.parse(event.data))
+  framePort(port,modern)
+  port.onmessage=event=>{
+    if(typeof event.data!=='string')return
+    let packet
+    try{packet=JSON.parse(event.data)}catch{return}
+    if(!packet||typeof packet!=='object'||Array.isArray(packet))return
+    if(!acceptFrame(packet))receive(packet)
+  }
   for(const item of outbox.splice(0))port.postMessage(item)
 })
 let seq=crypto.getRandomValues(new Uint32Array(1))[0]

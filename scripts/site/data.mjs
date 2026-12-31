@@ -1,5 +1,6 @@
 // Only listed screenshots and release files can be included in the public site.
 export const styles=[
+  ['glass','液态玻璃','Liquid Glass'],
   ['pixel','像素艺术','Pixel art'],['hills','青绿山水','Ink landscape'],
   ['bau','包豪斯','Bauhaus'],['space','复古未来主义','Retro futurism'],
   ['flora','新艺术运动','Art Nouveau'],['deco','装饰艺术','Art Deco']

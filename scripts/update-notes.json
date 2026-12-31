@@ -1,15 +1,15 @@
 {
-  "version": "2.2.0",
+  "version": "2.3.0",
   "notes": [
-    "“你的助理”接收需求，负责人在协作空间里分工。已有项目、记录与设备配对继续可用。",
-    "“外观与语言”提供六款主题，默认使用像素艺术。每款都支持浅色和深色，偏好只保存在当前设备。",
-    "可跟随系统或手动切换中英文。新任务沿用创建时的语言，已有对话和文件保留原文。",
-    "建议主机和客户端一起升级。Windows 试用包未签名，macOS 试用包未公证，iOS 需自行签名。"
+    "新增液态玻璃主题，新安装时默认启用。升级后保留原来的主题、深色模式和语言。",
+    "安卓弹窗遮罩延伸到状态栏，随手势一起变暗或变亮。侧栏可以向左滑动收起。",
+    "改进弹窗、侧栏、看板和群聊的切换动画。开启系统的减少动态效果后，界面直接切换。",
+    "请分别升级主机和客户端。Windows 测试包未签名，macOS 版未公证，iOS 工程需自行签名。"
   ],
   "notesEn": [
-    "Send tasks to Your assistant. The lead assigns work to agents in each collaboration space. Existing projects, history and paired devices stay available.",
-    "Choose one of six themes in Display & language. Pixel art is the default. Each theme has light and dark modes. Preferences stay on this device.",
-    "Follow the system language or switch between Chinese and English. New tasks keep their starting language. Existing conversations and files stay in the original language.",
-    "Update the host and clients together. Windows test builds are unsigned. macOS builds are not notarized. Sign the iOS project in Xcode."
+    "Liquid Glass is the default for new installations. Upgrading keeps your theme, dark mode and language.",
+    "On Android, the shade behind a sheet now reaches the status bar and follows your drag. Swipe left inside the sidebar to close it.",
+    "Smoother transitions for panels, the board and chat. Reduce Motion switches views without animation.",
+    "Update each client and host. Windows test builds are unsigned. Mac builds are not notarized. Sign the iOS project in Xcode."
   ]
 }

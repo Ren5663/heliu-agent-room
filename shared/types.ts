@@ -4,7 +4,7 @@ import type {Journal} from './journal.ts'
 import {decisions,incomplete,priority} from './journal.ts'
 import {forecast} from './progress.ts'
 
-export const roomVersion='2.2.0'
+export const roomVersion='2.3.0'
 export type Provider = 'codex' | 'antigravity' | 'claude'
 export const providerIds=['codex','antigravity','claude'] as const
 export const binaries={codex:'codex',antigravity:'agy',claude:'claude'} as const

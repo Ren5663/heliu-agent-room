@@ -1,3 +1,5 @@
+import {reducedMotion} from './window-frame.ts'
+
 // A scroll that started inside a list never turns into a dismissal when the
 // list reaches its top halfway through a flick. Keep text selection and inputs native.
 function atTop(target:Element,root:Element){
@@ -6,14 +8,17 @@ function atTop(target:Element,root:Element){
   }
   return true
 }
-type Drag={id:number;handle:boolean;x:number;y:number;lastY:number;lastTime:number;speed:number;height:number;dy:number}
-export function attachSheet(dialog:HTMLDialogElement,dismiss:()=>void){
+type Drag={id:number;handle:boolean;x:number;y:number;lastY:number;lastTime:number;speed:number;height:number;dy:number;offset:number}
+export function attachSheet(dialog:HTMLDialogElement,canClose:()=>boolean,dismiss:()=>void){
   const sheet=dialog.querySelector<HTMLElement>('.sheet')!
   const header=sheet.querySelector('header')!
   const viewport=window.visualViewport
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)')
   let gesture:Drag|undefined
   let timer:number|undefined
+  let restore:number|undefined
+  let leaving=false
+  let exit:Animation|undefined
+  let attached=true
   let blockedClick=0
   function reset(){
     gesture=undefined
@@ -21,8 +26,45 @@ export function attachSheet(dialog:HTMLDialogElement,dismiss:()=>void){
     dialog.style.removeProperty('--pull')
     dialog.style.removeProperty('--shade')
   }
+  function settled(){
+    if(!attached||!leaving||restore!==undefined)return
+    exit=undefined
+    clearTimeout(timer)
+    // A host operation can veto closing while a file is being saved.
+    restore=requestAnimationFrame(()=>{
+      restore=undefined
+      if(dialog.isConnected&&dialog.open){
+        leaving=false
+        delete dialog.dataset.exiting
+        dialog.dataset.visible=''
+      }
+    })
+    dismiss()
+  }
+  function close(){
+    if(leaving)return
+    if(!canClose()){reset();return}
+    leaving=true
+    dialog.dataset.exiting=gesture?'swipe':'close'
+    delete dialog.dataset.visible
+    reset()
+    if(reducedMotion())return settled()
+    // The opening transition may deliver transitionend after a quick second
+    // tap. Wait on this particular exit, including when WebKit coalesces frames.
+    const animation=dialog.getAnimations?.().find(a=>
+      'transitionProperty' in a&&a.transitionProperty==='transform'&&a.playState!=='finished')
+    if(animation){
+      exit=animation
+      const complete=()=>{if(exit===animation)settled()}
+      void animation.finished.then(complete,complete)
+    }
+    // Older embedded browsers may never signal that an animation finished,
+    // particularly after a rotation, a cancelled transition or a window switch.
+    timer=window.setTimeout(settled,animation?680:230)
+  }
   function resize(){
-    if(gesture&&(Math.abs(gesture.height-dialog.offsetHeight)>3||viewport&&viewport.scale>1.01))reset()
+    if(gesture&&(getComputedStyle(dialog).getPropertyValue('--bottom-sheet').trim()!=='1'||
+      Math.abs(gesture.height-dialog.offsetHeight)>3||viewport&&viewport.scale>1.01))reset()
     // Some WebViews pan the visual viewport over the layout when typing.
     if(viewport&&viewport.scale===1){
       const gap=Math.max(0,innerHeight-viewport.height-viewport.offsetTop)
@@ -34,15 +76,18 @@ export function attachSheet(dialog:HTMLDialogElement,dismiss:()=>void){
     }
   }
   function start(id:number,handle:boolean,x:number,y:number,time:number){
-    if(timer!==undefined||getComputedStyle(dialog).getPropertyValue('--bottom-sheet').trim()!=='1'||
+    if(leaving||getComputedStyle(dialog).getPropertyValue('--bottom-sheet').trim()!=='1'||
       (viewport&&viewport.scale>1.01))return
-    gesture={id,handle,x,y,lastY:y,lastTime:time,speed:0,dy:0,height:dialog.offsetHeight}
+    gesture={id,handle,x,y,lastY:y,lastTime:time,speed:0,dy:0,height:dialog.offsetHeight,offset:0}
   }
   function move(g:Drag,x:number,y:number,e:Event){
     const dx=Math.abs(x-g.x),dy=y-g.y
     if(!dialog.hasAttribute('data-moving')){
       if(Math.max(dx,Math.abs(dy))<7)return
       if(dy<dx*1.25)return reset()
+      // Pick up an interrupted entrance or spring-back under the finger.
+      const transform=getComputedStyle(dialog).transform
+      if(transform!=='none')g.offset=Math.max(0,new DOMMatrixReadOnly(transform).m42)
       dialog.dataset.moving='true'
     }
     if(e.cancelable)e.preventDefault()
@@ -52,9 +97,10 @@ export function attachSheet(dialog:HTMLDialogElement,dismiss:()=>void){
       g.lastTime=e.timeStamp
       g.lastY=y
     }
-    g.dy=Math.min(g.height,Math.max(0,dy-5))
-    dialog.style.setProperty('--pull',g.dy+'px')
-    dialog.style.setProperty('--shade',String(.33*(1-g.dy/g.height)))
+    g.dy=Math.max(0,dy-5)
+    const pull=Math.min(g.height,Math.max(0,g.offset+dy-5))
+    dialog.style.setProperty('--pull',pull+'px')
+    dialog.style.setProperty('--shade',String(1-pull/g.height))
   }
   function finish(e:Event,x:number,y:number){
     // Android may coalesce most movement frames under load. Always use the
@@ -66,13 +112,7 @@ export function attachSheet(dialog:HTMLDialogElement,dismiss:()=>void){
     blockedClick=performance.now()+300
     if(g.dy<Math.max(56,Math.min(132,g.height*.23))&&!fast)return reset()
     if(e.cancelable)e.preventDefault()
-    gesture=undefined
-    dialog.removeAttribute('data-moving')
-    dialog.style.setProperty('--pull','102%')
-    dialog.style.setProperty('--shade','0')
-    const done=()=>{timer=undefined;reset();dismiss()}
-    if(reduced.matches)done()
-    else timer=window.setTimeout(done,175)
+    close()
   }
   // The header owns its pointer stream. Native WebViews may mark touch moves
   // non-cancelable, even though scrolling is disabled on a dedicated drag handle.
@@ -125,6 +165,10 @@ export function attachSheet(dialog:HTMLDialogElement,dismiss:()=>void){
     if(e.detail&&performance.now()<blockedClick){e.preventDefault();e.stopPropagation()}
   }
   resize()
+  // Establish the initial position in the dialog top layer before moving in.
+  void getComputedStyle(dialog).transform
+  void getComputedStyle(dialog,'::backdrop').opacity
+  dialog.dataset.visible=''
   viewport?.addEventListener('resize',resize)
   viewport?.addEventListener('scroll',resize)
   header.addEventListener('pointerdown',down)
@@ -137,8 +181,11 @@ export function attachSheet(dialog:HTMLDialogElement,dismiss:()=>void){
   sheet.addEventListener('touchmove',slide,{passive:false})
   sheet.addEventListener('touchend',end,{passive:false})
   sheet.addEventListener('touchcancel',reset)
-  return ()=>{
+  return {close,detach(){
+    attached=false
+    exit=undefined
     clearTimeout(timer)
+    if(restore!==undefined)cancelAnimationFrame(restore)
     viewport?.removeEventListener('resize',resize)
     viewport?.removeEventListener('scroll',resize)
     header.removeEventListener('pointerdown',down)
@@ -151,5 +198,5 @@ export function attachSheet(dialog:HTMLDialogElement,dismiss:()=>void){
     sheet.removeEventListener('touchmove',slide)
     sheet.removeEventListener('touchend',end)
     sheet.removeEventListener('touchcancel',reset)
-  }
+  }}
 }

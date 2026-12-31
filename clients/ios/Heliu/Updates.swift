@@ -15,6 +15,10 @@ final class Updates {
         let folder = try FileManager.default.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true)
         return folder.appendingPathComponent("update-preferences.json")
     }
+    var hasSettings: Bool {
+        guard let url = try? settingsURL() else { return false }
+        return FileManager.default.fileExists(atPath:url.path)
+    }
     func run(_ request: [String:Any], _ done: @escaping RoomBridge.Done) throws {
         let invalid = RoomError.invalid(AppCopy.text("更新请求无效。", "Invalid update request."))
         guard request.keys.allSatisfy({ ["action","version","prefs"].contains($0) }),

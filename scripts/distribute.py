@@ -152,7 +152,7 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
         copy(stage,project/'docs'/(key+'.md'),'docs/'+key+'.md')
     for shot in ['bot-mobile-empty','bot-settings','bot-approval','bot-review','bot-board-live','bot-chat','bot-mobile-delivery','tour-desktop','tour-phone',
                  'zh-theme-1360-settings','en-theme-390-settings','en-phone-team','tour-en-desktop','en-member-settings','en-update-Android','en-bot-chat','en-bot-board-live','en-studio-mobile','en-studio-desktop','en-studio-comparison','en-diff','en-discussion',
-                 'theme-390-settings','theme-390-pixel','theme-1360-settings','theme-1360-pixel','english-board','tour-en-phone',
+                 'theme-390-settings','theme-390-glass','theme-1360-settings','theme-1360-glass','english-board','tour-en-phone',
                  'desktop','w390','night','leader','handoff','discussion','diff','adaptive','model-setup',
                  'desktop-home','desktop-settings','desktop-login','mobile-install','pair-phone','member-settings','member-add','phone-model','phone-attention','phone-team','team-trial','trial-phone','attention','phone-sheet','update-Android']:
         copy(stage,screens/(shot+'.png'),shot+'.png')

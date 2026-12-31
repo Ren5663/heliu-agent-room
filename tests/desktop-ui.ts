@@ -43,6 +43,7 @@ try{
     }
     await page.setViewportSize({width:1280,height:850})
     await page.locator('.host-home').waitFor()
+    assert.equal(await page.locator('html').getAttribute('data-art'),'glass')
     assert.equal(await page.evaluate(()=>typeof (window as any).require),'undefined')
     await shotUI('desktop-home')
     await page.locator('.host-row.local button').click()
@@ -60,9 +61,12 @@ try{
     assert.equal(await keep.getAttribute('aria-checked'),'true')
     console.log('Desktop · studio preferences rendered after',ready-start,'ms. Encrypted draft enabled after',Date.now()-ready,'ms.')
     await page.getByRole('dialog',{name:'通知与草稿'}).getByRole('button',{name:'关闭',exact:true}).click()
+    // Underlying fields remain inert while the modal moves away.
+    await page.locator('dialog[open]').waitFor({state:'detached'})
     const text='本机断开后再继续编辑测试材料'
     const field=page.getByLabel('给助理的消息',{exact:true})
     await field.fill(text)
+    assert.equal(await field.inputValue(),text)
     await page.waitForTimeout(950)
     await page.reload({waitUntil:'domcontentloaded'})
     await btn('继续编辑').waitFor()
@@ -114,6 +118,7 @@ try{
     assert(await page.getByRole('heading',{name:'仅限本机',exact:true}).isVisible())
     assert(await btn('开启共享').isDisabled())
     await btn('关闭').click()
+    await page.locator('dialog[open]').waitFor({state:'detached'})
     await page.locator('.bot-compose textarea').first().fill('请写一份本机部署说明')
     await btn('发给你的助理').click()
     await page.locator('.room-item').first().waitFor()
@@ -169,13 +174,25 @@ try{
     await w.locator('html[lang="zh-CN"][data-art="flora"]').waitFor({state:'attached',timeout:14000})
     console.log('Desktop · selected art persisted after closing the host window and immediately quitting.')
   }finally{await resume.close()}
+  // 2.2 created an Electron profile but wrote no art preference for a
+  // person who never visited the theme picker.
+  const prior=join(home.dir,'previous')
+  mkdirSync(join(prior,'HeliuAgentRoom','app'),{recursive:true,mode:0o700})
+  const upgraded=await electron.launch({executablePath,args,env:{...env,XDG_CONFIG_HOME:prior},timeout:18000})
+  try{
+    const w=await upgraded.firstWindow({timeout:14000})
+    await w.locator('.host-home').waitFor({timeout:14000})
+    assert.equal(await w.locator('html').getAttribute('data-art'),'pixel')
+    assert.equal(await w.evaluate(()=>localStorage.getItem('heliu.art')),'pixel')
+    console.log('Desktop · implicit Pixel art preference retained on upgrade.')
+  }finally{await upgraded.close()}
   const next=await electron.launch({executablePath,args,env:{...env,XDG_CONFIG_HOME:join(home.dir,'other')},timeout:18000})
   try{
     const w=await next.firstWindow({timeout:14000})
     w.setDefaultTimeout(15000)
     await w.setViewportSize({width:1280,height:850})
     await w.locator('.restore-host').waitFor()
-    assert.equal(await w.locator('html').getAttribute('data-art'),'pixel')
+    assert.equal(await w.locator('html').getAttribute('data-art'),'glass')
     await next.evaluate(({dialog},file:string)=>{
       dialog.showMessageBox=(async(_win:unknown,opts:any)=>({response:opts.buttons[0]==='选择可信备份'?0:1,checkboxChecked:false})) as any
       dialog.showOpenDialog=(async()=>({filePaths:[file],canceled:false})) as any

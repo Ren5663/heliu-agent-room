@@ -56,7 +56,10 @@ function language(lang){
 function init(){
   const lang=read('language')
   language(lang==='zh'||lang==='en'?lang:system())
-  applyTheme(read('art'),read('theme'))
+  const theme=read('theme')
+  const art=read('art')||(lang||theme?'pixel':'glass')
+  applyTheme(art,theme)
+  if(!read('art'))save('art',root.dataset.art)
 }
 for(const el of options)el.addEventListener('click',()=>{
   applyTheme(el.dataset.style,root.dataset.theme)

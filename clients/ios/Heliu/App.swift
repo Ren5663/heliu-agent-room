@@ -65,6 +65,13 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private weak var scanner: DataScannerViewController?
     private var scanned: ((String?) -> Void)?
     private let updates = Updates()
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        overrideUserInterfaceStyle == .dark ? .lightContent : .darkContent
+    }
+    private func appearance(_ settings: [String:String]) {
+        overrideUserInterfaceStyle = settings["theme"] == "dark" ? .dark : .light
+        setNeedsStatusBarAppearanceUpdate()
+    }
     private lazy var bridge = RoomBridge(
         read:KeychainStore.load, write:KeychainStore.save,
         send:{ peer,path,key,body,done in
@@ -88,7 +95,9 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
         view.backgroundColor = .systemBackground
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
-        AppCopy.select(DisplaySettings.read()["language"] ?? "auto")
+        let settings = DisplaySettings.initial(updates.hasSettings || KeychainStore.hasDirectory)
+        AppCopy.select(settings["language"])
+        appearance(settings)
         config.userContentController.addScriptMessageHandler(Port(self),contentWorld:.page,name:"heliuDisplay")
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.allowsInlineMediaPlayback = false
@@ -103,11 +112,13 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
         web.translatesAutoresizingMaskIntoConstraints = false
         if #available(iOS 16.4, *) { web.isInspectable = false }
         view.addSubview(web)
-        let area = view.safeAreaLayoutGuide
-        let bottom = web.bottomAnchor.constraint(equalTo:area.bottomAnchor)
+        // Let WebKit paint underneath the status bar. CSS reserves its safe
+        // area for controls, while the keyboard still resizes the actual view.
+        if #available(iOS 17.0, *) { view.keyboardLayoutGuide.usesBottomSafeArea = false }
+        let bottom = web.bottomAnchor.constraint(equalTo:view.bottomAnchor)
         bottom.priority = .defaultHigh
-        NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo:area.topAnchor),web.leftAnchor.constraint(equalTo:area.leftAnchor),
-            web.rightAnchor.constraint(equalTo:area.rightAnchor),bottom,web.bottomAnchor.constraint(lessThanOrEqualTo:view.keyboardLayoutGuide.topAnchor)])
+        NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo:view.topAnchor),web.leftAnchor.constraint(equalTo:view.leftAnchor),
+            web.rightAnchor.constraint(equalTo:view.rightAnchor),bottom,web.bottomAnchor.constraint(lessThanOrEqualTo:view.keyboardLayoutGuide.topAnchor)])
         cleanup()
         web.load(URLRequest(url:URL(string:pageAddress)!))
     }
@@ -133,7 +144,11 @@ final class RoomController: UIViewController, WKNavigationDelegate, WKUIDelegate
                   message.webView?.url?.absoluteString == pageAddress else { replyHandler(nil,"Invalid origin"); return }
             if message.name == "heliuDisplay" {
                 if message.body as? String == "read" { replyHandler(DisplaySettings.read(),nil) }
-                else { replyHandler(DisplaySettings.save(message.body),nil) }
+                else {
+                    let saved = DisplaySettings.save(message.body)
+                    if saved { room.appearance(DisplaySettings.read()) }
+                    replyHandler(saved,nil)
+                }
                 return
             }
             guard message.name == "heliu", let text = message.body as? String,

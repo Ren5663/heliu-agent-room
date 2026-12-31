@@ -8,7 +8,7 @@ import {artwork} from './illustrations.mjs'
 import {tr} from './i18n.ts'
 
 const names={
-  pixel:'像素艺术',hills:'青绿山水',bau:'包豪斯',
+  glass:'液态玻璃',pixel:'像素艺术',hills:'青绿山水',bau:'包豪斯',
   space:'复古未来主义',flora:'新艺术运动',deco:'装饰艺术'
 } as const
 
@@ -19,10 +19,15 @@ export function Landscape({place}:{place:'greeting'|'overview'|'host'|'login'|'c
 
 function Preview({style}:{style:Art}){
   const {art}=useDisplay()
-  return <label className="style-option">
-    <input type="radio" name="art" value={style} checked={style===art} onChange={()=>setDisplay('art',style)}/>
+  const name=tr(names[style])
+  const label=style==='glass'?name+' '+tr('默认'):name
+  return <label className={'style-option style-'+style}>
+    {/* Some Android WebViews expose the radio label but omit its checked
+        state to assistive tools. Give the visible check mark a name too. */}
+    <input type="radio" name="art" value={style} checked={style===art}
+      aria-label={style===art?tr('{0}，当前主题',label):undefined} onChange={()=>setDisplay('art',style)}/>
     <img src={artwork[style]} alt="" width={720} height={270}/>
-    <span>{tr(names[style])}{style===art&&<Check size={16} aria-hidden/>}</span>
+    <span>{name}{style==='glass'&&<small>{tr('默认')}</small>}{style===art&&<Check size={16} aria-hidden/>}</span>
   </label>
 }
 export function DisplaySettings(){

@@ -41,10 +41,15 @@ test('English and Chinese copy use the same arguments and leave inserted text al
   assert.deepEqual(inLanguage('en',()=>releaseNotes({notes:sample.notes})),sample.notes)
 })
 
-test('Six local themes, independent brightness and language. Unknown preferences are safe.',()=>{
+test('Seven local themes. Only a new profile defaults to glass. Existing choices take priority.',()=>{
   assert.deepEqual(Object.keys(artwork).sort(),[...styles].sort())
-  assert.equal(new Set(Object.values(artwork)).size,6)
+  assert.equal(new Set(Object.values(artwork)).size,7)
+  assert.equal(resolveDisplay({},['zh-Hans']).art,'glass')
+  assert.equal(resolveDisplay({},['en'],true).art,'pixel')
+  assert.equal(resolveDisplay({language:'auto'},['en']).art,'pixel')
+  assert.equal(resolveDisplay({art:'glass'},['en'],true).art,'glass')
   for(const art of styles){
+    assert.equal(resolveDisplay({art},['en'],true).art,art)
     assert.match(artwork[art],/^data:image\/svg\+xml/)
     for(const theme of ['light','dark']){
       assert.deepEqual(resolveDisplay({art,theme,language:'zh'},['en-GB']),{art,theme,language:'zh',current:'zh',saved:true})

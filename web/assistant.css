@@ -21,7 +21,7 @@
 .bot-hello h1{font-size:28px;line-height:1.4;letter-spacing:.01em}
 .bot-hello p{font-size:15px;color:var(--muted)}
 .bot-hello .outline{margin-top:8px}
-.bot-bottom{padding:12px 0 calc(24px + env(safe-area-inset-bottom,0px));position:relative;flex:none}
+.bot-bottom{padding:12px 0 24px;position:relative;flex:none}
 .bot-compose{padding:17px 15px 12px;border:1px solid var(--edge);border-radius:18px;background:var(--surface)}
 .bot-compose:focus-within{border-color:var(--accent)}
 .bot-compose textarea,.bot-compose textarea:focus{display:block;width:100%;resize:none;border:0;padding:0 3px 3px;border-radius:0;outline:none;box-shadow:none;min-height:34px;max-height:min(148px,28dvh);line-height:1.6;overflow:auto;scrollbar-gutter:stable;font-size:16px}
@@ -85,7 +85,7 @@
   .bot-hello h1{font-size:24px}
   .bot-compose{border-radius:15px;padding:12px 10px 9px}
   .bot-tools .icon,.bot-tools .bot-send{width:40px;height:40px}
-  .bot-bottom{padding:8px 0 calc(12px + env(safe-area-inset-bottom,0px))}
+  .bot-bottom{padding:8px 0 12px}
   .bot-controls button,.bot-settings,.bot-project,.bot-intro-links button,.reply-bot,.intake-state button{min-height:40px}
   .bot-tools,.bot-intro-links{gap:4px}
   .bot-intro-links{padding-top:10px}

@@ -70,17 +70,17 @@ npm run test:desktop
 
 测试通过 Playwright 启动独立的无界面 Electron 和 ASAR，只使用替身 CLI 和临时用户目录。系统选择器、打开终端和安装确认使用测试替身。测试启动参数限定在此进程，请勿用于生产。
 
-还可以执行三项独立验收。请先完成桌面构建。第一项使用本机 C 编译器 `cc` 构建一个只有版本、状态和模拟登录的本地程序。第二项需要 Android 工具和一张已连接的 Tailscale 接口，使用测试替身模拟系统加密存储和 Tailscale 命令状态。第三项支持此前发布的 1.1、1.2、1.3、1.4、2.0 和 2.1 版 Linux x64 原始归档。先运行 `npm run pack:server`，下载任一旧版 `Heliu-Server-linux-x64.tar.gz`，按下例指定归档路径。测试会先校验固定摘要，在全新目录和临时端口启动旧服务，用桌面客户端配对，升级后检查原设备授权、证书和内容能否继续使用。后两项只使用已有的私网地址，不改动网络配置。
+还可以执行三项独立验收。请先完成桌面构建。第一项使用本机 C 编译器 `cc` 构建一个只有版本、状态和模拟登录的本地程序。第二项需要 Android 工具和一张已连接的 Tailscale 接口，使用测试替身模拟系统加密存储和 Tailscale 命令状态。第三项支持此前发布的 1.1、1.2、1.3、1.4、2.0、2.1 和 2.2 版 Linux x64 原始归档。先运行 `npm run pack:server`，下载任一旧版 `Heliu-Server-linux-x64.tar.gz`，按下例指定归档路径。测试会先校验固定摘要，在全新目录和临时端口启动旧服务，用桌面客户端配对，升级后检查原设备授权、证书和内容能否继续使用。后两项只使用已有的私网地址，不改动网络配置。
 
 ```sh
 npm run test:desktop-install
 npm run test:share
-HELIU_PREVIOUS_SERVER=/path/to/v2.1.0/Heliu-Server-linux-x64.tar.gz npm run test:upgrade
+HELIU_PREVIOUS_SERVER=/path/to/v2.2.0/Heliu-Server-linux-x64.tar.gz npm run test:upgrade
 ```
 
 ### 在有正式身份的电脑上签名
 
-v2.2.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。
+v2.3.0 测试包的 Windows 版本没有发布者签名，Mac 版本只有临时签名，未经 Apple 公证。以下步骤供后续发行使用。所有签名机都需要可信源码、Node.js 24 和干净的工作目录。先在构建机完成四个桌面 ZIP 的验包，再锁定输入。
 
 ```sh
 npm run test:signing

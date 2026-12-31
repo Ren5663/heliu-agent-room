@@ -47,7 +47,7 @@ export function Overview({r,goal,clockSkew=0}:{r:Room;goal:()=>void;clockSkew?:n
           <b>{delivered?elapsed:est.left}</b>
         </button>
       </div>
-      <div className="bar" role="progressbar" aria-label={pending?tr('执行进度'):tr('总体进度')} aria-valuenow={est.percent} aria-valuetext={est.percent+'%'} aria-valuemin={0} aria-valuemax={100}><i style={{width:est.percent+'%'}}/><span className="bar-grid" aria-hidden="true">{Array.from({length:9},(_,i)=><span key={i}/>)}</span></div>
+      <div className="bar" role="progressbar" aria-label={pending?tr('执行进度'):tr('总体进度')} aria-valuenow={est.percent} aria-valuetext={est.percent+'%'} aria-valuemin={0} aria-valuemax={100}><i style={{transform:'scaleX('+est.percent/100+')'}}/><span className="bar-grid" aria-hidden="true">{Array.from({length:9},(_,i)=><span key={i}/>)}</span></div>
       <StageLine r={r}/>
     </section>
     {r.engine==='live'&&remaining>budget&&r.gate?.type!=='budget'&&<p className="budget-alert"><TriangleAlert size={15}/>{tr('按当前计划，至少还需 {0} 个回合，剩余 {1} 个。用完后会暂停，等你确认是否继续。',remaining,Math.max(0,budget))}</p>}

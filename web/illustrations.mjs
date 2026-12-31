@@ -1,4 +1,4 @@
-// Six original, deterministic illustrations. Only built-in geometry is used,
+// Seven original, deterministic illustrations. Only built-in geometry is used,
 // including the bitmap grid for the lake. No remote images, fonts or scripts.
 const join=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
 const g=(transform,contents,more='')=>`<g transform="${transform}" ${more}>${contents}</g>`
@@ -12,6 +12,52 @@ export const artwork={}
 const add=(id,viewBox,base,markup)=>{
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewBox}"><rect width="100%" height="100%" fill="${base}"/>${markup}</svg>`
   artwork[id]='data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)
+}
+// Two streams fold into a single loop. Layer the far side, refracted inner
+// surface and near rim separately. The middle remains clear in both modes.
+{
+ const paint=(name,angle,inks)=>`<linearGradient id="${name}" gradientTransform="rotate(${angle} .5 .5)">${
+  inks.split(' ').map(token=>{
+   const [offset,color,alpha='1']=token.split(':')
+   return `<stop offset="${offset}%" stop-color="#${color}" stop-opacity="${alpha}"/>`
+  }).join('')}</linearGradient>`
+ const ink=id=>'url(#'+id+')'
+ const defs=[
+  paint('tide',16,'0:29aff3 11:a1f9f3 25:95e5ff 46:1675ee 57:2529bb 74:9b95ff 88:c6bcff 100:e2e7ff'),
+  paint('ice',-5,'0:2a71d7 12:6eafff 28:a8fcff 45:f3ffff 56:89e6fc 73:49a7ff 89:4268f4 100:7a6ae7'),
+  paint('caustic',89,'0:fffffe 26:a3e3ff:.4 46:19a8d6:.13 70:0752cb:.56 86:9ee8ff:.3 98:f3ffff:.85'),
+  paint('pool',64,'0:f9ffff 13:d5feff 28:98f7fc 64:1dc1eb 86:127beb 100:4b5fdf'),
+  paint('dusk',-71,'0:222a92 30:298dff 52:afcbff 79:ece9ff 100:afaaff'),
+  paint('shine',0,'0:ffffff:.16 15:ffffff 36:ffffff:.64 59:ffffff:.08 85:ffffff 100:ffffff:.22'),
+  paint('edge',24,'0:94deff 11:246bcf 20:36cbe2 39:ffffff 54:7477eb 73:3748d8 97:dbf6ff')
+ ].join('')
+ const left='M370 125C305 185 243 245 190 211C135 176 158 73 226 64C281 57 334 103 370 125Z M333 132C284 101 238 80 203 113C182 133 182 168 206 179C237 193 285 165 333 132Z'
+ const right='M342 146C402 76 450 16 513 37C582 61 587 168 522 196C471 218 392 174 342 146Z M386 131C433 153 491 165 519 140C544 117 531 82 505 79C462 73 421 101 386 131Z'
+ const body='M204 74C277 23 351 147 468 147C505 147 530 133 531 108C546 193 453 204 378 162C319 129 215 56 175 123C178 100 188 84 204 74Z'
+ const front='M185 164C201 189 232 190 266 174C346 136 423 11 507 36C521 40 536 50 547 67C452 0 366 219 248 228C210 231 182 206 176 183Z'
+ const glassLoop='<defs>'+defs+'</defs>'+
+  '<g transform="rotate(-5 360 135)" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round">'+
+  P(left,ink('pool'),ink('edge'),2)+P(right,ink('dusk'),ink('edge'),2)+
+  P(left,ink('caustic'))+P(right,ink('caustic'))+
+  P(body,ink('tide'))+
+  P('M191 99C240 42 311 108 372 135S502 182 528 129C496 208 411 176 370 151S239 61 191 99Z',ink('shine'))+
+  L('M206 75C281 28 357 151 470 148C507 147 530 133 531 108',ink('shine'),4)+
+  L('M195 115C233 60 315 127 370 159C454 207 540 187 533 108',ink('edge'),2)+
+  P('M492 42C551 41 596 165 491 194C535 172 555 109 518 85C509 79 492 76 468 83C473 69 478 56 492 42Z',ink('caustic'))+
+  L('M391 132C440 153 490 170 520 141C548 114 532 70 489 78',ink('shine'),3)+
+  L('M408 178C463 203 510 206 541 171C576 132 551 68 527 53',ink('shine'),5)+
+  P(front,ink('ice'),ink('edge'),1.8)+P(front,ink('caustic'))+
+  P('M170 133C165 191 212 223 286 184C356 148 490 1 540 65C472 34 370 221 251 229C183 233 147 167 170 133Z',ink('ice'))+
+  P('M165 148C183 300 383 141 432 92C345 162 310 204 218 196C188 193 172 175 165 148Z',ink('caustic'))+
+  L('M165 139C170 210 245 213 321 158S467 23 524 52',ink('shine'),4)+
+  L('M185 166C268 261 419 -10 513 39',ink('shine'),3)+
+  L('M529 65C461 20 364 215 250 227C185 234 151 171 171 126',ink('edge'),2.6)+
+  L('M342 178C305 204 263 225 229 221C175 215 155 151 182 103',ink('shine'),3)+
+  L('M180 137C184 99 208 86 232 84',ink('shine'),5)+
+  L('M422 84C455 60 476 53 485 53','#fff',4)+
+  L('M242 186C271 179 295 164 312 150','#f2ffff',2.3)+
+  '</g>'
+ add('glass','720 270','none',glassLoop)
 }
 {
  const rnd=rng(220)

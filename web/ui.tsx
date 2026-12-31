@@ -1,5 +1,5 @@
 import {tr} from './i18n.ts'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ArrowUpRight, Check, ChevronDown, ChevronUp, CloudOff, Command, Sparkles, LoaderCircle, MessageCircle, Orbit, UserRound, X, Zap } from 'lucide-react'
 import { nameOf, states } from '../shared/types.ts'
@@ -49,19 +49,22 @@ export function Modal({title,children,close,wide=false,drawer=false}:{title:stri
   const [discard,askDiscard]=useState(false)
   const latest=useRef(close)
   latest.current=close
-  const requestClose=()=>{
-    if(el.current?.querySelector('[data-unsaved="true"]'))askDiscard(true)
-    else latest.current()
-  }
-  useEffect(()=>{
+  const sheet=useRef<ReturnType<typeof attachSheet>|null>(null)
+  const requestClose=()=>sheet.current?.close()
+  useLayoutEffect(()=>{
     const d=el.current!
     d.showModal()
     const focus=d.querySelector<HTMLElement>('[data-focus]')
     if(focus&&innerWidth>700)focus.focus()
-    const detach=attachSheet(d,requestClose)
+    const control=attachSheet(d,()=>{
+      if(!d.querySelector('[data-unsaved="true"]'))return true
+      askDiscard(true)
+      return false
+    },()=>latest.current())
+    sheet.current=control
     const outside=(e:MouseEvent)=>{if(e.target===d && e.clientX!==0)requestClose()}
     d.addEventListener('click',outside)
-    return ()=>{detach();d.removeEventListener('click',outside);d.close()}
+    return ()=>{sheet.current=null;control.detach();d.removeEventListener('click',outside);d.close()}
   },[])
   return <><dialog ref={el} aria-label={title} onCancel={e=>{e.preventDefault();requestClose()}} className={(wide?'wide ':'')+(drawer?'drawer':'')}>
     <section className="sheet">

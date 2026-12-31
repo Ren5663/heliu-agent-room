@@ -345,7 +345,7 @@ def check(root, kit=None, site=None):
             small(local['example-report.md']) == source['heliu/examples/ranges.md'], 'loose demo mismatch')
     photos = set('''bot-mobile-empty bot-settings bot-approval bot-review bot-board-live bot-chat
         zh-theme-1360-settings en-theme-390-settings en-phone-team tour-en-desktop en-member-settings en-update-Android en-bot-chat en-bot-board-live en-studio-mobile en-studio-desktop en-studio-comparison en-diff en-discussion
-        theme-390-settings theme-390-pixel theme-1360-settings theme-1360-pixel english-board tour-en-phone
+        theme-390-settings theme-390-glass theme-1360-settings theme-1360-glass english-board tour-en-phone
         bot-mobile-delivery tour-desktop tour-phone adaptive attention desktop-home desktop-login desktop-settings desktop diff discussion
         handoff ios-board ios-chat ios-files ios-history ios-readme leader member-add member-settings
         mobile-install model-setup night pair-phone phone-attention phone-model phone-team team-trial
